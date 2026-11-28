@@ -26,12 +26,35 @@ version.
   standard there, and the new rule within 4% of them. Only flights above about 30,000 ft change, by a percent or
   two, and the barometric-altimeter reading on hot or cold days by a few tenths. A loaded forecast is used as before.
 
+**Drag**
+
+- **A rounded fin leading edge follows measured cylinder pressures.** Until now a rounded edge had no pressure
+  drag until the Mach number normal to it reached the thin section's drag rise, then jumped to modified Newtonian
+  theory's (2/3) of stagnation pressure. It now takes the measured pressure drag of a cylinder's front half against
+  the edge-normal Mach number: 0.11 of dynamic pressure up to Mach 0.3 and 0.16 at 0.5 (NACA TN 2960), 0.22 at 0.6
+  rising to 0.65 at 1.0 and 0.83 at 1.2 (NASA CR-149372), then into the Newtonian value by Mach 1.49, where TN 2960
+  measured 1.01 and Holder and Chinneck (Aeronautical Quarterly, 1954) 1.0–1.07 on blunt-nosed flat plates. Swept
+  edges by the independence principle, as before. The 23 flights 6.1% to 5.8% (bias +2.5% to +2.1%; below Mach 0.8
+  3.8% to 3.2%, above 1.2 8.4% to 8.0%; EZI-65 +9.5% to +5.8%, Torrent +15.3% to +12.9%); the shared flights 0.9%
+  to 0.6%; the weighed hobby flights unchanged; the transonic drag check cases 7.9% to 6.8%. The NACA standard test
+  body (TN 3697) goes from 8.6% to 7.7% but has more drag than measured from Mach 1.2 to 1.6 (13–18%); the old
+  model's step was there too (AERODYNAMICS.md, gap 19). The apogee ranges on the Results tab follow the 23 flights.
+
 **Validation**
 
 - **NACA TN 3550's wings are check cases**: the same rocket models as RM L50E19a with a 4% wing, its trailing edge
   sharp or as thick as the wing, Mach 0.8–1.5. The square back shows the app gives a square fin trailing edge
   about half its measured base drag below Mach 1 (as RM L50E19a's slab did); the sharp wing, too much drag at Mach
-  1.0–1.2 (as its circular arc did). Accuracy figures, the 23 flights: 6.3% as before (bias +2.7%).
+  1.0–1.2 (as its circular arc did). Accuracy figures, the 23 flights: 6.3% as before (bias +2.7%; 6.1% after the
+  rail-button correction in the next entry).
+- **The rail buttons on the validation rockets now sit on the rocket.** The test rockets put the second of a pair of
+  rail buttons half a tube length behind the tube's aft end (OpenRocket counts a pair's spacing aft of the first
+  button); the pair now sits on the tube, the aft one 5 cm from its end. Seen when the exported design opened in
+  RockSim with a button floating behind the fins. The forward button now sits in thinner boundary layer, so it has a
+  little more drag: the 23 flights 6.3% to 6.1% (bias +2.7% to +2.5%; Raven +23.3% to +22.6%, Proteus 6 +17.0% to
+  +16.0%); the weighed hobby flights, painted with rail buttons, apogee 3.5% (bias +0.7% to +0.3%), coast drag 6.3%
+  to 6.7% (+2.7% to +3.6%). The physics didn't change; the apogee ranges shown on the Results tab follow the 23
+  flights.
 
 **Files**
 
@@ -42,6 +65,10 @@ version.
   "J140-WH_LB-P"), AeroTech 232 of 319, Hypertek all 47 ("I260-440CC172J"), and RATT Works, Roadrunner, Rocketvision
   and West Coast Hybrids for the first time. A motor RASAero II has only with another propellant is never swapped in
   (the Blackjack F13RCJ for a Blue Thunder F13-RCT); RASAero II then says the motor wasn't found, as before.
+- **Export for RockSim names AeroTech's long-burn and HP motors as RockSim lists them** ("G79W", not "G79W/L";
+  "I140W", not "HP-I140W"). RockSim said it couldn't find the motor and wouldn't run the simulation. The RASAero II
+  export had the same "/L" left on and could land on another propellant's motor of the same common name (G79 for a
+  G79W); now G79W. Both found by running the exported files in RockSim 11 and RASAero II.
 
 ## Build 349 (2026-11-27)
 

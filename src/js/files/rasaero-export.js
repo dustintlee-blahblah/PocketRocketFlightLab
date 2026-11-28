@@ -279,9 +279,11 @@ function cdxListed(codes, name, cn, prop, brand) {
 function cdxEngineName(m) {
   const [codes, how] = (m && CDX_MAKERS[m.brand]) || [],
     cn = String((m && m.cn) || "").trim(),
+    // without ThrustCurve's "HP-" in front or "/L" after (I140W, G79W)
     name = String((m && m.name) || "")
       .trim()
-      .replace(/^HP-/i, "");
+      .replace(/^HP-/i, "")
+      .replace(/\/L$/i, "");
   if (!codes) return "";
   const listed = cdxListed(codes, name, cn, String(m.prop || ""), m.brand);
   if (listed) return listed;

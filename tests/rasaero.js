@@ -449,6 +449,8 @@ ${booster ? "<Booster1Engine>K550W  (AT)</Booster1Engine><Booster1LaunchWt>20</B
         ["AMW", "1531K610", "K610", "Skidmark"],
         ["AeroTech", "F13-RCT", "F13", "Blue Thunder"],
         ["AeroTech", "J350W", "J350", "White Lightning"],
+        ["AeroTech", "G79W/L", "G79", "White Lightning"],
+        ["AeroTech", "HP-I140W", "I140", "White Lightning"],
       ].map(([brand, name, cn, prop]) => {
         const { text } = designToCdx(D, L, { motor: { ...flightMotor(), brand, name, cn, prop } });
         return (/<SustainerEngine>([^<]*)</.exec(text) || [])[1] || "";
@@ -479,6 +481,8 @@ ${booster ? "<Booster1Engine>K550W  (AT)</Booster1Engine><Booster1LaunchWt>20</B
         "K610-SK  (AMW/ProX)",
         "F13  (AT)", // RASAero II has only the Blackjack F13RCJ: not this Blue Thunder motor
         "J350W-L  (AT)",
+        "G79W  (AT)", // not the G79 (AT) of another propellant
+        "I140W  (AT)",
       ].join("|"),
     );
     // (the Export box that writes these files is checked in tests/export-design.js)

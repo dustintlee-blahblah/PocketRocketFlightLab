@@ -317,6 +317,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1e-9, Math.abs(b))
   );
   const none = await whole({ ex: 2 });
   ok("no fixed Cd: RockSim is left calculating its own", /<CalculateCD>1</.test(none.text));
+  const codes = await p.evaluate(async () => {
+    await openExample(2);
+    const out = [];
+    for (const id of ["a-5f4294d20002e9000000052b", "a-5f4294d20002e900000007e2"]) {
+      setMotorId(id);
+      bldChanged(true);
+      out.push((/<EngineCode>([^<]*)</.exec(orkToRkt(bldToOrk(BLD, L), rktExportInfo()).text) || [])[1]);
+    }
+    return out;
+  });
+  ok(
+    'RockSim names the motor without ThrustCurve\'s "/L" or "HP-" (G79W/L and HP-I140W as G79W and I140W)',
+    codes.join() === "G79W,I140W",
+    codes,
+  );
 
   // ---- the Export box
   await open(2);

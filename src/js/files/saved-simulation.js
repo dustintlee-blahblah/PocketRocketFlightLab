@@ -427,8 +427,11 @@ export function rktExportInfo() {
     m
       ? [
           {
-            // RockSim lists a motor under its full designation (H148R, not H148)
-            code: m.name || m.cn,
+            // RockSim lists a motor under its full designation (H148R, not H148), without ThrustCurve's "HP-" in
+            // front or "/L" after it (G79W, not G79W/L; I140W, not HP-I140W)
+            code: String(m.name || m.cn || "")
+              .replace(/^HP-/i, "")
+              .replace(/\/L$/i, ""),
             mfg: RKT_MFG[m.brand] || m.brand || m.mfr || "",
             count: 1,
             ignDelay: o.ign || 0,

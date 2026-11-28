@@ -3420,7 +3420,7 @@ function flightOrk(f, motor) {
         : "",
       rail =
         f.rail && p === railOn
-          ? `<railbutton><name>buttons</name><axialoffset method="bottom">-0.05</axialoffset><outerdiameter>${f.rail.d * IN}</outerdiameter><innerdiameter>${0.6 * f.rail.d * IN}</innerdiameter><height>${f.rail.h * IN}</height><instancecount>2</instancecount><instanceseparation>${0.5 * p.len * IN}</instanceseparation></railbutton>`
+          ? `<railbutton><name>buttons</name><axialoffset method="bottom">${-0.05 - 0.5 * p.len * IN}</axialoffset><outerdiameter>${f.rail.d * IN}</outerdiameter><innerdiameter>${0.6 * f.rail.d * IN}</innerdiameter><height>${f.rail.h * IN}</height><instancecount>2</instancecount><instanceseparation>${0.5 * p.len * IN}</instanceseparation></railbutton>`
           : "",
       // RASAero's launch shoes (a frontal area each, in²), as the app's reader of its files takes them: two blunt boxes
       // of that frontal area, a quarter and three quarters of the way along the tube

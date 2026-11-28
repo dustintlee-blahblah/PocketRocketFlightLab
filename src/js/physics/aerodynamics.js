@@ -24,7 +24,8 @@ import { noseR, noseSpec, noseTip } from "./geometry.js";
    Boattail separation: attached up to a 15° half-angle, fully separated past 25° (boattailSeparated: TR R-100,
      NASA TN D-4013). A boattail on a pod keeps Hoerner's 8° to 20° (ch. 3).
    Fin edges: stagnation pressure on blunt leading edges (isentropic below Mach 1, Rayleigh pitot above), sweep by the
-     independence principle; Newtonian rounded edges; Ackeret thin-airfoil wave drag for sharp sections. Blunt trailing
+     independence principle; rounded edges from measured cylinder front halves (NACA TN 2960, NASA CR-149372) and
+     modified Newtonian theory above Mach 1.5; Ackeret thin-airfoil wave drag for sharp sections. Blunt trailing
      edges (square and rounded) below Mach 1: Hoerner's two-dimensional base drag, 0.135/∛C_f (ch. 3).
    Rail buttons and lugs: Hoerner protuberance drag (Newtonian cylinder above Mach 1), scaled by the 1/7-power turbulent
      boundary-layer profile.
@@ -51,6 +52,35 @@ function stagCp(M) {
       (Math.pow(((GAM + 1) ** 2 * M2) / (4 * GAM * M2 - 2 * (GAM - 1)), GAM / (GAM - 1)) * (1 - GAM + 2 * GAM * M2)) /
       (GAM + 1);
   return (2 / (GAM * M2)) * (p02 - 1);
+}
+/* Pressure drag of a rounded (half-round) fin leading edge, on its frontal area (thickness × span), against the Mach
+   number normal to the edge: the pressure on the front half of a circular cylinder in crossflow (0 to 90° from the
+   stagnation line), which is all a half-round nose on a flat-sided fin presents (behind it the sides are parallel to
+   the flow). Read off the measured pressure distributions and integrated: Gowen and Perkins, NACA TN 2960 (1953),
+   figure 5, Mach 0.3 to 0.7 and 1.49 to 2.9; Macha, NASA CR-149372 (1976), figures 8a and 8b, Mach 0.6 to 1.2 (the
+   two agree within 0.04 where they overlap). Above Mach 1.49 modified Newtonian theory, (2/3)·Cp,stag, which is
+   within 3% of TN 2960 there. Checks: Graham (ARC R&M 3465) measured 0.70 on round edges at sonic speed (0.65 here);
+   Holder and Chinneck (Aeronautical Quarterly 4, 1954) measured 1.0 to 1.07 on a semicircular-nosed plate at Mach 1.42
+   to 1.79, its nose pressures matching a circular cylinder's. Below Mach 0.3 the cylinder's laminar-separation value
+   is held; a round nose whose flow stays attached costs less (TN 2960 figure 5a), so this is the conservative end. */
+const ROUND_LE_M = [0.3, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
+  ROUND_LE_CD = [0.11, 0.16, 0.22, 0.32, 0.42, 0.57, 0.65, 0.73, 0.83];
+/**
+ * Pressure drag of a rounded fin leading edge on its frontal area.
+ * @param {number} Mn Mach number normal to the edge
+ * @returns {number}
+ */
+function roundEdgeCd(Mn) {
+  if (Mn >= 1.49) return (2 / 3) * stagCp(Mn);
+  if (Mn > 1.2) return 0.83 + ((Mn - 1.2) / 0.29) * ((2 / 3) * stagCp(1.49) - 0.83);
+  if (Mn <= 0.3) return 0.11;
+  for (let i = 1; i < ROUND_LE_M.length; i++)
+    if (Mn <= ROUND_LE_M[i])
+      return (
+        ROUND_LE_CD[i - 1] +
+        ((ROUND_LE_CD[i] - ROUND_LE_CD[i - 1]) * (Mn - ROUND_LE_M[i - 1])) / (ROUND_LE_M[i] - ROUND_LE_M[i - 1])
+      );
+  return 0.83;
 }
 /**
  * Pressure drag of a rounded (hemispherical) nose tip, on its own frontal area. Below about Mach 0.8 a rounded tip
@@ -1927,7 +1957,10 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
          none below Mach 1. */
       pressure += (0.4 + 0.4 * trF) * stagCp(Mn) * c2 * edge;
     } else if (f.edge === "rounded") {
-      pressure += (2 / 3) * stagCp(Mn) * trF * c2 * edge;
+      /* The measured curve on the edge-normal Mach number (roundEdgeCd), so the drag rises from the round's own
+         critical speed instead of stepping on at the thin section's drag divergence (until build 350 nothing below
+         it, then (2/3)·Cp,stag: too little from an edge-normal Mach 0.6 to 1.0, a little too much at 1.1 to 1.3). */
+      pressure += roundEdgeCd(Mn) * c2 * edge;
     } else if (f.ler > 0 && (f.edge === "beveled" || f.edge === "doublewedge")) {
       // a round of radius r on the front of a sharp section (finLeRound)
       const lr = finLeRound(f);

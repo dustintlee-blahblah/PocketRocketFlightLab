@@ -49,7 +49,7 @@ export const LEARN_BANDS = {
       `<ul><li><b>Friction:</b> the Prandtl–Schlichting turbulent flat-plate law, White's rough law for rough surfaces, Hoerner's form factors for thick bodies and fins.</li>` +
       `<li><b>Nose:</b> almost no pressure drag if it blends smoothly into the body (Hoerner's shoulder-angle rule).</li>` +
       `<li><b>Base:</b> the base pressure measured in flight in NASA TR R-100. A boattail shrinks the base, and a burning motor's exhaust fills the nozzle's share of it.</li>` +
-      `<li><b>Fins:</b> a square leading edge costs 0.4 of the stagnation pressure on its face (Hoerner); a rounded one costs nothing. Their lift is Barrowman's (Diederich's formula with the Prandtl–Glauert correction).</li></ul>` +
+      `<li><b>Fins:</b> a square leading edge costs 0.4 of the stagnation pressure on its face (Hoerner); a rounded one about 0.11 of the dynamic pressure on its face, as measured on the front of a cylinder (NACA TN 2960). Their lift is Barrowman's (Diederich's formula with the Prandtl–Glauert correction).</li></ul>` +
       `<p><b>Where it shows:</b> most model rockets and many Level 1 and 2 flights never leave this band. Finish, fillets and the base matter most here. Across the check cases the drag is within about 10%; calibrating to your own altimeter readings closes most of the rest.</p>`,
     links: [["validation", "Validation"]],
   },
@@ -615,7 +615,7 @@ export function learnChapters() {
         `<li><b>While the motor burns,</b> its exhaust fills the nozzle's share of the base, and that share has no base drag. This is why the app asks for the nozzle exit diameter, or estimates it from the motor's thrust. The exhaust plume's effect on the pressure around it isn't modeled.</li></ul>` +
         `<h3>Fins</h3><p>Fins add friction on both faces, pressure drag on their edges, and wave drag above the speed of sound. Their edge shape matters a lot.</p>` +
         `<ul><li><b>Square leading edge:</b> the air stops against the flat front. Below the drag rise it costs 0.4 of the stagnation pressure on the edge's face, rising to 0.8 through Mach 1 (Hoerner).</li>` +
-        `<li><b>Rounded leading edge:</b> no penalty below the drag rise, because the air flows round it. Above, it acts like a cylinder across the flow, ⅔ of the stagnation pressure by modified Newtonian theory.</li>` +
+        `<li><b>Rounded leading edge:</b> the measured pressure drag of the front half of a cylinder across the flow, at the Mach number normal to the edge: about 0.11 of the dynamic pressure at low speed (NACA TN 2960), rising to 0.65 at Mach 1 and 0.83 at 1.2 (NASA CR-149372), and ⅔ of the stagnation pressure by modified Newtonian theory from Mach 1.5.</li>` +
         `<li><b>Sharp edges</b> (airfoil, beveled, double wedge): above the drag rise, wave drag from linear theory for the fin's own outline and section. Short, steep bevels cost more, and sweeping an edge behind the Mach line costs less.</li>` +
         `<li><b>A small round on a sharp edge</b> (the leading-edge radius): what the round adds over the sharp wedge it replaces, by modified Newtonian theory.</li>` +
         `<li><b>Through Mach 1:</b> a measured correlation of 22 wings (NACA Report 1253). A short, stubby fin's drag rises later and peaks lower than a long one's.</li>` +
@@ -634,7 +634,7 @@ export function learnChapters() {
           [
             "Apogee, 23 flights, Mach 0.55 to 3.5 (check)",
             "Altimeters, GPS, accelerometers and tracking",
-            "6.3% (RASAero II: 5.0%)",
+            "5.8% (RASAero II: 5.0%)",
           ],
           ["Drag, Arcas sounding rocket, Mach 1.5 to 4.6 (check)", "NASA TN D-4014, wind tunnel", "5.5%"],
           ["Drag, fin-stabilized cone-cylinder, Mach 2.5 to 3.9 (check)", "NACA RM L55G28a, free flight", "1.2%"],
