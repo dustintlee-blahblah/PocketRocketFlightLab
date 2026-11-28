@@ -1395,6 +1395,102 @@ const TN3697_BODY = [
   [1.8, 0.0395 * 10.186],
   [2.0, 0.0405 * 10.186],
 ];
+/* The same standard test body flown with and without its fins (Hart, Effects of Stabilizing Fins and a Rear-Support
+   Sting on the Base Pressure of a Body of Revolution in Free Flight at Mach Numbers From 0.7 to 1.3, NACA RM L52E06,
+   1952). Figure 1: the ogive-cylinder of fineness 11 (5 in, 17.5 in nose, 55.06 in long) and the same four 45° fins
+   as TN 3697's (root 8.38 in from station 46.44, tip 1.38 in, tips 9.5 in from the axis). Read off figure 9 (the
+   finless bodies: A plain, D with a tail nut, which reads up to 0.01 higher transonically; A to Mach 1.26, D after),
+   figure 11 (the fins' drag with interference, E less D and G less F, on the fins' 136.6 in²: × 6.96 to the body's
+   cross-section; the two pairs disagree from Mach 0.9 to 1.0, left out) and figure 8 (the base drag of the plain
+   body, A, from rim and centre pressures over their areas), about ±0.005. Reynolds number on the body's length from
+   figure 5: 17.5 million at Mach 0.65 rising to 43.5 million at 1.35. The report says the finless body's low
+   subsonic fore drag shows laminar flow over much of it, and that these fins reduce the body's base drag (figure 8:
+   0.038 less subsonic, 0.024 at Mach 1.05, 0.016 at 1.1, with the fin-stabilized base model C of NACA RM L50I28a);
+   other fins increased it (NACA TN 2360). */
+const l52e06Ork = (fins) =>
+  partsOrk({
+    name: `RM L52E06 body${fins ? " with fins" : ""}`,
+    finish: "polished",
+    nose: { len: 17.5, shape: "ogive", param: 1 },
+    parts: [
+      { t: "tube", len: 46.44 - 17.5, d: 5 },
+      {
+        t: "tube",
+        len: 55.06 - 46.44,
+        d: 5,
+        // the reader needs a fin set: without fins, a vanishing one (0.01 in chords, 0.001 in span)
+        fins: fins
+          ? { n: 4, cr: 8.38, ct: 1.38, s: 7.0, sw: 7.0, t: 0.091, edge: "rounded", teEdge: "square", aft: 0.24 }
+          : { n: 4, cr: 0.01, ct: 0.01, s: 0.001, sw: 0, t: 0.0001, edge: "airfoil", aft: 0.24 },
+      },
+    ],
+  });
+const l52e06Re = (M) => 17.5e6 + 37e6 * (M - 0.65);
+const L52E06_CASES = [
+  {
+    id: "l52e06-body",
+    grade: 2,
+    unknown: "laminar flow over part of the body below Mach 1 (the report)",
+    title: "NACA RM L52E06, the standard test body without fins, Mach 0.75–1.4: total drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cd",
+    xml: l52e06Ork(false),
+    pts: [
+      [0.75, 0.229],
+      [0.85, 0.229],
+      [0.9, 0.232],
+      [1.05, 0.375],
+      [1.1, 0.38],
+      [1.15, 0.377],
+      [1.2, 0.372],
+      [1.25, 0.371],
+      [1.3, 0.372],
+      [1.35, 0.368],
+      [1.4, 0.362],
+    ].map(([M, v]) => [M, v, l52e06Re(M)]),
+  },
+  {
+    id: "l52e06-fins",
+    grade: 1,
+    title:
+      "NACA RM L52E06, the standard test body's four 45° rounded-edge flat fins, Mach 0.75–1.35: drag the fins add",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdFins",
+    xml: l52e06Ork(true),
+    xmlBody: l52e06Ork(false),
+    rePerM: l52e06Re(1.15) / (55.06 * 0.0254),
+    pts: [
+      [0.75, 0.0153],
+      [0.85, 0.0153],
+      [1.05, 0.0168],
+      [1.1, 0.0151],
+      [1.15, 0.0132],
+      [1.2, 0.0113],
+      [1.25, 0.0099],
+      [1.3, 0.009],
+      [1.35, 0.0089],
+    ].map(([M, v]) => [M, +(v * 6.96).toFixed(4)]),
+  },
+  {
+    id: "l52e06-base",
+    grade: 1,
+    title: "NACA RM L52E06, the standard test body without fins, Mach 0.75–1.3: base drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdBase",
+    xml: l52e06Ork(false),
+    pts: [
+      [0.75, 0.155],
+      [0.85, 0.155],
+      [1.05, 0.239],
+      [1.1, 0.225],
+      [1.2, 0.223],
+      [1.3, 0.221],
+    ].map(([M, v]) => [M, v, l52e06Re(M)]),
+  },
+];
 const TN3697_BODY_CASE = {
   id: "tn3697-body",
   grade: 1,
@@ -2032,6 +2128,7 @@ const CASES = [
   },
   ...TN3697_CASES,
   TN3697_BODY_CASE,
+  ...L52E06_CASES,
   ...TN3550_CASES,
   ...MK_CASES,
   L51A15_CASE,

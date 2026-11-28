@@ -381,6 +381,15 @@ function baseCpRocket(B, M) {
  * @returns {{g:number, xc:number}} size factor, and how far the trailing edges sit ahead of the base in root chords
  */
 function tn3819FinTerm(f, L, dBody) {
+  /* Only fins whose sections close toward the trailing edge. TN 3819's data (and NACA TN 2360's, Spahr and Dickey,
+     1951) are for circular-arc fins, and TN 2360 traces the added suction to the airfoil's own pressure field (the
+     expansion over its rear) reaching the base: twice as much for a 10% section as for a 5% one. A flat-sided fin
+     with a square or rounded trailing edge has no such field, and NACA RM L52E06 (Hart, 1952) measured that four flat
+     45° fins with square trailing edges at the base LOWER the base drag of the body they sit on (0.038 less below Mach
+     1, 0.024 at 1.05, 0.016 at 1.1; the authors: low-momentum air from the fin–body junctions drawn in behind the
+     base). Until build 350 such fins took the term too, 0.014 too much drag at Mach 1.3 on that rocket. */
+  const flatTE = f.edgeTE || (f.edge === "square" || f.edge === "rounded" ? f.edge : "") || "";
+  if (flatTE === "square" || flatTE === "rounded") return { g: 0, xc: (L - (f.xLead + f.a)) / Math.max(f.a, 1e-6) };
   const tc = f.mac > 0 ? f.t / f.mac : 0,
     gt = Math.pow(Math.max((tc * f.cosL * f.cosL) / 0.1, 0), 0.8),
     gs = Math.min(f.s / (1.25 * Math.max(dBody, 1e-6)), 1.5);

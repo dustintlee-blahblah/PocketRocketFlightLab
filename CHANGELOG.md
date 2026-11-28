@@ -4,7 +4,7 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
-## Build 350 (not yet released)
+## Build 350 (2026-11-28)
 
 **Stability**
 
@@ -39,9 +39,19 @@ version.
   to 0.6%; the weighed hobby flights unchanged; the transonic drag check cases 7.9% to 6.8%. The NACA standard test
   body (TN 3697) goes from 8.6% to 7.7% but has more drag than measured from Mach 1.2 to 1.6 (13–18%); the old
   model's step was there too (AERODYNAMICS.md, gap 19). The apogee ranges on the Results tab follow the 23 flights.
+- **Flat fins with square or rounded trailing edges no longer add base suction.** Above Mach 1 the app added
+  NACA TN 3819's extra base suction for any fin near the base. That correlation comes from airfoil-section fins, and
+  NACA TN 2360 traces it to the airfoil's own pressure field; NACA RM L52E06 measured flat 45° fins lowering the base
+  drag of the rocket they sit on. Airfoil, double-wedge and beveled fins keep it. The NACA standard test body 7.7% to
+  6.5%; the 23 flights 5.8% to 5.9% (Rabia +6.4% to +6.5%, Torrent +12.9% to +13.1%).
 
 **Validation**
 
+- **The NACA standard test body with and without its fins** (NACA RM L52E06, free flight, Mach 0.7–1.35): three
+  check cases, the body alone (2.4%), its base drag, and the drag the fins add. They show where that rocket's excess
+  drag at Mach 1.2–1.6 sits: in the fins (0.06–0.07 too much at Mach 1.2–1.35), not the body. Two possible causes,
+  the fins' trailing edges at the base and the swept rounded leading edge, are written up in AERODYNAMICS.md (gap 19)
+  and left as they are until measured.
 - **NACA TN 3550's wings are check cases**: the same rocket models as RM L50E19a with a 4% wing, its trailing edge
   sharp or as thick as the wing, Mach 0.8–1.5. The square back shows the app gives a square fin trailing edge
   about half its measured base drag below Mach 1 (as RM L50E19a's slab did); the sharp wing, too much drag at Mach
