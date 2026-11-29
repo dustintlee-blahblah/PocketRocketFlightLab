@@ -61,7 +61,7 @@ export const LEARN_BANDS = {
       `<li><b>Fins:</b> a measured correlation of 22 wings through Mach 1 (NACA Report 1253). A fin's drag starts to rise near Mach 0.96 − 1.5 × its thickness ratio: about Mach 0.87 for a 6%-thick fin. A short, stubby fin's drag rises later and peaks lower.</li>` +
       `<li><b>Base:</b> the measured base pressure peaks just past Mach 1. Fins near the base add suction from Mach 0.95 (NACA TN 3819), when their sections close toward the trailing edge; flat fins with square or rounded trailing edges don't (NACA TN 2360, RM L52E06).</li>` +
       `<li><b>Fin lift</b> is blended from Barrowman's subsonic value at Mach 0.9 to supersonic theory at 1.5.</li></ul>` +
-      `<p><b>Where it shows:</b> this is the weakest band of every rocket simulator. Across the check cases the drag is about 13% off here, against about 6% above Mach 1.2. The ± beside the apogee on Results widens for flights that top out here, and the RSO Checklist flags transonic flights.</p>`,
+      `<p><b>Where it shows:</b> this is the weakest band of every rocket simulator. Across the check cases, wind-tunnel models measured without their base drag are about 20% off here; whole rockets, about 7%. The ± beside the apogee on Results widens for flights that top out here, and the RSO Checklist flags transonic flights.</p>`,
     links: [
       ["mach", "Flying through Mach 1"],
       ["validation", "Validation"],

@@ -10,6 +10,7 @@ import { mstats, NOSE_PRESETS, PROFILE } from "../design/defaults.js";
 import { flownProfiles } from "../files/drag-profile.js";
 import { DESIGN_EXT } from "../files/other-formats.js";
 import { SOURCE } from "../files/save.js";
+import { isIos } from "../files/zip.js";
 import { SYS_LABEL } from "../motors/catalog.js";
 import { aero, finOutline, radiusAt, segR } from "../physics/aerodynamics.js";
 import { noseSpec } from "../physics/geometry.js";
@@ -30,7 +31,7 @@ import { fmt, fromDisp, speedAlsoText, toDisp, uname } from "../ui/units.js";
 export let downloadsNS = null;
 /**
  * Saving through an ordinary browser download.
- * @returns {{browser:boolean, save:function}}
+ * @returns {{browser:boolean, types:object, save:function}}
  */
 function browserDownloads() {
   const types = {
@@ -49,6 +50,7 @@ function browserDownloads() {
   };
   return {
     browser: true,
+    types,
     save: async ({ filename, data }) => {
       const ext = (String(filename).split(".").pop() || "").toLowerCase();
       const url = URL.createObjectURL(new Blob([data], { type: types[ext] || "application/octet-stream" }));
@@ -62,6 +64,56 @@ function browserDownloads() {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       return { status: "saved" };
+    },
+  };
+}
+/**
+ * Saving from the app on an iPhone's Home Screen, where an ordinary download has nowhere to go: the file is handed to
+ * the iOS share sheet (Save to Files, AirDrop, Mail...). iOS only opens the sheet straight after a tap, so when the
+ * file took a while to make, a small box asks for one more tap.
+ * @returns {{browser:boolean, save:function}|null} null where files can't be shared
+ */
+function iosDownloads() {
+  if (!navigator.share || !navigator.canShare) return null;
+  const plain = browserDownloads();
+  return {
+    browser: true,
+    save: async ({ filename, data }) => {
+      const ext = (String(filename).split(".").pop() || "").toLowerCase();
+      const file = new File([data], filename, { type: plain.types[ext] || "application/octet-stream" });
+      if (!navigator.canShare({ files: [file] })) return plain.save({ filename, data });
+      const share = () =>
+        navigator.share({ files: [file] }).then(
+          () => ({ status: "saved" }),
+          (e) => {
+            if (e && e.name === "AbortError") return { status: "cancelled" };
+            throw e;
+          },
+        );
+      try {
+        return await share();
+      } catch (e) {
+        // too long since the tap: ask for another
+      }
+      return new Promise((done) => {
+        const box = document.createElement("div");
+        box.className = "legal";
+        box.setAttribute("role", "dialog");
+        box.setAttribute("aria-modal", "true");
+        box.innerHTML =
+          `<div class="box"><div class="head"><h2>Your file is ready</h2><p></p></div>` +
+          `<div class="foot"><button class="btn" type="button" data-go>Save or share</button>` +
+          `<button class="btn ghost" type="button" data-no>Cancel</button></div></div>`;
+        box.querySelector("p").textContent = filename;
+        const end = (r) => {
+          box.remove();
+          done(r);
+        };
+        box.querySelector("[data-go]").onclick = () => share().then(end, () => end({ status: "cancelled" }));
+        box.querySelector("[data-no]").onclick = () => end({ status: "cancelled" });
+        document.body.appendChild(box);
+        box.querySelector("[data-go]").focus();
+      });
     },
   };
 }
@@ -1512,6 +1564,8 @@ export function start() {
     } catch (e) {
       downloadsNS = null;
     }
+    // installed on an iPhone's Home Screen: the share sheet
+    if (!downloadsNS && isIos() && navigator.standalone === true) downloadsNS = iosDownloads();
     // opened straight in a browser (from a file or a web site): an ordinary download
     if (!downloadsNS) downloadsNS = browserDownloads();
     const b = document.getElementById("exportwrap");

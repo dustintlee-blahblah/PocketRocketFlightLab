@@ -37,7 +37,7 @@ import { RANGE_KEYS, setORK_CFG, setORK_SIM, setSource, SOURCE } from "./save.js
 import { prHash, prStateRead } from "./saved-simulation.js";
 import { isDirty, markClean, setActive } from "./unsaved-changes.js";
 import { unzipEntries, unzipOrk } from "./unzip.js";
-import { zipOthers } from "./zip.js";
+import { isIos, zipOthers } from "./zip.js";
 import { applyCal, calGet, calSet, calStale } from "../flightlog/drag-calibration.js";
 import { flDeleted, flList, flPut, setFlNow } from "../flightlog/flight-log.js";
 import { altIncoming, zipData, zipEntries } from "../flightlog/xlsx.js";
@@ -655,6 +655,21 @@ export async function loadDesignXml(xml, fileName, buf, opts = {}) {
  * Start-up: what this module does when the app opens (called once, in order, from main.js).
  */
 export function start() {
+  // iOS greys out files whose type it doesn't know (.ork, .rkt, .eng...) when a file field lists the endings it takes,
+  // so there every file can be picked; each reader still checks what it was given
+  if (isIos())
+    document.addEventListener(
+      "click",
+      (e) => {
+        const t = e.target;
+        const inp =
+          t && t.matches && t.matches('input[type="file"]')
+            ? t
+            : t && t.closest && t.closest("label.file") && t.closest("label.file").querySelector('input[type="file"]');
+        if (inp && inp.accept && !/^(image|video|audio)\//.test(inp.accept)) inp.removeAttribute("accept");
+      },
+      true,
+    );
   document.getElementById("orkfile").addEventListener("change", async (e) => {
     const f = e.target.files[0];
     if (!f) return;

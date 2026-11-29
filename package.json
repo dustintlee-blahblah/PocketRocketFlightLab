@@ -1,6 +1,6 @@
 {
   "name": "pocket-rocket-flight-lab",
-  "version": "1.0.351",
+  "version": "1.0.352",
   "private": true,
   "description": "A flight simulator for hobby and high-power rockets that runs on a phone.",
   "author": "Dustin Lee",
@@ -28,6 +28,8 @@
     "test:step": "node tests/step-export.js",
     "test:recovery": "node build.js && node tests/recovery.js",
     "test:descent": "node build.js && node tests/descent.js",
+    "build:pwa": "node build.js && node tools/build-step-kernel.js && node tools/build-pwa.js",
+    "test:pwa": "npm run build:pwa && node tests/pwa.js",
     "validate:arcas": "node build.js && node validation/arcas.js",
     "validate:openrocket": "node build.js && node validation/openrocket.js",
     "validate:accuracy": "node build.js && node validation/accuracy.js",

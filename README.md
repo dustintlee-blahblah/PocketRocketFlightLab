@@ -44,6 +44,9 @@ data, with the scripts to rerun every check.
 Get the newest Android app (`PocketRocketFlightLab.apk`) and the web version from the
 [Releases page](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases/latest).
 
+On an iPhone or iPad, open <https://dustintlee-blahblah.github.io/PocketRocketFlightLab/> in Safari, tap the Share
+button, then **Add to Home Screen**. It then opens full screen from the Home Screen and works with no signal.
+
 **Before you use it:** rocketry is dangerous, and this app's results are computer estimates that can be
 wrong. Use it at your own risk, verify your rocket's stability and recovery yourself, hold the
 certification your motors require, and follow the safety codes and your Range Safety Officer. Users
@@ -63,6 +66,9 @@ src/                                the app's source, in files by area (see belo
 build.js                            joins src/ into the single page the app ships
 web/                                build output (not in git): the app as one HTML file
 android/                            Android app: a WebView around the same page, built with Gradle
+pwa/                                the installable web app for iPhones: its service worker and Home Screen icons
+tools/build-pwa.js                  builds that app (web/pwa) from the page: manifest, worker, bundled fonts and PDF library
+tests/pwa.js                        that app as an iPhone would use it: installs, runs with the network off, shares saved files
 tests/golden.js                     regression test: proves a change leaves every result the same
 tests/golden-snapshot.json          the recorded results (examples and builder designs) that `npm test` checks
 tests/drag-benchmarks.js            the drag model against published NACA measurements
@@ -177,6 +183,29 @@ built page. It loads its fonts from Google Fonts and the PDF
 library (jsPDF) from cdnjs; everything else is in the file, except the CAD export's (STEP and STL) 3D kernel: run
 `node tools/build-step-kernel.js` and keep `web/step-kernel.js` beside the page (releases carry it as `step-kernel.js`).
 
+## Building the web app for iPhones
+
+iPhones can't install an APK, so they get the same page as an installable web app (a Progressive Web App):
+
+```
+npm run build:pwa                   # the page, the CAD kernel, then web/pwa
+npm run test:pwa                    # the same, then tests/pwa.js
+```
+
+`web/pwa` is a folder for any HTTPS web server. `tools/build-pwa.js` takes the built page and, as the Android build
+does, switches its fonts and PDF library to copies in the folder, then adds a web app manifest, the Home Screen icons
+(`pwa/icons`) and a service worker (`pwa/sw.js`) that keeps every file on the phone, so the app opens with no network.
+The CAD export's kernel (10 MB) is fetched the first time a CAD file is exported and kept after that. A new build is
+fetched in the background when the app is opened online and used from the next launch.
+
+Two things in the page itself are for iPhones (`isIos()` in `src/js/files/zip.js`): opened from the Home Screen,
+saved files go to the iOS share sheet instead of a download (`iosDownloads()` in `src/js/report/pdf-report.js`), and
+file fields let every file be picked, because iOS greys out types it doesn't know, such as `.ork`.
+
+The Release workflow publishes the folder on GitHub Pages with each release, once Pages is on for the repository
+(Settings > Pages > Source: GitHub Actions). Forks: change the address in this README and in
+`.github/release-template.md` to your own.
+
 ## Building the Android app
 
 Requirements: Android Studio (or the Android SDK command-line tools) and JDK 17.
@@ -187,7 +216,8 @@ cd android
 ```
 
 Build the page first (`node build.js`). The Android build copies `web/pocket-rocket-flight-lab.html` into the app and switches it to the bundled fonts
-and PDF library, so the app works offline (only the weather forecast uses the internet).
+and PDF library, so the app works offline (only the weather forecast, a saved site's elevation lookup, the launch-site photo and
+links to maps and web pages use the internet).
 
 ## Releasing
 

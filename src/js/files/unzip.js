@@ -11,7 +11,9 @@
  */
 export async function inflate(bytes, format) {
   if (typeof DecompressionStream === "undefined")
-    throw new Error("This browser cannot decompress .ork files. Update Chrome on your phone and try again.");
+    throw new Error(
+      "This browser cannot decompress .ork files. Update your phone's browser (on an iPhone, update to iOS 16.4 or later) and try again.",
+    );
   const ds = new DecompressionStream(format);
   const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
   return new Uint8Array(buf);

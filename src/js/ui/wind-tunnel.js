@@ -1102,8 +1102,9 @@ async function wtCsv() {
     text = csvText();
   try {
     if (downloadsNS) {
-      await downloadsNS.save({ filename: name, data: new TextEncoder().encode(text).buffer });
-      if (window.prToast && !window.PocketRocketApp) window.prToast("Saved " + name);
+      const res = await downloadsNS.save({ filename: name, data: new TextEncoder().encode(text).buffer });
+      if (window.prToast && !window.PocketRocketApp && !(res && res.status === "cancelled"))
+        window.prToast("Saved " + name);
       return;
     }
   } catch (e) {}

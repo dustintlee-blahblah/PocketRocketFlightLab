@@ -2,7 +2,7 @@
 
 Pocket Rocket Flight Lab is licensed under the GNU GPL v3.0 or later (see LICENSE). It bundles or uses
 the components below, which stay under their own licenses. The same text ships inside the Android app as
-`assets/LICENSES.txt`.
+`assets/LICENSES.txt` and with the iPhone web app as `LICENSES.txt`.
 
 ```
 Bundled third-party components:

@@ -118,6 +118,11 @@ export async function zipDeflate(files) {
  */
 export const isAndroidApp = () => !!(window.PocketRocketApp && window.PocketRocketApp.saveFile);
 /**
+ * True on an iPhone or iPad (an iPad says it is a Mac, but has a touch screen).
+ */
+export const isIos = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+/**
  * The other files inside an .ork zip (decal images), as base64, so a save keeps them.
  * @param {ArrayBuffer} buf
  * @returns {Promise<{name:string, b64:string}[]>}

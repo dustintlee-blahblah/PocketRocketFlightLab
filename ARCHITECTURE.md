@@ -30,8 +30,11 @@ version and, wrapped in an Android WebView, the Android app.
   checks the imports are current, that no export is unused, and that no module does anything at load
   (`tools/check-module-tops.js`).
 - **No framework.** The UI is HTML in `src/index.html`, updated with plain DOM calls; drawings are `<canvas>`.
-- **Offline first.** Everything works without a network except the weather forecast (Open-Meteo) and, in the web
-  version, the fonts and the PDF library from a CDN. The Android build bundles those (see `android/app/build.gradle`).
+- **Offline first.** Everything works without a network except the weather forecast and a saved site's elevation lookup
+  (Open-Meteo), the launch-site photo and terrain (USGS), links to maps and web pages and, in the web
+  version, the fonts and the PDF library from a CDN. The Android build bundles those (see `android/app/build.gradle`),
+  and so does the installable web app for iPhones (`tools/build-pwa.js`), whose service worker (`pwa/sw.js`) keeps the
+  whole app on the phone.
 - **SI inside, display units at the edges.** Every value in the design, the conditions and the physics is in SI units
   (m, kg, s, N, rad). `src/js/ui/units.js` converts for display and input (`fmt`, `uname`, `fromDisp`).
 

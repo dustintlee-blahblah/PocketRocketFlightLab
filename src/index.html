@@ -59,7 +59,7 @@ try{if(sessionStorage.getItem("rfs-active")!=="1")document.documentElement.class
   <div class="sp-foot">
     <div class="sp-dev">Developed by Dustin Lee</div>
     <div class="sp-copy">© 2026 Dustin Lee · Free software, GNU GPLv3</div>
-    <div class="sp-copy">v1.0 · build <span id="spbuild">351</span></div>
+    <div class="sp-copy">v1.0 · build <span id="spbuild">352</span></div>
     <div class="sp-bar" aria-hidden="true"><i></i></div>
   </div>
 </div>
@@ -234,7 +234,7 @@ try{if(sessionStorage.getItem("rfs-active")!=="1")document.documentElement.class
         <div style="min-width:0;flex:1"><h2 style="margin:0">Flight data</h2><p class="note" style="margin:2px 0 0">The last run as a spreadsheet file (CSV): height, speeds, Mach number, thrust, drag, weight, stability and more at each moment of the flight.</p></div>
         <button class="btn ghost" id="exportcsvbtn">Download flight data</button>
       </div>
-      <p class="note" id="exportprof" style="margin:6px 0 0" hidden>Your name, club and certification won’t be on the report: this copy of the app doesn’t have your profile yet. Each copy (the Android app, each web browser) keeps its own settings. <button type="button" class="linkbtn" id="exportprofbtn">Add them in Settings → Profile</button></p>
+      <p class="note" id="exportprof" style="margin:6px 0 0" hidden>Your name, club and certification won’t be on the report: this copy of the app doesn’t have your profile yet. Each copy (the Android app, the iPhone app, each web browser) keeps its own settings. <button type="button" class="linkbtn" id="exportprofbtn">Add them in Settings → Profile</button></p>
       <p class="note" id="exportmsg" aria-live="polite"></p>
       <div class="row simsaverow" id="simsaverow" hidden><div style="min-width:0;flex:1"><h2 style="margin:0">Save this Flight to the .ork file</h2><p class="note" style="margin:2px 0 0" id="simsavenote">Adds this run to the file’s simulations, so OpenRocket or RockSim shows its results next to their own.</p></div>
         <button class="btn ghost" id="simsave" type="button">Save this run</button></div>
@@ -274,7 +274,7 @@ try{if(sessionStorage.getItem("rfs-active")!=="1")document.documentElement.class
         <div class="fld"><label for="wxwhen">Launch time (the site’s local time)</label><div class="in"><input type="datetime-local" id="wxwhen" step="3600" min="1940-01-01T00:00"></div></div>
         <div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="wxgo" type="button">Get weather</button></div>
         <p class="note" id="wxmsg" aria-live="polite"></p>
-        <p class="note wxsrc">Fills in every field above (temperature, pressure, humidity, dew point, wind, its height and direction, gustiness, cloud base elevation, low, mid and high cloud cover, visibility and chance of precipitation) and the Winds aloft table from ground level to about 100,000 ft. Any date from 1940 to 16 days ahead: from two days ago on, NOAA’s GFS forecast; back to March 2021, archived GFS forecasts; before that, the ERA5 reanalysis, which has ground-level weather only (no winds aloft, visibility or chance of precipitation). All through <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Needs an internet connection; nothing else leaves the app.</p>
+        <p class="note wxsrc">Fills in every field above (temperature, pressure, humidity, dew point, wind, its height and direction, gustiness, cloud base elevation, low, mid and high cloud cover, visibility and chance of precipitation) and the Winds aloft table from ground level to about 100,000 ft. Any date from 1940 to 16 days ahead: from two days ago on, NOAA’s GFS forecast; back to March 2021, archived GFS forecasts; before that, the ERA5 reanalysis, which has ground-level weather only (no winds aloft, visibility or chance of precipitation). All through <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Needs an internet connection. The app also goes online to look up a saved site’s elevation and to fetch the launch-site photo; nothing else leaves the app.</p>
       </div>
     </div>
     <div class="panel" id="stagelockpanel">

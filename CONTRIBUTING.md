@@ -10,7 +10,7 @@ computed.
 
 Open an issue and pick the template that fits:
 
-- **Bug report**: something doesn't work. Include the app build (shown under the app's name, e.g. "v1.0 · build 278"), Android or
+- **Bug report**: something doesn't work. Include the app build (shown under the app's name, e.g. "v1.0 · build 278"), Android, iPhone or
   browser, the steps, and the design file if you can share it.
 - **Accuracy report**: a prediction that disagrees with a real flight, OpenRocket or RockSim. These are the most useful
   reports we get. Include the design file, the motor, the conditions, and the other number with where it came from

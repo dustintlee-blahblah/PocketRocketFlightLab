@@ -4,6 +4,41 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
+## Build 352 (2026-11-29)
+
+**iPhone and iPad**
+
+- **An app for iPhones and iPads.** iPhones can't install an APK, so the same app now comes as an installable web app:
+  open <https://dustintlee-blahblah.github.io/PocketRocketFlightLab/> in Safari, tap the Share button, then **Add to
+  Home Screen**. It opens full screen from the Home Screen, is kept on the phone and works with no signal, like the
+  Android app; designs, settings and the flight log stay on the phone. It fetches a new build in the background when
+  opened online and uses it from the next launch. The CAD export's 3D library (10 MB) is fetched the first time a CAD
+  file is exported and kept after that. Needs iOS 16.4 or later; an older iPhone gets a notice saying so.
+  **Not yet tried on a real iPhone:** the tests run it in Chromium set up as an iPhone (installing, running with the
+  network off, saving files), which can't show how Safari itself behaves.
+- **Saving files from the iPhone app** goes through the iOS share sheet (Save to Files, AirDrop, Mail). When a file
+  takes a while to make (a PDF report, a CAD file, a video), iOS wants a fresh tap before it opens the sheet, so a box
+  asks for one.
+- **Choosing files on an iPhone or iPad:** every file can be picked in the app's file fields. iOS greys out file
+  types it doesn't know, such as `.ork`, `.rkt` and `.eng`, when a field lists the endings it takes.
+- The Android app and the single-file web version are unchanged and still come with each release.
+
+**Wording**
+
+- **What uses the internet.** The app, README and release notes said only the weather forecast does. So do a saved
+  site's elevation lookup, the launch-site photo and the links to maps and web pages; they now say so. The location
+  button uses the device's own GPS and sends nothing.
+- **Learn, transonic drag.** "Where it shows" still gave the old figures (13% here, 6% above Mach 1.2). It now matches
+  the accuracy table: models measured without their base drag are about 20% off between Mach 0.8 and 1.2, whole
+  rockets about 7%.
+- The message when a browser can't open `.ork` files no longer says to update Chrome on every device.
+
+**For developers**
+
+- `tools/build-pwa.js` builds the web app folder (`web/pwa`) from the page; `pwa/` holds its service worker and
+  icons; `tests/pwa.js` checks it and runs in Check. The Release workflow publishes it on GitHub Pages once Pages is
+  on for the repository (Settings > Pages > Source: GitHub Actions).
+
 ## Build 351 (2026-11-29)
 
 **Stability**

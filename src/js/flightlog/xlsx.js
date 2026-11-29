@@ -636,7 +636,8 @@ async function flDownload(name, text) {
   try {
     if (downloadsNS) {
       const res = await downloadsNS.save({ filename: name, data });
-      if (!window.PocketRocketApp) prToast(res && res.status === "delivered" ? "Saved " + name : "Saved");
+      if (!window.PocketRocketApp && !(res && res.status === "cancelled"))
+        prToast(res && res.status === "delivered" ? "Saved " + name : "Saved");
       return;
     }
   } catch (e) {}
