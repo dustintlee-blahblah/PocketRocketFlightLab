@@ -2010,8 +2010,9 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
          and weakens the rise; the 45° fins of TR R-100 figure 5 show none below Mach 0.97.
          Until build 307 the level was set from the drag the Arcas model's fins add near Mach 1 (NASA TN D-4013, 0.03
          on the fin area) and only the chart's trend with aspect ratio was used. That is several times the chart, and
-         it put twice the measured drag on a slender missile model with stubby 7%-thick fins at Mach 0.9 (NASA
-         TM-2005-213541), where the chart agrees with the measurement. The Arcas fins sit on a 15° boattail and carry
+         it put twice the measured drag on a slender missile model with stubby fins at Mach 0.9 (NASA
+         TM-2005-213541; its fins were then entered 6.7% thick, though they taper to a point and average 3.6%: found in
+         build 351), where the chart agrees with the measurement. The Arcas fins sit on a 15° boattail and carry
          grit strips, so what they add is more than their own wave drag.
          The chart is for airfoil sections; a beveled plate or a double wedge is taken to follow it too. A fin with a
          blunt front and a tapered back has its leading edge's own rise through Mach 1 instead (above). Nothing
@@ -2617,13 +2618,16 @@ function rollParts(A, M = 0) {
    small angles (±2°), not at exactly 0°. Over that range the body's lift across the flow, K·(planform/reference area)·
    sin α·|sin α|, adds a slope of K·(planform/reference area)·¾·2° acting at the middle of the side outline. Barrowman
    leaves it out. Against the Arcas sounding rocket's measured center of pressure (NASA TN D-4013, Mach 0.6–0.9, two body
-   lengths, and TN D-4014, Mach 1.5–4.6), including it brings the error from 3.0% to 2.3% of body length overall (below
+   lengths, and TN D-4014, Mach 1.5–4.6), including it brought the error (when it was added) from 3.0% to 2.3% of body length overall (below
    Mach 1, where Barrowman sits aft of the measurements, from 3.6% to 2.5%; above, from 1.5% to 1.8%). It matters most on
    long, thin rockets, and moves their CP forward: the margins it gives are a little lower and safer. */
 const STATIC_AOA = (2 * Math.PI) / 180;
 /* how far off the static CP estimate may be, as one standard deviation in body lengths: the RMS error of the center of
-   pressure against the Arcas measurements above (2.3% of body length). The margin's uncertainty margin is ± this. */
-export const CP_UNC = 0.023;
+   pressure against every finned rocket measured in validation/cases.js (Arcas short and long, NASA TM X-653, Tomahawk
+   with two fin sets, Cajun, Aerobee 150A, RM L56G24, TM-2005-213541 configuration 3, RM-10; 71 points, Mach 0.1–6.9):
+   3.8% of body length (build 351; it was 2.3%, the Arcas alone before later changes). The margin's uncertainty is ±
+   this. */
+export const CP_UNC = 0.038;
 /**
  * Adds the body's small-angle lift (see above) to a normal-force slope and where it acts.
  * @param {object} A aerodynamic model

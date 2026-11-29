@@ -53,6 +53,7 @@ args.forEach((a, i) => {
 });
 const {
   finnedOrk: ork,
+  partsOrk,
   flightOrk,
   A53,
   A53_PTS,
@@ -212,7 +213,7 @@ const cases0 = { carry: CARRY };
         ],
         bt: R100_F13.map(([ld, h, v]) => [boattailOrk(4 * ld, h), v]),
         btPlain: boattailOrk(0, 1),
-        a53: ork(A53),
+        a53: partsOrk(A53),
         a53Pts: A53_PTS,
         rm10f: RM10(true),
         rm10b: RM10(false),

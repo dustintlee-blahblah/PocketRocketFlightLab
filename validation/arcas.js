@@ -5,8 +5,9 @@
  *   node build.js && node validation/arcas.js
  *
  * The measurements (the CP as a share of body length, at small angles of attack):
- *   NASA TN D-4013 (1967), figures 11 and 12: two models, a short and a long body, Mach 0.6 to 0.9
- *   NASA TN D-4014 (1967), figure 7: the short model, Mach 1.5 to 4.6
+ *   NASA TN D-4013 (1967), figures 11 and 12: two models, a short and a long body, Mach 0.6 to 0.95
+ *   NASA TN D-4014 (1967), figure 7: both models, Mach 1.5 to 4.63
+ * (the Mach numbers tested; validation/cases.js explains the readings and what is left out)
  * The models are built from the reports' dimensions: a 9.375 in tangent-ogive-like nose (fitted to the reports'
  * coordinates: ogive, shape parameter 0.75), a 2.25 in body, four trapezoidal fins, and a conical boattail.
  *

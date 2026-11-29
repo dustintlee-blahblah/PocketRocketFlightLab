@@ -298,13 +298,13 @@ export function rsoChecks(st, S, m, D, LL) {
       (sup
         ? "This flight goes supersonic, where stability estimates are less certain than below Mach 1."
         : "This flight comes close to Mach 1, where stability estimates are less certain.") +
-        ` In NASA wind-tunnel tests of a long, slender sounding rocket, the center of pressure moved forward by about 7% of the body length for a moment near Mach 1, which this app doesn't model; a shorter version of the same rocket showed no dip${slim ? ", but this rocket is long and slender too" : ""}.` +
+        ` In NASA wind-tunnel tests of a long, slender sounding rocket, the center of pressure moved forward by about 5% of the body length for a moment near Mach 1, which this app doesn't model; a shorter version of the same rocket moved the other way, so the tunnel may be part of it${slim ? ", but this rocket is long and slender too" : ""}.` +
         (!sup
           ? ""
           : sq && !full
             ? " Fins with square edges are counted cautiously (less fin lift) above Mach 1, so the real margin there is probably a little higher."
             : full && !sq
-              ? " Above Mach 1 these fins use full supersonic theory, which matched NASA wind-tunnel data for a slender sounding rocket with double-wedge fins within about 2% of body length and came out a little cautious for a stubby body with round-edged fins."
+              ? " Above Mach 1 these fins use full supersonic theory, which puts the center of pressure up to 7% of the body length ahead of NASA wind-tunnel data for a slender sounding rocket with double-wedge fins and 1–2% ahead for a stubby body with delta fins: on the cautious side."
               : " Above Mach 1, square-edged fins are counted cautiously; the others use full supersonic theory.") +
         " Leave extra margin, confirm the fins are built as designed, and discuss the flight with your RSO.",
     );

@@ -4,6 +4,84 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
+## Build 351 (not yet released)
+
+**Stability**
+
+- **The ± beside the stability margin is 3.8% of the rocket's length, from 2.3%.** It is the app's root-mean-square
+  CP error against every finned rocket with a measured CP in the validation set (Arcas short and long, NASA TM X-653,
+  Tomahawk with two fin sets, Cajun, Aerobee 150A, NACA RM L56G24, NASA TM-2005-213541, RM-10; 71 points). The 2.3%
+  was the Arcas alone, measured before later changes. The default balance spread in the landing-dispersion flights is
+  3.8% to match (a design's saved setting is kept), so a marginal rocket shows a few more unstable dispersion
+  flights.
+- The RSO checklist's notes on stability near and above Mach 1 now give the measured figures: the long Arcas model's
+  CP moved forward about 5% of its length near Mach 1 while the short one moved aft, and above Mach 1 the app puts
+  the CP up to 7% ahead of the Arcas data (it said within 2%, true before build 350).
+
+**Validation**
+
+- **The Arcas wind-tunnel cases re-read** (NASA TN D-4013 and D-4014) at the Mach numbers the tunnels ran, with the
+  long model's supersonic CP added (18 points). The short model's "forward CP shift" at Mach 0.8–0.9 is a dead band
+  within ±2°, where its fins add little lift and its pitching moment is almost flat; read from 0° to 4° the same data
+  are within 0.3–2.2% of the app. Its normal-force slope at Mach 0.6–0.9 was read 12–14% high before. Points at Mach
+  1.0 and 1.2, where the short and long models move opposite ways, and the short model's fins-off points below Mach
+  1.5 (its fin anchors stood proud of the skin) are left out. The model's drawing was checked dimension by dimension
+  against TN D-4014's: the boattail and its reflexed lip are simplified in the case (CP within 0.1%).
+- **The Aerobee 150A case audited** against NASA TM X-55123 and Vought's report. Its drag curves are on d² (225 sq
+  in), not on the cross-section, so they were compared 21% too low: the app's Aerobee drag is 7–14% low on average
+  (8.8% thrusting, 13.8% coasting, growing with Mach number), not 5–7% high. The fins stand 8.4 inches past the base
+  (the case had them ending at it), have a square trailing edge (the case had it sharp) and a 27.5-inch tip chord; the
+  nose is a 31-caliber ogive with a short cylinder. The CP moves 2% of length aft to 0.5–2.5% aft of the data below
+  Mach 2.5; the normal-force slope is now read from NASA's printed figure (Vought's hand-drawn one read 3–7% low above
+  Mach 2). What the exhaust removes is 0.003–0.011 more than the app's nozzle-area rule gives.
+- **RM L56G24 and TM-2005-213541 audited** against their reports. RM L56G24's nose is a von Kármán shape (its table
+  of ordinates fits it three times better than the tangent ogive entered) and its two instrument fairings, thought
+  undimensioned, are drawn in section BB: both now entered, drag 3.8% → 4.6% low. TM-2005-213541's fins taper from
+  0.110 inch at the root to a point at the tip (figure 9); the case had them 0.110 inch all the way out, twice the
+  average thickness, which made its drag less base 15.0% high (32% at Mach 1.19); entered at the mean chord's
+  thickness it is 8.8% high (17% at Mach 1.19). Its data re-derived from the report's tables agree to the last
+  figure; CP and normal force unchanged.
+- NASA TM X-653 (a short blunt-nosed body with four delta fins, Mach 0.6–2) as CP and normal-force check cases, with
+  and without fins. Its CP moves aft through Mach 1 and the app's moves with it. Below Mach 1 the app's CP is 5.5–6.6%
+  of the length forward (the safe side) because its lift is 18–20% low there. Carrying the fins' lift onto the body
+  below Mach 0.9 (NACA Report 1307) was tried and fits this rocket, but puts the Arcas CP 2–9% aft (the unsafe side)
+  and overshoots the lift on three other rockets, so it is not used.
+- **Every other check case audited against its report**, the same way. No part of the model was changed; what the
+  cases say about it did:
+  - _Tomahawk (NASA TM X-1684)._ The case had the body 60.0 inches long, the drawing's longest of three lengths; the
+    data are for the 55.5-inch one. The body's drag is 6–16% high (was 7–18%). The report's aerodynamic center and
+    normal-force slope (its figure 4) were never used and are now check cases: with fins the app's CP is 0.6–2.4% of
+    the length forward of the measured one and its slope 0–12% high.
+  - _Cajun (NASA TM X-1771)._ The fins sit on a flared shroud wider than the body, now entered, with the fins' section
+    as drawn; the report's coefficients are on the body's cross-section and are converted to the shroud's. Its
+    aerodynamic center, normal-force slope and clean drag (figures 7 and 8) are new check cases: CP within 0.8% of
+    the length, slope within 5.5%, drag without the base 4–6% high.
+  - _NACA RM A53D02._ Its fins are flat plates with a chisel leading edge and a blunt trailing edge, not the
+    streamlined section entered (their blunt edges are 23% of the body's cross-section), and the report measured the
+    boundary layer turning turbulent at a Reynolds number of 1.6 million on a model flown at 0.9 to 7.5 million. With
+    both entered the app is 5.3% off (9–11% low below Mach 1, within 3% at Mach 1.06–1.58); all turbulent, 8.4%, high.
+  - _NACA RM L55G28a._ The fins' tip chord is 10 inches, not 9, and the two models flown had different fins, now
+    entered apiece. The report gives a finish only for the nose (polished); at 85 to 210 million Reynolds number the
+    finish decides the result: 4–5% low polished, 9% high with smooth paint. It read 1.2% before, by cancelling
+    errors.
+  - _NASA TR R-100, configurations 11 and 36._ Entered from the two reports the data sheets were drawn from (NACA RM
+    L54I21 and RM L52F23): configuration 11's "ogive" nose is slimmer than a tangent ogive and its fins' tip chord is
+    1 inch, not 0.375; configuration 36's nose is a parabolic tip and a cone, tabulated. 19.7% and 21.0% too much
+    drag (20.3% and 16.8%).
+  - _NACA RM L53I01._ One conical afterbody's drag below Mach 1 had been read off the parabolic afterbody's line
+    (0.168, not 0.153); the fins' span and position corrected. 4.3% with natural transition (4.1%).
+  - _The NACA standard test body_ (TN 3697, RM L52E06, RM L50E19a, TN 3550). Its nose is tabulated in two of the
+    reports and is slimmer than the tangent ogive entered; changes of a point or less.
+  - _NASA TM X-1960._ Each boattail is named by its flap's length along the slope; the axial length and base diameter
+    now come from the report's table (15°: to 0.482 of the diameter, not 0.464).
+  - _NACA RM A57I09, RM L55H02, RM L54I03, the Arcas drag._ Readings checked; one point moved 0.003, points read off
+    faired curves between tested Mach numbers dropped, the RM-10's flight drag through Mach 1 and its body-alone lift
+    added.
+  - Standing out afterwards: the RM-10 is the one rocket whose CP the app puts well aft of the measurement (4–5% of
+    the length at Mach 1.5–2, the unsafe side): the lift its swept fins add falls 22% from Mach 1.5 to 2 in the
+    tunnel and 6% in the app. And a body without fins: the Tomahawk's measured lift falls and its center moves
+    forward as Mach number rises from 2.3 to 4.6; the app's does neither.
+
 ## Build 350 (2026-11-28)
 
 **Stability**

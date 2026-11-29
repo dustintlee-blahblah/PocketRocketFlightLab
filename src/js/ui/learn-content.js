@@ -76,7 +76,7 @@ export const LEARN_BANDS = {
       `<li><b>Boattails:</b> TR R-100's equation for conical afterbodies to Mach 2, linear theory past 2.5.</li>` +
       `<li><b>Base:</b> NACA TN 3819 above Mach 2, with the extra suction from fins near the base and blunt fin trailing edges.</li>` +
       `<li><b>Friction</b> falls as the air near the skin heats (the Van Driest II method), and the skin's own temperature is followed through the flight.</li></ul>` +
-      `<p><b>Where it shows:</b> sharp, thin fin edges and slender noses pay off here. Well past Mach 1 the fins lose lift faster than the nose, so the CP creeps forward and the margin shrinks. Across the check cases the drag is within about 6% from Mach 1.2 to 3 and about 4% from 3 to 5.</p>`,
+      `<p><b>Where it shows:</b> sharp, thin fin edges and slender noses pay off here. Well past Mach 1 the fins lose lift faster than the nose, so the CP creeps forward and the margin shrinks. Across the check cases the drag is within about 9% from Mach 1.2 to 3 and about 11% from 3 to 5.</p>`,
     links: [
       ["mach", "Flying through Mach 1"],
       ["validation", "Validation"],
@@ -637,9 +637,22 @@ export function learnChapters() {
             "5.9% (RASAero II: 5.0%)",
           ],
           ["Drag, Arcas sounding rocket, Mach 1.5 to 4.6 (check)", "NASA TN D-4014, wind tunnel", "5.5%"],
-          ["Drag, fin-stabilized cone-cylinder, Mach 2.5 to 3.9 (check)", "NACA RM L55G28a, free flight", "1.2%"],
-          ["Drag, Aerobee 150A, Mach 0.1 to 5 (check)", "Aerojet wind-tunnel data", "7.2% under thrust, 5.3% coasting"],
-          ["Drag, boattailed bodies in flight, Mach 0.8 to 2 (check)", "NASA TR R-100", "20.3% and 16.8%, high"],
+          [
+            "Drag, fin-stabilized cone-cylinder, Mach 2.5 to 3.9 (check)",
+            "NACA RM L55G28a, free flight",
+            "4.5%, low, taken as polished; 9% high with smooth paint (its finish isn't recorded)",
+          ],
+          [
+            "Drag, CP and lift, Tomahawk and Cajun sounding rockets, Mach 2.3 to 4.6 (check)",
+            "NASA TM X-1684 and TM X-1771, wind tunnel",
+            "drag 5% to 11%, high; CP within 2.4% of body length; lift within 12%",
+          ],
+          [
+            "Drag, Aerobee 150A, Mach 0.1 to 5 (check)",
+            "JPL wind-tunnel data (NASA TM X-55123)",
+            "8.8% under thrust, 13.8% coasting (both low)",
+          ],
+          ["Drag, boattailed bodies in flight, Mach 0.8 to 2 (check)", "NASA TR R-100", "19.7% and 21.0%, high"],
           [
             "Drag that swept wings add, Mach 1.1 to 1.7 (check)",
             "NACA TN 3697, six wings in free flight",
@@ -650,12 +663,17 @@ export function learnChapters() {
             "NACA RM L56K22, RM A57I09 and NASA TM X-1960, wind tunnel",
             "within 0.01 in drag coefficient at 15°; 0.01 to 0.02 too little at 3° to 10°",
           ],
-          ["Center of pressure, Mach 0.6 to 4.6", "NASA TN D-4013 and D-4014, Arcas", "3.1% of body length"],
+          ["Center of pressure, Mach 0.6 to 4.6", "NASA TN D-4013 and D-4014, Arcas", "4.1% of body length"],
+          [
+            "Center of pressure, nine finned rockets, Mach 0.1 to 6.9",
+            "NASA and NACA wind tunnels and flights",
+            "3.8% of body length; one, with 60° swept fins on a tapering tail, 4% to 5% too far aft at Mach 1.5 to 2",
+          ],
         ]
           .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
           .join("") +
         `</tbody></table></div>` +
-        `<p>The weakest band is transonic. Across all check cases, drag is within about 6% between Mach 1.2 and 3, but about 13% off between Mach 0.8 and 1.2, where shock waves come and go and no theory holds.</p>` +
+        `<p>The weakest band is transonic. Across all check cases, whole-rocket drag is within about 7% between Mach 0.8 and 1.2, 9% between Mach 1.2 and 3 and 11% from Mach 3 to 5, on average, and a single rocket can be 20% off. Wind-tunnel models measured without their base drag are about 20% off between Mach 0.8 and 1.2, where shock waves come and go and no theory holds.</p>` +
         `<h3>Calibrating to your own flights</h3><p>No drag model knows your rocket's real finish, fillets and seams. After a flight, tap Compare with a real flight in the Flight Log, enter your altimeter's reading or import its file, save the flight and tick Use for calibration: the app scales its drag so the prediction matches your flights, and every later run of that rocket uses it.</p>` +
         tryIt(
           "open the Wind Tunnel and the Drag table on the Rocket tab to see the parts for your own rocket at every speed.",
@@ -678,7 +696,7 @@ export function learnChapters() {
         `<li><b>Body lift across the flow:</b> at larger angles the body's side area adds lift, K·(side area/A<sub>ref</sub>)·sin²α with K = 1.1, acting mid-body. It moves the CP back as α grows, so the static CP is quoted at a typical 2°.</li>` +
         `<li><b>Five or more fins</b> shield each other (MIL-HDBK-762's factors); fins stall from about 18° to 35°.</li></ul>` +
         `<p>The flight also needs <b>damping</b>: how quickly a swing dies out. The app works out pitch and roll damping from the same parts, so a rocket that is stable but under-damped weaves in the flight, as real ones do.</p>` +
-        `<p>Checked against wind-tunnel data: the Arcas sounding rocket's CP from Mach 0.6 to 4.6 (NASA TN D-4013 and D-4014) within 3.1% of body length on average.</p>` +
+        `<p>Checked against wind-tunnel data: the Arcas sounding rocket's CP from Mach 0.6 to 4.6 (NASA TN D-4013 and D-4014) and eight other finned rockets' from Mach 0.1 to 6.9, within 3.8% of body length on average (root-mean-square). That 3.8% is the ± shown beside the stability margin.</p>` +
         tryIt(
           "the Wind Tunnel's CP against Mach, and the Results stability chart through the flight. AERODYNAMICS.md lists every term with its source.",
         ),
@@ -721,7 +739,7 @@ export function learnChapters() {
         `<ul><li><b>Below Mach 0.8</b> the app is closest: drag here is mostly friction and base drag, both well measured.</li>` +
         `<li><b>Mach 0.8 to 1.2</b> is the hardest band for every simulator: shocks come and go, and only measurements cover it. One flight (Raven, 22% under its prediction) sets much of this band's spread.</li>` +
         `<li><b>Above Mach 1.2</b> the app has tended to predict high. The cause is being looked for in the drag model itself, rather than covered with a correction factor.</li></ul>` +
-        `<p>Other checks: drag against NACA and NASA wind-tunnel and free-flight data within about 6% from Mach 1.2 to 3; the Arcas CP within 3.1% of length; and OpenRocket's own example files flown side by side.</p>` +
+        `<p>Other checks: drag against NACA and NASA wind-tunnel and free-flight data within about 9% from Mach 1.2 to 3; the CP of nine finned rockets within 3.8% of length; and OpenRocket's own example files flown side by side.</p>` +
         tryIt(
           "compare your own flights with Compare with a real flight in the Flight Log: for your rocket, they are the best check of all. VALIDATION.md has every flight and comparison above, and how to run them yourself.",
         ) +

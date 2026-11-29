@@ -91,6 +91,19 @@ ${o.parts.map(part).join("\n")}
 /**
  * The Arcas sounding rocket as NASA tested it (TN D-4013/4014): a 9.375 in ogive-like nose (fitted to the reports'
  * coordinates: ogive, shape parameter 0.75), a 2.25 in body, four trapezoidal fins and a conical boattail.
+ * Checked against TN D-4014 figure 1, the one drawing dimensioned in inches (build 351 audit): overall 40.950 in
+ * (short) and 53.500 in (long); nose table to R = 1.125 at x = 9.375 (the app's ogive 0.75 is up to 0.011 in fat at
+ * x = 3.4–7.4 in; the 0.062 in tip radius is left out); fins root 3.380, tip 2.165, span 2.103, leading edge 30°,
+ * trailing edge square to the body, leading edge at 37.300 / 49.850 in; double wedge with its ridge swept 15°, 0.150
+ * in thick at the root and 0.096 at the tip (entered as airfoil, 0.12). Simplified here: the drawing's boattail starts
+ * 1.810 in ahead of the base (not 1.46), runs at 15° to R 0.654 and ends in a reflexed lip 0.053 in long out to R 0.735;
+ * the case runs a straight cone 1.46 in long to R 0.735. So the aft 1.54 in of each fin root sits on the cone (the root
+ * follows it down; the fin is 0.33 sq in larger per fin than the trapezoid, about 6%) and fin-anchor fairings sit on
+ * the body under the fins. Entering the drawing's cone and lip moves the CP 0.1% of length (with the lip as an
+ * expanding transition) or 0.3–1.5% forward (cone to R 0.640, no lip) and the fins' extra root area moves it about
+ * 0.8% aft; the drag cases move much more (subsonic total drag 9% → 23% off with the lip, as the app has no reflexed
+ * lip), so the simpler shape is kept until the lip is settled. D-4013 figure 1(a)'s "4.71d" and "1.78d" are joints
+ * between model sections (nose piece, tail piece), not the nose length or the fins' position.
  * @param {number} tubeLen body tube length, in
  * @param {number} finOffset fins' leading edge from the tube's front, in
  * @param {boolean} [fins] false for the body alone (the fins shrunk to nothing: a design needs a fin set)
@@ -109,10 +122,19 @@ function arcasOrk(tubeLen, finOffset, fins = true) {
 
 /* NASA TM X-1771 (Jernell, 1969): antennas on a 0.410-scale model of the Cajun sounding rocket in the Langley Unitary
    Plan wind tunnel, Mach 2.30 to 4.63, Reynolds number 2.0 million per foot, transition fixed near the nose. The model:
-   a 14.40 in conical nose on a 2.668 in body, 67.65 in long, with its four fins (figure 1(b): root 8.61 in, tip 4.92,
-   span 3.69, leading edge swept 45°, 0.202 in thick) straight on the body; their flared shroud and roll tabs are left
-   out, being the same with and without antennas, and the case is the difference. Axial-force coefficient at zero angle of
+   a 14.40 in conical nose (its tip rounded to 0.103 in radius, 0.86 in back from the cone's point) on a 2.668 in body,
+   67.65 in long from the cone's point. The body flares at 19.87° to a 3.073 in shroud 58.21 in from the point
+   (figure 1(a): the flare and shroud run 8.96 in and end 0.48 in ahead of the base), which carries the four fins
+   (figure 1(b): root 8.61 in, tip 4.92, span 3.69, leading edge swept 45°, a 0.202 in slab with a 5° leading-edge
+   wedge, so 1.15 in long, a 0.032 in nose radius, a blunt trailing edge, and a 7° roll tab on the last 0.308 in),
+   their trailing edge 0.48 in ahead of the base. The shroud and the fins' section were entered from build 351 (the
+   case had the fins straight on the 2.668 in body with the app's default bevels); the roll tabs, the rounded tip
+   and the step down behind the shroud are left out. Axial-force coefficient at zero angle of
    attack on the body's cross-section, read off figure 8 (to about ±0.01): the clean rocket, and with each antenna set.
+   Figure 7(a), added in build 351: the clean rocket's aerodynamic center as a share of the length and its
+   normal-force slope per degree, near zero angle of attack, curves faired through the four test Mach numbers and
+   read there (the five antenna arrangements' curves lie within 0.03 of the length of each other and are told apart
+   by line style: about ±0.01 of the length; ±0.006 per degree).
    Dovap antennas (figure 1(c)): four fairings 15.60 in long starting 18.98 in behind the nose, a half-round of 0.31 in
    radius on a 0.20 in riser (0.51 in high, 0.62 wide, 0.275 sq in of frontal area), with pointed ends 0.82 in long.
    Entered as the app's streamlined shape with ends 0.82 in long, of that height and frontal area (0.539 in wide).
@@ -128,18 +150,41 @@ const CAJUN_RE_PER_M = 2.0e6 / 0.3048,
   ],
   CAJUN_DOVAP = [0.77, 0.64, 0.53, 0.49],
   CAJUN_QUAD = 0.01,
+  // [Mach, aerodynamic center / length, normal-force slope per degree]
+  CAJUN_STAB = [
+    [2.3, 0.842, 0.41],
+    [2.96, 0.828, 0.346],
+    [3.95, 0.792, 0.287],
+    [4.63, 0.754, 0.266],
+  ],
+  CAJUN_FLARE = (3.073 - 2.668) / 2 / Math.tan((19.87 * Math.PI) / 180),
+  // the report's coefficients are on the 2.668 in body's cross-section, the app's on the shroud's (its widest)
+  CAJUN_AREF = (2.668 / 3.073) ** 2,
   cajunOrk = (bumps) =>
     partsOrk({
       name: "Cajun, TM X-1771",
       finish: "polished",
       nose: { len: 14.4, shape: "conical", param: 0 },
       parts: [
+        { t: "tube", len: 58.21 - 14.4, d: 2.668, bumps },
+        { t: "tail", len: CAJUN_FLARE, d0: 2.668, d1: 3.073 },
         {
           t: "tube",
-          len: 53.25,
-          d: 2.668,
-          bumps,
-          fins: { n: 4, cr: 8.61, ct: 4.92, s: 3.69, sw: 3.69, t: 0.202, edge: "beveled", aft: 0.48 },
+          len: 67.65 - 58.21 - CAJUN_FLARE,
+          d: 3.073,
+          fins: {
+            n: 4,
+            cr: 8.61,
+            ct: 4.92,
+            s: 3.69,
+            sw: 3.69,
+            t: 0.202,
+            edge: "beveled",
+            teEdge: "square",
+            le: 1.15,
+            ler: 0.032,
+            aft: 0.48,
+          },
         },
       ],
     });
@@ -147,22 +192,43 @@ const CAJUN_RE_PER_M = 2.0e6 / 0.3048,
 /* NASA TM X-1684 (Jernell, 1968): a 0.25-scale Tomahawk sounding rocket in the Langley Unitary Plan wind tunnel, Mach
    2.30 to 4.63, Reynolds number 2.5 million per foot, transition fixed 1.2 in behind the nose tip and 0.4 in behind
    the fins' leading edges. The model (figure 1, configuration N1E2B1): a 6.75 in tangent-ogive nose (fineness 3) on a
-   2.25 in body, 60.02 in long. Basic fins F1: root 5.475 in, tip 2.025, span 3.45, leading edge swept 45°, trailing
+   2.25 in body, 55.52 in long (fineness 24.7). Figure 1(a) is drawn and dimensioned, 152.454 cm (60.02 in), with the
+   longest of three body extensions, E3 (8 diameters); every curve used here was measured with E2 (6 diameters,
+   11.43 cm shorter), and the case had the drawing's length until build 351. Basic fins F1: root 5.475 in, tip 2.025, span 3.45, leading edge swept 45°, trailing
    edge unswept and left blunt, 0.274 in ahead of the base; a slab tapering from 0.125 in thick at the root to 0.0625 at
    the tip (entered at its mean, 0.094), its leading edge a wedge of 3.5° running back 0.94 in at the root and 0.22 at
    the tip (0.58 at the mean) with a 0.023 in nose radius. Large fins F5: the same root and edges, tip 2.91 in, span
-   4.03 (31% more area), trailing edge swept forward. The small cones that fair each fin's pivot at its root (0.45 in
-   across, 0.6 high) are left out.
+   4.03 (31% more area), the trailing edge at 70° to the root so the tip's is 1.47 in behind the root's. The small
+   cones that fair each fin's pivot at its root (0.45 in across, 0.6 high) are left out, and so is the notch at the
+   root's trailing corner (cut at 22° over the last 1.07 in of the root on F1, 0.79 in on F5; under 2% of the area).
    The axial-force coefficient is adjusted to free-stream pressure on the base, so it is the drag without the base;
-   read off figure 3 at zero angle of attack (to about ±0.015; the chart's 0.4 gridline, not its label, which sits up
-   to 0.03 above it): the body alone, with the basic fins, with the large fins. */
+   read off figure 3 at zero angle of attack (to about ±0.01; the chart's gridlines, not its labels, which sit up
+   to 0.03 above them; re-read at 500 dpi for build 351, which moved the points by up to 0.015): the body alone,
+   with the basic fins, with the large fins.
+   Figure 4 (added in build 351): the aerodynamic center as a share of the length, from the nose, and the
+   normal-force slope per degree on the body's cross-section, both near zero angle of attack, as curves faired
+   through the four test Mach numbers and read there (about ±0.005 of the length and ±0.005 per degree): with the
+   basic fins (the report draws one curve for all three body lengths), with the large fins, and the body alone.
+   [Mach, basic, large, body]. */
 const TOMA_RE_PER_M = 2.5e6 / 0.3048,
-  TOMA_L = 60.021,
+  TOMA_L = 55.521,
   TOMA_CA = [
-    [2.3, 0.3, 0.57, 0.615],
-    [2.96, 0.25, 0.47, 0.515],
-    [3.95, 0.21, 0.43, 0.445],
-    [4.63, 0.19, 0.38, 0.42],
+    [2.3, 0.285, 0.567, 0.6],
+    [2.96, 0.26, 0.485, 0.52],
+    [3.95, 0.206, 0.421, 0.447],
+    [4.63, 0.186, 0.387, 0.413],
+  ],
+  TOMA_XAC = [
+    [2.3, 0.809, 0.85, 0.35],
+    [2.96, 0.777, 0.82, 0.285],
+    [3.95, 0.71, 0.771, 0.178],
+    [4.63, 0.686, 0.736, 0.097],
+  ],
+  TOMA_CNA_DEG = [
+    [2.3, 0.33, 0.412, 0.084],
+    [2.96, 0.272, 0.329, 0.076],
+    [3.95, 0.23, 0.254, 0.063],
+    [4.63, 0.21, 0.219, 0.055],
   ],
   TOMA_FIN = { n: 4, t: 0.094, edge: "beveled", teEdge: "square", le: 0.58, ler: 0.023, aft: 0.274 },
   tomahawkOrk = (fins) =>
@@ -195,7 +261,11 @@ const TOMA_RE_PER_M = 2.5e6 / 0.3048,
    strut). Read off figure 10 at Mach 1.22 and 1.32, where the report plots its Mach 1.20 and 1.30 data (the flow
    reaching the boattail was 0.02 faster than the tunnel's); the method of characteristics agrees with them except
    at 15°, where it is up to 0.02 higher. The report drops its data between Mach 0.95 and 1.2 (shocks from the
-   strut). Rows: [degrees, length in diameters, at Mach 1.22, at Mach 1.32].
+   strut). The report names each boattail by its flap's length along the slope, in diameters; figure 4 tabulates the
+   length along the axis and the base diameter that go with it (15° and 1.0: 0.966 diameters long to 0.482 of the
+   diameter). Until build 351 the case took the flap's length as the axial length and worked the base out from
+   it (0.464 there). Rows: [degrees, flap length in diameters, at Mach 1.22, at Mach 1.32, axial length in
+   diameters, base diameter over the body's].
 
    NASA TR R-100 (Stoney, 1961), figure 13(a): free-flight models with conical afterbodies at Mach 1.2, afterbody
    pressure drag plus base drag. The figure's curves are the report's equation 1, and they are only reproduced with
@@ -278,19 +348,19 @@ const SILHAN = {
   ],
 };
 const X1960 = [
-  [15, 1, 0.243, 0.226],
-  [10, 1, 0.142, 0.125],
-  [5, 1, 0.047, 0.043],
-  [3, 1, 0.02, 0.019],
-  [15, 0.8, 0.222, 0.2],
-  [10, 0.8, 0.128, 0.112],
-  [5, 0.8, 0.042, 0.037],
-  [3.3, 0.8, 0.019, 0.017],
-  [15, 0.6, 0.21, 0.18],
-  [10, 0.6, 0.11, 0.098],
-  [7.5, 0.6, 0.068, 0.06],
-  [5, 0.6, 0.035, 0.03],
-  [3, 0.6, 0.014, 0.012],
+  [15, 1, 0.243, 0.226, 0.966, 0.482],
+  [10, 1, 0.142, 0.125, 0.985, 0.653],
+  [5, 1, 0.047, 0.043, 0.996, 0.825],
+  [3, 1, 0.02, 0.019, 1, 0.895],
+  [15, 0.8, 0.222, 0.2, 0.773, 0.586],
+  [10, 0.8, 0.128, 0.112, 0.788, 0.722],
+  [5, 0.8, 0.042, 0.037, 0.797, 0.861],
+  [3.3, 0.8, 0.019, 0.017, 0.8, 0.916],
+  [15, 0.6, 0.21, 0.18, 0.58, 0.698],
+  [10, 0.6, 0.11, 0.098, 0.59, 0.792],
+  [7.5, 0.6, 0.068, 0.06, 0.595, 0.843],
+  [5, 0.6, 0.035, 0.03, 0.598, 0.895],
+  [3, 0.6, 0.014, 0.012, 0.599, 0.937],
 ];
 // [length in diameters, base over maximum diameter, afterbody pressure + base drag at Mach 1.2]
 const R100_F13 = [
@@ -337,8 +407,7 @@ for (const [k, rows] of Object.entries(SILHAN)) {
     },
   );
 }
-for (const [deg, ld, a, b] of X1960) {
-  const h = 1 - 2 * ld * Math.tan((deg * Math.PI) / 180);
+for (const [deg, ld, a, b, len, h] of X1960) {
   BOATTAIL_CASES.push({
     id: `x1960-${deg}-${ld * 10}`,
     grade: 1,
@@ -346,7 +415,7 @@ for (const [deg, ld, a, b] of X1960) {
     tier: "wind tunnel",
     role: "check",
     quantity: "cdAftPressure",
-    xml: boattailOrk(4 * ld, h),
+    xml: boattailOrk(4 * len, h),
     xmlBody: boattailOrk(0, 1),
     pts: [
       [1.22, a],
@@ -375,8 +444,9 @@ for (const [ld, h, v] of R100_F13)
    body's cross-section; the report puts it within ±0.005. It includes the drag of the transition ring, a brass
    wire 0.032 in square round the nose where it is 1.22 in across (a face 0.039 of the cross-section), which the app
    has no part for: grade 2.
-   The cylindrical body (figures 9 and 17, which its sting doesn't change): Mach 0.6 and 1.4. At Mach 1.00 the two
-   figures disagree (0.115 and 0.163), so it is left out.
+   The cylindrical body (figures 9 and 17, which its sting doesn't change): Mach 0.6 and 1.4, each the mean of the
+   two figures' rows of points (0.126 and 0.128; 0.155 and 0.155). At Mach 1.00 the two figures disagree by one
+   grid square (0.117 and 0.164), so it is left out.
    The boattailed body (figure 13, on the thinnest sting, 0.43 of the base; the two thicker ones read up to 0.01
    lower near Mach 1): 13 Mach numbers. The report warns of shocks reflected off the tunnel walls from Mach 1.06 to
    1.15.
@@ -385,7 +455,7 @@ for (const [ld, h, v] of R100_F13)
 const A57_RE = 8e6,
   A57_CYL = [
     [0.6, 0.127],
-    [1.4, 0.152],
+    [1.4, 0.155],
   ],
   // Mach, foredrag of the boattailed body, the boattail's pressure drag
   A57_BT = [
@@ -420,20 +490,44 @@ const A57_RE = 8e6,
     });
 
 /* NACA RM A53D02 (James & Carros, 1953): free-flight total drag of a fin-stabilized body of fineness ratio 10 (tangent
-   ogive nose, four trapezoidal fins swept 72° with 4% sections), figure 11 and table I. Coefficients on the body's
-   cross-section; Reynolds number on the model length. */
+   ogive nose, four trapezoidal fins swept 72° with 4% sections), figure 12 and table I. Coefficients on the body's
+   cross-section; Reynolds number on the model length. Figure 1(a): a 0.250 in body 2.50 in long, the nose a tangent
+   ogive 1.00 in long (radius 4 1/16 in); fins 0.75 in at the root and 0.375 at the tip, 0.500 in tip to tip, their
+   trailing edges unswept at the base; 0.030 in thick at the root and 0.015 at the tip (4% of the local chord).
+   Section A-A and the text ("asymmetric-wedge leading-edge profiles and blunt, unswept trailing edges"): a flat
+   plate with a 20° chisel leading edge and a square trailing edge. Until build 351 the case had a streamlined
+   (airfoil) section, so no fin base drag: the four fins' blunt edges are 23% of the body's cross-section. Entered
+   as a slab with a square trailing edge and a symmetric leading-edge bevel as long as the chisel (thickness over
+   tan 20°, 0.062 in at the mean thickness). The body's base is hollow (a 3/16 in bore 1.25 in deep), which the
+   report says may change the base drag.
+   The boundary layer: the report's shadowgraphs put transition at a Reynolds number of about 1.6 million (its
+   figure 15), so the body was laminar over all its length below about Mach 1.1 and over half of it at Mach 2;
+   its own drag estimate uses that. From build 351 the case is scored with the app's natural-transition setting
+   (transition at 0.5 million), the nearer of the app's two; with the default (turbulent from the nose, as the case
+   was scored before) the app reads 12 to 16% high below Mach 1.6 and within 4% from Mach 1.95 to 3.3. */
 const A53 = {
   name: "RM A53D02",
   finish: "polished",
-  nose: 1.0,
-  body: 1.5,
-  r: 0.125,
-  cr: 0.75,
-  ct: 0.375,
-  sw: 0.375,
-  s: 0.125,
-  t: 0.04 * 0.5625, // 4% of the mean chord (the sections taper in thickness to keep 4%)
-  edge: "airfoil",
+  nose: { len: 1.0, shape: "ogive" },
+  parts: [
+    {
+      t: "tube",
+      len: 1.5,
+      d: 0.25,
+      fins: {
+        n: 4,
+        cr: 0.75,
+        ct: 0.375,
+        s: 0.125,
+        sw: 0.375,
+        t: 0.04 * 0.5625, // 4% of the mean chord (the sections taper in thickness to keep 4%)
+        edge: "beveled",
+        teEdge: "square",
+        le: (0.04 * 0.5625) / Math.tan((20 * Math.PI) / 180),
+        aft: 0,
+      },
+    },
+  ],
 };
 // [Mach, measured Cd, Reynolds number on the model length]
 const A53_PTS = [
@@ -508,15 +602,21 @@ const RM10_PTS = [
 ];
 
 /* Arcas short model: slope of the normal force with angle of attack near zero, per degree, on the body's
-   cross-section. Read off the plotted points of NASA TN D-4013 figure 7(b) (Mach 0.6 to 1.2: the point at about 2°)
-   and TN D-4014 figure 5 (Mach 1.5 to 4.63: the points from about −4° to +4°), fins on at zero deflection and fins
-   off. The reports give no table: the readings are good to about ±0.015 per degree with the fins on, and ±0.01 with
-   them off (a quarter of the value at the low speeds). */
+   cross-section. Read off the plotted points of NASA TN D-4013 figure 7(b) (Mach 0.6 to 1.2: the normal force at 2°,
+   halved) and TN D-4014 figure 5 (Mach 1.5 to 4.63: the points from about −4° to +4°), fins on at zero deflection and
+   fins off. The reports give no table. Re-read in the build 351 audit at 600 dpi by the centroid of the plotted
+   markers: Mach 0.6, 0.8 and 0.9 were 0.22, 0.207 and 0.202 (12–14% above these readings, more than the ±0.015 the
+   first reading claimed); 0.95 and 1.2 stand (0.2325 and 0.285 now). The report's own accuracy is ±0.03 in the normal
+   force, ±0.015 per degree here. Below Mach 0.95 the short model's normal force and pitching moment bend at small
+   angles (figure 7(b), (c): the fins add little within ±2°, and the pitching moment is nearly flat there at Mach 0.8
+   and 0.9), so the slope depends on the span read: −2° to +2° gives 0.159, 0.147, 0.141, and 0° to 4° gives 0.22,
+   0.20, 0.21 per degree at Mach 0.6, 0.8, 0.9. */
 const ARCAS_CNA_DEG = [
-  [0.6, 0.22],
-  [0.8, 0.207],
-  [0.9, 0.202],
+  [0.6, 0.195],
+  [0.8, 0.178],
+  [0.9, 0.177],
   [0.95, 0.232],
+  [1.0, 0.285],
   [1.2, 0.283],
   [1.5, 0.228],
   [1.8, 0.2],
@@ -525,57 +625,65 @@ const ARCAS_CNA_DEG = [
   [3.96, 0.134],
   [4.63, 0.13],
 ];
+/* The short model without fins: TN D-4014 only. In TN D-4013 (Mach 0.6–1.2) its fin slots were plugged with the fin
+   anchors, which stood proud of the skin (the report blames them for its fins-off drag), so it is not a plain body;
+   and its normal force at 2° (0.06–0.10) is within two or three times the balance's ±0.03. Those points (0.0365,
+   0.03, 0.05, 0.054, 0.051 per degree at Mach 0.6–1.2) were dropped in build 351. */
 const ARCAS_BODY_CNA_DEG = [
-  [0.6, 0.0365],
-  [0.8, 0.03],
-  [0.9, 0.05],
-  [0.95, 0.054],
-  [1.2, 0.051],
   [1.5, 0.036],
   [2.3, 0.045],
   [2.96, 0.052],
   [4.63, 0.065],
 ];
 
-/* Arcas: measured CP, % of body length from the nose tip, from NASA TN D-4013 (1967), figures 11 and 12 (Mach 0.6–0.9,
-   short and long models) and TN D-4014 (1967), figure 7 (short model, Mach 1.5–4.6). */
+/* Arcas: measured CP, % of body length from the nose tip, from NASA TN D-4013 (1967), figures 11 and 12 (Mach 0.6–1.2,
+   short and long models, "−2° ≤ α ≤ 2°") and TN D-4014 (1967), figure 7 (both models, Mach 1.5–4.63). Re-read in the
+   build 351 audit at 300–600 dpi, at the Mach numbers actually tested (the figures' curves are faired between them):
+   D-4013 tested 0.60, 0.80, 0.90, 0.95 (short only), 1.00 and 1.20; D-4014 1.50 (short only), 1.80, 2.30, 2.96, 3.96
+   and 4.63. Until build 351 the case also had points at 0.7 and 0.85 (and 2, 2.5, 3.5, 4.6) read off the faired curves.
+   Below Mach 0.95 the short model's figure-11 CP (Mach 0.8, 0.9: about 71%) is the slope within ±2°, where its fins
+   add little lift and the pitching moment is almost flat (figure 7(c); the report: "almost neutral in the
+   angle-of-attack range from −2° to 2° at Mach numbers of 0.60, 0.80, and 0.90"); taken from 0° to 4° the same data
+   give 77, 75 and 76% (Mach 0.6, 0.8, 0.9), from −2° to 4° 78, 74 and 75.5%. The long model was tested at −4°, 0 and 4°
+   only, so its figure-12 curve spans ±4°. Left out: Mach 1.0 and 1.2, where the two models move opposite ways (short
+   82–87%, aft; long 72% at Mach 1.0, forward) although they differ only in the cylinder's length, which points to the
+   tunnel (wall-reflected shocks in the 8-foot slotted tunnel) rather than the rocket. */
 const ARCAS = {
   short: {
     xml: arcasOrk(30.115, 27.925),
     cp: {
-      0.6: 75,
-      0.7: 73.5,
-      0.8: 72,
-      0.85: 71,
-      0.9: 71.5,
-      1.5: 78,
-      2: 74.5,
-      2.5: 70.5,
-      3: 67,
-      3.5: 63.8,
-      4: 61,
-      4.6: 57.5,
+      0.6: 74.6,
+      0.8: 70.9,
+      0.9: 71.3,
+      0.95: 75.5,
+      1.5: 78.2,
+      1.8: 76.2,
+      2.3: 72.4,
+      2.96: 67.0,
+      3.96: 60.5,
+      4.63: 56.6,
     },
   },
-  long: { xml: arcasOrk(42.665, 40.475), cp: { 0.6: 76.5, 0.7: 75.7, 0.8: 75.5, 0.85: 75.8, 0.9: 75.8 } },
+  long: {
+    xml: arcasOrk(42.665, 40.475),
+    cp: { 0.6: 76.9, 0.8: 75.6, 0.9: 76.0, 1.8: 77.4, 2.3: 72.5, 2.96: 66.3, 3.96: 59.5, 4.63: 55.7 },
+  },
 };
 
 /* Arcas short model: axial force at zero angle of attack, fins undeflected, NASA TN D-4013 figure 11 (Mach 0.6–1.2,
    3 million per foot, the model 40.95 in long). The report gives the force with the base at free-stream pressure
    (C_A,corr) and the base's own share (C_A,b) separately; a boattail ends the body at 0.65 of its diameter. The base
    reads above free-stream pressure below Mach 0.95 (a negative base drag, with a sting in the wake). The model's
-   fin anchors, small lugs at the fin roots, are not in the design.
+   fin anchors, small lugs at the fin roots, are not in the design. The figure's curves are faired through the six
+   Mach numbers tested (0.60, 0.80, 0.90, 0.95, 1.00, 1.20) and are read there; until build 351 the case also had
+   points at Mach 0.7, 0.85, 1.05 and 1.1, read off the fairing between them.
    [Mach, C_A,corr, C_A,b] */
 const ARCAS_CA = [
   [0.6, 0.299, -0.039],
-  [0.7, 0.309, -0.048],
   [0.8, 0.329, -0.045],
-  [0.85, 0.356, -0.035],
   [0.9, 0.415, -0.019],
   [0.95, 0.593, -0.011],
   [1.0, 0.686, 0.014],
-  [1.05, 0.686, 0.024],
-  [1.1, 0.664, 0.03],
   [1.2, 0.593, 0.041],
 ];
 const ARCAS_RE = (3e6 * 40.95) / 12;
@@ -598,36 +706,64 @@ const ARCAS_CA_SUP = [
 ];
 
 /* Aerobee 150A sounding rocket, sustainer (the vehicle without its booster), Aerojet-General / Space-General.
-   Geometry (in): 87.8 tangent-ogive nose, 15 diameter, 201.2 body (288.97 from the nose to the base, as both sources
-   give), four fins at the base: root chord 38.96, tip 28, span 16.13, leading edge swept back 16.13, 1.1 thick, the
-   leading edge beveled and the trailing edge blunt. The fin dimensions are the open-aerospace project's reconstruction
-   (github.com/open-aerospace/aerobee-150, its RASAero model). NASA's description of the vehicle (NTRS 19660005621, "Each
-   is a modified single wedge of magnesium skin and spars") gives no thickness at the trailing edge, and the app has no
-   single-wedge section, so the fins stay entered as beveled at both edges. Entered with a square trailing edge of
-   the full 1.1 in (te: "square") the drag is 19% high thrusting and 11% coasting, against 6% and 5% as they are:
-   this case can't check the trailing-edge term, and RM L55G28a below, whose report gives its fins' edges, does.
-   The reference numbers are the manufacturer's: Vought Astronautics Report AST/E1R-13319 (Baber, 1961), "Performance
-   Summary for the Aerobee 150A", figure 22, which cites Aerojet's wind-tunnel tests of the Aerobee 150A (Thomas,
-   Aerojet Report 1784, 1960); the same curves are in Pressly et al., "Sounding Rockets", NASA TM X-55123 (1965),
-   appendix A, figures 1 and 3. Reference area 1.228 ft² (15 in diameter). Drag and CP points are the open-aerospace
-   project's digitization of Pressly's figures; the lift-curve slope was read from the Vought figure here (stage 2,
-   per degree, read to about ±0.01). The sustainer's nozzle exit area is 0.297 ft² (Pressly, trajectory inputs). */
-const AEROBEE = {
+   Sources: Pressly et al., "Sounding Rockets", NASA TM X-55123 (1965), appendix A (figure 1A dimensions, figure 12
+   fin, text p. 23–24; part II figures 1–3 the aerodynamic curves), and Vought Astronautics AST/E1R-13319 (Baber,
+   1961), figures 1 and 22. Audited against both in build 351. Geometry (in), as the curves assume ("a total rocket
+   length of 288.9 inches, a diameter of 15 inches, an ogival nose cone", i.e. with the 9.41 in payload extension):
+   nose 87.81 long, "a 31 caliber ogive, cylinder profile" (a tangent ogive of radius 465 in is 83.18 long, then 4.63
+   of cylinder); body to 288.97. Fins (Pressly figure 12 and p. 24): four, root chord 38.96, span 16.13, leading
+   edge swept 45°, 1.10 thick, "a modified single wedge": a slab with the leading edge tapered at 4° a side (7.87 in
+   chordwise) and a square trailing edge; total area 14.88 sq ft (3.72 a fin, so a tip chord of 27.46). They are
+   bolted to the 31 in aft skirt, the leading edge at station 258.4 (Vought figure 1), 30.57 in ahead of the base,
+   so with a 38.96 in root they stand 8.39 in past the base (both figures and Pressly's photograph, figure 2, show
+   it). Until build 351 the case had them ending at the base (8.39 in forward), a 28 in tip chord, a 87.8 in tangent
+   ogive and beveled (sharp) trailing edges (the open-aerospace project's reconstruction,
+   github.com/open-aerospace/aerobee-150). Not entered: the four shrouds along the tank (lines and cabling) and the
+   two sets of riding lugs, which neither source sizes. The sustainer's nozzle exit area is 0.297 ft² (Pressly,
+   trajectory inputs). */
+const AEROBEE_XML = partsOrk({
   name: "Aerobee 150A sustainer",
   finish: "smooth",
-  nose: 87.8,
-  body: 201.2,
-  r: 7.5,
-  cr: 38.96,
-  ct: 28,
-  sw: 16.13,
-  s: 16.13,
-  t: 1.1,
-  edge: "beveled",
-};
+  nose: { len: 83.18, shape: "ogive", param: 1 },
+  parts: [
+    { t: "tube", len: 87.81 - 83.18, d: 15 },
+    {
+      t: "tube",
+      len: 288.97 - 87.81,
+      d: 15,
+      fins: {
+        n: 4,
+        cr: 38.96,
+        ct: 27.46,
+        s: 16.13,
+        sw: 16.13,
+        t: 1.1,
+        edge: "beveled",
+        le: 7.87,
+        te: 0,
+        teEdge: "square",
+        aft: -(38.96 - 30.57),
+      },
+    },
+  ],
+});
+/* The aerodynamic curves are Pressly's part II figures 1–3, "the aerodynamic parameters ... generated from data
+   gathered in wind tunnel tests ... in the Jet Propulsion Laboratory supersonic and hypersonic wind tunnels using a
+   1/10 scale rocket model" (where the subsonic parts come from isn't said). Figures 1 and 2 put the drag and the
+   normal-force slope on d², 225 sq in ("Cd Based On d² (d = 15. in.)"), not on the cross-section: the app's
+   coefficients are on π·d²/4, so they are 4/π times the figures' numbers. Until build 351 the drag was compared as
+   read, 21% too low. Vought figure 22 agrees: its normal-force slope on 1.228 ft² is Pressly's times 1.27–1.30 to
+   Mach 2 (4/π = 1.273; 1.19–1.24 beyond, off its hand-drawn curve), and its drag area (C_D·S, ft²) is 0.96–1.06 times
+   Pressly's coefficient on 1.5625 ft² from Mach 0.5 to 2 and 1.11–1.19 at Mach 4 (1.22–1.52 if Pressly's were on the
+   cross-section). Drag and CP points are the
+   open-aerospace digitization of Pressly's figures 1 and 3 (checked at 300 dpi: CP within 0.6 in); the CP is in
+   inches from the nose tip on the 288.97 in vehicle. The normal-force slope was read from Vought's hand-drawn figure
+   until build 351 (3–7% low above Mach 2 against Pressly); it is Pressly's figure 2, read at 300 dpi. Vought's CP
+   curve is not used: it is in body stations and, below Mach 1, 35–50 in forward of Pressly's, drawn dashed. */
+const AEROBEE_D2 = 4 / Math.PI;
 const AEROBEE_LEN = 288.97;
 const AEROBEE_NOZZLE_DIA = Math.sqrt((4 * 0.297) / Math.PI) * 0.3048; // m, from the exit area
-// Cd thrusting (from Mach 0.1; the curve below Mach 2 is the sustainer flying on its own motor)
+// Cd on d², thrusting (from Mach 0.1; the curve below Mach 2 is the sustainer flying on its own motor)
 const AEROBEE_CD_ON = [
   [0.1, 0.3374],
   [0.3, 0.337],
@@ -649,7 +785,7 @@ const AEROBEE_CD_ON = [
   [4.5, 0.2177],
   [5.0, 0.2025],
 ];
-// Cd coasting (drawn from Mach 2)
+// Cd on d², coasting (drawn from Mach 2)
 const AEROBEE_CD_OFF = [
   [2.0, 0.4324],
   [2.5, 0.3652],
@@ -680,45 +816,71 @@ const AEROBEE_CP_IN = [
   [4.5, 213.16],
   [5.0, 209.87],
 ];
-// lift-curve slope, per degree (Vought figure 22, stage 2)
-const AEROBEE_CNA_DEG = [
-  [0.1, 0.3],
-  [0.5, 0.295],
-  [0.9, 0.287],
-  [1.2, 0.34],
-  [1.45, 0.401],
-  [1.6, 0.383],
-  [1.8, 0.352],
-  [2.0, 0.32],
-  [2.5, 0.263],
-  [3.0, 0.237],
-  [4.0, 0.206],
-  [5.0, 0.184],
+// normal-force slope, per degree on d² (Pressly part II figure 2, "Vehicle")
+const AEROBEE_CNA_D2 = [
+  [0.1, 0.2314],
+  [0.5, 0.2315],
+  [0.9, 0.2267],
+  [1.2, 0.2737],
+  [1.45, 0.3138],
+  [1.6, 0.3098],
+  [1.8, 0.2813],
+  [2.0, 0.2599],
+  [2.5, 0.2205],
+  [3.0, 0.1955],
+  [4.0, 0.1712],
+  [5.0, 0.1489],
 ];
 
 /* NACA RM L55G28a (Rumsey, 1955): free-flight drag of a fin-stabilized cone-cylinder, two rocket-propelled models
    flown by NACA Langley. Figure 1(a): a 10° (total angle) cone 40 in long on a 7.0 in body, 150 in overall
-   (fineness 21.4); four fins at the base, root chord 18 in, tip chord 9 in, leading edge swept back 8 in over a 9 in
-   span, the trailing edge 1 in ahead of the base at the tip; steel, 0.2 in (model 1) or 0.3 in (model 2) thick at the
-   root tapering to 0.1 in, wedge leading edges, square trailing edges. Drag coefficients from figure 5 (coasting,
-   radar and telemeter data: model 1 Mach 2.5–2.9, model 2 Mach 3.55–3.9), on the body's cross-section; Reynolds
-   numbers on the body length from figure 2 (model-alone coasting lines). The figure was read off the scan to about
-   ±0.003 in Cd. */
-const L55 = {
-  name: "RM L55G28a",
-  finish: "smooth",
-  shape: "conical",
-  nose: 40,
-  body: 110,
-  r: 3.5,
-  cr: 18,
-  ct: 9,
-  sw: 8,
-  s: 9,
-  t: 0.175, // the two models' mean thickness
-  edge: "beveled",
-  te: "square", // wedge leading edges, square trailing edges
-};
+   (fineness 21.4); four fins at the base, 25 in tip to tip (9 in of span each), root chord 18 in, tip chord 10 in
+   with its trailing edge 1 in ahead of the base, so the leading edge sweeps back 7 in (the tip's thickness ratio,
+   0.01 for 0.1 in, confirms the 10 in; until build 351 the case had a 9 in tip and 8 in of sweep). Steel fins with
+   square trailing edges, 0.1 in thick at the tip and at the root 0.2 in (model 1) or 0.3 in (model 2). Leading
+   edges: model 1 a wedge of 5° included angle rounded to 0.032 in radius (1.72 in long at the mean thickness);
+   model 2 a blunt 45° wedge to 0.06 in thick, then an 8° slope (1.0 in at the mean thickness); the app has no
+   two-stage wedge, so the 45° tip is entered as a rounded edge of 0.011 in radius, which has the same pressure drag
+   (a 22.5° wedge at the edge's normal Mach number, about 2.9, carries a pressure coefficient near 0.42, a round
+   edge about 1.2 on its frontal area). Until build 351 the case flew one design for both, the mean thickness
+   with the app's default bevel. The report's own estimate of the parts (table I, Mach 2.75 and 3.75): fins'
+   friction 0.047 and 0.042, fins' base 0.020 and 0.015, leading edges 0.042 and 0.036, body friction 0.105 and
+   0.092, body base 0.108 and 0.073, cone 0.029 and 0.026.
+   The finish: the report gives it only for the nose ("highly polished", about 5 microinches RMS); the body was
+   rolled sheet steel and the fins steel, with nothing said of paint. At these Reynolds numbers (85 to 208 million)
+   it decides the friction: entered as polished from build 351 (the report's own friction estimate takes a smooth
+   wall), where the app reads about 6% low; with the app's smooth-paint finish, as before, it reads about 9% high.
+   Hence grade 2.
+   Drag coefficients from figure 5 (coasting, radar and telemeter data), on the body's cross-section: Mach 2.5–2.9
+   is model 1, Mach 3.55–3.9 model 2 (its Mach 6–6.9 points are beyond the app's range). Reynolds numbers on the body
+   length from figure 2 (model-alone coasting lines). The figure was read off the scan to about ±0.003 in Cd. Model
+   1 also carried a total-pressure tube on a small pylon at the front of the cylinder (a 3/16 in tube 4 in long on
+   a 1.5 in double-wedge strut), not entered; the report puts the two models' drag within 2% of each other. */
+const l55Ork = (model) =>
+  partsOrk({
+    name: `RM L55G28a model ${model}`,
+    finish: "polished",
+    nose: { len: 40, shape: "conical", param: 0 },
+    parts: [
+      {
+        t: "tube",
+        len: 110,
+        d: 7,
+        fins: {
+          n: 4,
+          cr: 18,
+          ct: 10,
+          sw: 7,
+          s: 9,
+          edge: "beveled",
+          teEdge: "square",
+          aft: 0,
+          ...(model === 1 ? { t: 0.15, le: 0.075 / Math.tan((2.5 * Math.PI) / 180), ler: 0.032 } : {}),
+          ...(model === 2 ? { t: 0.2, le: 0.07 / Math.tan((4 * Math.PI) / 180), ler: 0.011 } : {}),
+        },
+      },
+    ],
+  });
 // [Mach, Cd, Reynolds number on the body length]
 const L55_PTS = [
   [2.48, 0.389, 121e6],
@@ -736,36 +898,47 @@ const L55_PTS = [
 /* NASA TR R-100 (Stoney, 1961), appendix: total drag of rocket-boosted free-flight models with conical boattails ending
    at the base, the only measured cases here that have one. Geometry from each data sheet's sketch and table
    (inches); the drag and Reynolds number curves read off its plot (about ±0.006 in Cd). Both models' fins have a
-   flat-sided section with wedge edges and straddle the start of the boattail.
-   Configuration 11: 5 in diameter, 56 in long, fineness-3.5 ogive nose, an 8° boattail 5.7 in long to 0.67 of the
-     diameter (base area 0.45 of the maximum), four 60°-swept delta fins. Mach 1.1 to 2.07.
-   Configuration 36: 5 in diameter, 75 in long, a 22.5 in nose (a curved tip to 0.78 of the diameter in 13.5 in, then
-     a conical frustum; flown as a power-series nose of exponent 0.45, which passes within 0.03 of the diameter of
-     the sketch's profile), a 4.02° boattail 10 in long to 0.72 of the diameter (base area 0.52), three untapered
-     45°-swept fins of 9 in chord. Mach 0.88 to 1.7. */
+   flat-sided section with wedge edges and straddle the start of the boattail. The build 351 audit went back to
+   the two reports the data sheets were drawn from, which dimension the models fully:
+   Configuration 11 is model 1 of NACA RM L54I21 (Hopko, 1954; its table I and figure 1): 5 in diameter, 56 in long.
+     The 17.5 in nose is called ogival, but its ordinates are slimmer than a tangent ogive's (by 0.08 in RMS, 0.12
+     at most, on a 2.5 in radius) and fit a parabolic nose of shape parameter 0.91 within 0.02 (0.04); the case had
+     a tangent ogive until build 351. The 8° boattail starts at 50.22 in and runs 5.78 in to 3.376 in (base area
+     0.456 of the maximum). Four 60° delta fins: tip 8.0 in from the axis, tip chord 1 in (the data sheet's 0.375
+     is the width of the leading edge's bevel measured square to the edge, 0.750 along the chord; the case had it
+     as the tip chord until build 351), trailing edge square to the body at 52.97 in, so the root is 10.53 in at
+     the body (the data sheet's 10.5) with its last 2.75 in on the boattail; 0.128 in thick, trailing bevel 0.375.
+     Mach 1.1 to 2.07.
+   Configuration 36 is the basic body of NACA RM L52F23 (Piland, 1952; figure 2(a)'s table): 5 in diameter, 75 in
+     long. The nose is a parabolic curve 12.344 in long to 3.906 in (the table's seven ordinates fit shape
+     parameter 0.775 within 0.002 in), then a cone to 4.936 in at 20.783 in and on to the full 5 in at 22.5 in;
+     until build 351 the case had a power-series nose of exponent 0.45, off by up to 0.15 in. A 4.0° boattail from
+     65 in to 3.6 in at the base (base area 0.52), three untapered 45°-swept fins of 9 in chord and 9 in span
+     (tips 11.5 in from the axis), leading edge at 61 in, 0.25 in thick with 3 in wedges; mahogany body with a
+     smooth plastic coat, polished duralumin fins. Mach 0.88 to 1.7. */
 const R100_11 = {
   title: "TR R-100 configuration 11",
   finish: "polished",
-  nose: { shape: "ogive", len: 17.5 },
+  nose: { shape: "parabolic", len: 17.5, param: 0.91 },
   parts: [
     {
       t: "tube",
-      len: 32.8,
+      len: 32.72,
       d: 5,
       fins: {
         n: 4,
-        cr: 10.5,
-        ct: 0.375,
+        cr: 10.53,
+        ct: 1,
         s: 5.5,
-        sw: 10.125,
+        sw: 9.53,
         t: 0.128,
-        loc: 7.83,
+        loc: 7.78,
         edge: "beveled",
         le: 0.75,
         te: 0.375,
       },
     },
-    { t: "tail", len: 5.7, d0: 5, d1: 3.354 },
+    { t: "tail", len: 5.78, d0: 5, d1: 3.376 },
   ],
   rail: null,
   w: 50,
@@ -774,15 +947,17 @@ const R100_11 = {
 const R100_36 = {
   title: "TR R-100 configuration 36",
   finish: "polished",
-  nose: { shape: "power", len: 22.5, param: 0.45 },
+  nose: { shape: "parabolic", len: 12.344, param: 0.775, d: 3.906 },
   parts: [
+    { t: "tail", len: 8.439, d0: 3.906, d1: 4.936 },
+    { t: "tail", len: 1.717, d0: 4.936, d1: 5 },
     {
       t: "tube",
       len: 42.5,
       d: 5,
       fins: { n: 3, cr: 9, ct: 9, s: 9, sw: 9, t: 0.25, loc: 4, edge: "beveled", le: 3, te: 3 },
     },
-    { t: "tail", len: 10, d0: 5, d1: 3.606 },
+    { t: "tail", len: 10, d0: 5, d1: 3.6 },
   ],
   rail: null,
   w: 50,
@@ -861,31 +1036,47 @@ const R100_FIN_A_PTS = [0.9, 1.1, 1.2, 1.3, 1.5, 1.7, 2.0, 2.5, 3.0].map((M) => 
 ]);
 
 /* NACA RM L56G24 (Gillespie, 1956): a rocket-powered free-flight model of a ballistic missile flown from Wallops
-   Island, Mach 1.6 to 2.8. Figure 2 and table I: a 25 in nose (close to a tangent ogive, with a 0.17 in tip radius) on a
-   7.00 in body 118.25 in long, the aft end a 2° (half-angle) boattail to 5.00 in at the base, so 28.64 in long. Four
-   60° delta fins on the boattail, the horizontal pair's root chord 9.02 in with its trailing edge 9.05 in ahead of the
-   base, tip chord 0.392 in, 16.15 in tip to tip (the exposed span here is taken from the body's radius at the fin's
-   mid-root, 2.97 in, giving 5.1 in: 24.0 in² a fin against the report's 0.18 ft², 25.9 in²). Sections: flat plates 4%
-   thick (here 0.24 in, 4% of the mean chord) with a 5°51' leading-edge bevel and an 8° trailing-edge bevel (bevel
-   lengths 1.17 and 0.85 in). Not modeled: the two accelerometer fairings near the CG (0.88 in high, 14.5 in long), the
-   nose probe, and the vertical fins' trailing-edge extension (0.47 in).
+   Island, Mach 1.6 to 2.8. Figure 2 and table I: a 7.00 in body 118.25 in long, the aft end a 2° (half-angle) boattail
+   to 5.00 in at the base, so 28.64 in long. The nose (table I) reaches full radius at 24.50 in and is a von Kármán
+   (Haack) shape: the table's ordinates fit Haack's within 0.03 in RMS (0.07 at most), a tangent ogive 25 in long only
+   within 0.10 (0.15); its tip is blunted to 0.17 in radius; 0.50 in of cylinder follows. Until build 351 the case
+   had it as a 25 in tangent ogive (0.014 more drag). Four 60° delta fins on the boattail, the horizontal pair's root
+   chord 9.02 in with its trailing edge 9.05 in ahead of the base, tip chord 0.392 in, 16.15 in tip to tip, trailing
+   edge square to the body (the leading edge runs 8.63 in back to the tip; the case had 8.83 until build 351); the
+   exposed span here is taken from the body's radius at the fin's mid-root, 2.97 in, giving 5.1 in: 24.0 in² a fin
+   against the report's 0.18 ft² (25.9 in²; the hinge lines at 11.29 and 11.93 in from the base are within 0.2 in of 0.65 and 0.55 of
+   this planform's mean chord). Sections: flat plates 4% thick (here 0.24 in, 4% of the mean chord) with a 5°51'
+   leading-edge bevel and an 8° trailing-edge bevel (bevel lengths 1.17 and 0.85 in). The two accelerometer
+   fairings near the CG are dimensioned (figure 2, section BB: 2.875 in wide with 0.625 in corner radii, their top
+   4.375 in from the axis, 0.875 in above the body, 14.50 in long from station 47.25 with pointed ends about 4.3 in
+   long), top and bottom, and are entered as streamlined protuberances from build 351 (0.009 of drag). Not modeled:
+   the nose's α–β vane boom (7.80 in ahead of the tip) and the vertical fins' trailing-edge extension (0.47 in).
    Drag (figure 8, on the 7 in body's area), coasting: Mach 1.7–2.08, the line the report extrapolated to zero lift
    from its drag polars; Mach 2.6–2.8, the second coast's measured points (at α ≈ 0 with sideslip up to about 7°, which
    in the first coast added about 0.007). Reynolds numbers from figure 6(a), on the body length (9.85 ft). Read to about
    ±0.004; the report gives ±0.015 for its axial force.
-   CP from figure 15 (dCm/dCN at zero angle of attack, in body diameters, about a CG at 54.4 in), first coast. */
+   CP from figure 15 (dCm/dCN at zero angle of attack, in body diameters, about a CG at 54.4 in), first coast; re-read
+   in build 351 (within 0.03 diameter and 0.01 of Mach). The report notes static stability grew with angle of attack:
+   the zero-angle value is the one to compare. Figure 12's normal-force slope is not used: its units aren't legible in
+   the scan (its values don't match figure 10's slope, about 0.14 a degree, on either a degree or a radian). */
 const L56 = {
   name: "RM L56G24",
   finish: "smooth",
-  nose: { len: 25, shape: "ogive" },
+  nose: { len: 24.5, shape: "haack", param: 0 },
   parts: [
-    { t: "tube", len: 64.61, d: 7 },
+    { t: "tube", len: 0.5, d: 7 },
+    {
+      t: "tube",
+      len: 64.61,
+      d: 7,
+      bumps: [{ shape: "faired", w: 2.875, h: 0.875, len: 14.5, end: 4.3, at: 47.25 - 25, n: 2 }],
+    },
     {
       t: "tail",
       len: 28.64,
       d0: 7,
       d1: 5,
-      fins: { n: 4, cr: 9.02, ct: 0.392, s: 5.1, sw: 8.83, t: 0.24, edge: "beveled", le: 1.17, te: 0.85, aft: 9.05 },
+      fins: { n: 4, cr: 9.02, ct: 0.392, s: 5.1, sw: 8.628, t: 0.24, edge: "beveled", le: 1.17, te: 0.85, aft: 9.05 },
     },
   ],
 };
@@ -915,8 +1106,13 @@ const L56_CP = [
    leading edges. Configuration 3 (small nose, no strakes, four tail fins), from figures 6 and 9: a 6.293 in nose
    (taken as a tangent ogive) on a 2.694 in body 7.41 in long, a 3.875 in cone out to 3.150 in, 23.579 in at 3.150 in,
    then a 1.371 in boattail to 3.040 in at the base (42.528 in overall). Fins: root chord 1.992 in from 39.165 in, tip
-   chord 1.213 in, span 1.953 in, trailing edge unswept and ending where the boattail starts, 0.110 in thick, hexagonal
-   section (the root's bevels 0.78 and 0.58 in; here 0.63 and 0.47, scaled to the mean chord).
+   chord 1.213 in, span 1.953 in, trailing edge unswept and ending where the boattail starts. Figure 9's rear and side
+   views show each fin 0.110 in thick at the root and tapering to a point at the tip, its ridges at about 4° to the
+   faces (root bevels 0.778 and 0.576 in, both running out at the tip); the app takes one thickness, so it is entered
+   at the mean aerodynamic chord's span station (0.897 in out): 0.06 in, with that station's bevels, 0.42 and 0.39
+   in. Until build 351 the case had 0.110 in all the way out (bevels 0.63 and 0.47), twice the thickness on average:
+   its drag less base was 15.0% high, now 8.8%; CP and normal force hardly change. The fins stood off the body by a
+   gap of about 0.020 in at the root, for their balances (not modelled).
    The numbers are from the report's digital data (NTRS 20050165156, the CD-ROM's ASCII tables): roll angle 0, fins
    undeflected, runs 1412, 1392, 1372, 655, 666, 677 and 251, the points within ±2.1° of zero (as the app's ±2°
    balance; wider spans pick up the body's nonlinear lift). CNα is the slope of the
@@ -935,13 +1131,14 @@ const ALLEN = {
       t: "tube",
       len: 23.579,
       d: 3.15,
-      fins: { n: 4, cr: 1.992, ct: 1.213, s: 1.953, sw: 0.779, t: 0.11, edge: "beveled", le: 0.63, te: 0.47, aft: 0 },
+      fins: { n: 4, cr: 1.992, ct: 1.213, s: 1.953, sw: 0.779, t: 0.06, edge: "beveled", le: 0.42, te: 0.39, aft: 0 },
     },
     { t: "tail", len: 1.371, d0: 3.15, d1: 3.04 },
   ],
 };
 const ALLEN_RE = 1.5e6 * (42.528 / 12); // on the body length
-// [Mach, CA at zero angle of attack without base, CP share of length, CNα per radian]
+// [Mach, CA at zero angle of attack without base, CP in inches from the nose tip, CNα per radian] (re-derived from the
+// ASCII tables in build 351: the same to the last figure)
 const ALLEN_PTS = [
   [0.6, 0.1687, 30.63, 6.25],
   [0.9, 0.1747, 31.04, 6.57],
@@ -1095,10 +1292,18 @@ const R1386_CASES = R1386.map(([shape, param, f, name, pts]) => ({
 }));
 /* Six small flight models, three 45° fins on a parabolic nose and a short afterbody, Mach 0.9 to 1.25 (Stoney,
    Some Experimental Effects of Afterbody Shape on the Zero-Lift Drag of Bodies for Mach Numbers Between 0.8 and 1.3,
-   NACA RM L53I01, 1953; the same family as TR R-100's figure 13): total drag off figures 3 and 4, about ±0.005.
+   NACA RM L53I01, 1953; the same family as TR R-100's figure 13): total drag, the square-ended bodies off figure 3
+   and the conical afterbodies off figure 4, read to about ±0.002; the report puts the drag within ±0.008, plus up
+   to ±0.005 from the day's air temperature, and ±0.015 above Mach 1.05 for the short body tapered to 0.7.
    Body 1.5 in across, nose 10.695 in, afterbody 1.78 or 5 diameters long, square-ended or tapered to 0.7 or 0.438 of
-   the diameter; fins 1.8 in chord, 0.05 in thick with 0.6 in wedges, trailing edges at 87% of the length. Reynolds
-   number about 10 million on the length, so about 1 to 1.4 million on the fins' chord.
+   the diameter; fins 1.8 in chord, 0.05 in thick with 0.6 in wedges, exposed span 1.80 in (three fins of 5.505 times
+   the body's cross-section; the drawing's "about 2.5 in" tip radius gave 1.75 until build 351), the trailing edge's
+   line reaching the body's axis at 87% of the length, so the root's trailing edge is 0.75 in behind that (the case
+   had the root's trailing edge itself at 87% until build 351). Reynolds number on the length 6 to 8.5 million
+   (short bodies) and 8.2 to 11.6 million (long) from Mach 0.8 to 1.3, so about 1 million on the fins' chord.
+   Build 351 re-read figure 4 with figure 3 beside it to tell its four line styles apart below Mach 1: the short
+   body tapered to 0.7 reads 0.168 at Mach 0.9 (the case had 0.153, which is near the parabolic afterbody's 0.149),
+   and the other conical points moved by 0.005 or less.
    Scored with the app's natural-transition setting, not its default (turbulent from every leading edge): these were
    polished models, and TR R-100 (its friction section and data sheets) shows the measured drag of its small-finned
    models on its "turbulent body, laminar fins" line. Eight of its bodies with no base, where the drag below Mach 1 is
@@ -1113,16 +1318,16 @@ const L53I01 = {
     [1.25, 0.335],
   ],
   "1.78,0.7": [
-    [0.9, 0.153],
-    [1.05, 0.262],
-    [1.15, 0.26],
-    [1.25, 0.258],
+    [0.9, 0.168],
+    [1.05, 0.259],
+    [1.15, 0.255],
+    [1.25, 0.255],
   ],
   "1.78,0.438": [
-    [0.9, 0.135],
-    [1.05, 0.283],
-    [1.15, 0.281],
-    [1.25, 0.279],
+    [0.9, 0.13],
+    [1.05, 0.28],
+    [1.15, 0.279],
+    [1.25, 0.275],
   ],
   "5,1": [
     [0.9, 0.278],
@@ -1131,16 +1336,16 @@ const L53I01 = {
     [1.25, 0.35],
   ],
   "5,0.7": [
-    [0.9, 0.205],
-    [1.05, 0.272],
-    [1.15, 0.27],
-    [1.25, 0.268],
+    [0.9, 0.207],
+    [1.05, 0.271],
+    [1.15, 0.269],
+    [1.25, 0.266],
   ],
   "5,0.438": [
-    [0.9, 0.155],
-    [1.05, 0.228],
-    [1.15, 0.227],
-    [1.25, 0.225],
+    [0.9, 0.153],
+    [1.05, 0.227],
+    [1.15, 0.224],
+    [1.25, 0.223],
   ],
 };
 const l53i01Ork = (ld, h) => {
@@ -1148,9 +1353,9 @@ const l53i01Ork = (ld, h) => {
     NOSE = 10.695,
     la = ld * D,
     L = NOSE + la,
-    te = 0.87 * L,
+    te = 0.87 * L + D / 2,
     T = 0.02; // a sliver of tube ahead of a tail cone, to carry the fins
-  const fins = { n: 3, cr: 1.8, ct: 1.8, s: 1.75, sw: 1.75, t: 0.05, edge: "beveled", le: 0.6, te: 0.6 };
+  const fins = { n: 3, cr: 1.8, ct: 1.8, s: 1.8, sw: 1.8, t: 0.05, edge: "beveled", le: 0.6, te: 0.6 };
   return partsOrk({
     name: `RM L53I01 afterbody ${ld} to ${h}`,
     finish: "polished",
@@ -1176,9 +1381,15 @@ const L53I01_CASES = Object.keys(L53I01).map((k) => {
     quantity: "cd",
     design: { blMode: "natural" },
     xml: l53i01Ork(ld, h),
-    pts: L53I01[k].map(([M, v]) => [M, v, 1e7]),
+    pts: L53I01[k].map(([M, v]) => [M, v, ld < 3 ? 6e6 + (M - 0.8) * 5e6 : 8.2e6 + (M - 0.8) * 6.8e6]),
   };
 });
+/* The nose of the Langley "standard test body" (TN 3697, RM L52E06, RM L50E19a, RM L50I08a, RM L51A15 and TR R-100's
+   configuration 11): 17.5 in long on the 5 in body, "of nearly circular arc profile". TN 3697's figure 1 tabulates
+   it (radius 1.15 in at 5.0 in, 2.25 at 12.5) and RM L54I21's table I gives ten ordinates of the same shape (1.130
+   and 2.252 there): slimmer than a tangent ogive (1.237 and 2.300), and a parabolic nose of shape parameter 0.91
+   within 0.02 in RMS. The cases had a tangent ogive until build 351. */
+const STD_NOSE = { len: 17.5, shape: "parabolic", param: 0.91 };
 /* Six swept wings on a body, measured in flight, Mach 1.1 to 1.7 (Pittel, Flight Tests at Supersonic Speeds to
    Determine the Effect of Taper on the Zero-Lift Drag of Sweptback Low-Aspect-Ratio Wings, NACA TN 3697, 1956): the
    drag the two wing panels add (winged model less the wingless body, six of which were flown), friction and
@@ -1242,7 +1453,7 @@ const tn3697Ork = (w) => {
   return partsOrk({
     name: `TN 3697 ${w ? w[0] : "body"}`,
     finish: "polished",
-    nose: { len: 17.5, shape: "ogive", param: 1 },
+    nose: STD_NOSE,
     parts: [
       { t: "tube", len: 46.44 - 17.5, d: 5, ...(wing ? { fins: wing } : {}) },
       {
@@ -1281,6 +1492,8 @@ const TN3697_CASES = TN3697.map((w, i) => ({
    one assumption, hence grade 2. Four 60° fins of constant chord, 18.14 in along the flow, circular-arc sections 5%
    thick along the flow, tips 17.94 in from the axis, the root's leading edge 129 in back: about 13.6 in of
    exposed span. The motor's nozzle exit was 6.25 in across.
+   Figure 15's total drag also runs down through Mach 1 (0.167 at Mach 0.92, 0.270 at Mach 1.05), added to the
+   total-drag case in build 351.
    Rows: [Mach, total, base coasting, base thrusting, body pressure]. */
 const L55H02 = [
   [1.2, 0.268, 0.0275, -0.024, 0.059],
@@ -1308,7 +1521,11 @@ const l55h02Case = (id, quantity, title, col, extra) => ({
   ...extra,
 });
 const L55H02_CASES = [
-  l55h02Case("cd", "cd", "total drag coasting", (r) => r[1]),
+  {
+    ...l55h02Case("cd", "cd", "total drag coasting", (r) => r[1]),
+    title: "NACA RM L55H02, full-scale RM-10 in flight, Mach 0.92–2.8: total drag coasting",
+    pts: [[0.92, 0.167], [1.05, 0.27], ...L55H02.map((r) => [r[0], r[1]])].map(([M, v]) => [M, v, 73e6 * M]),
+  },
   l55h02Case("base", "cdBase", "base drag coasting", (r) => r[2]),
   l55h02Case("body-pressure", "cdBodyPressure", "the body's pressure drag", (r) => r[4]),
   l55h02Case("jet", "cdJet", "base drag the exhaust removes", (r) => +(r[2] - r[3]).toFixed(4), {
@@ -1336,6 +1553,14 @@ const L54I03 = {
     [1.78, 0.165],
     [1.98, 0.158],
     [6.9, 0.078],
+  ],
+  // the body alone, figure 10's lower line (added in build 351)
+  bodyCnaDeg: [
+    [1.49, 0.021],
+    [1.59, 0.0255],
+    [1.78, 0.0265],
+    [1.98, 0.028],
+    [6.9, 0.038],
   ],
   cp: [
     [1.49, 0.855],
@@ -1365,6 +1590,15 @@ const L54I03_CASES = [
     L54I03.cnaDeg.map(([M, v]) => [M, (v * 180) / Math.PI]),
   ),
   l54i03Case("cp", "cp", "CP with fins", L54I03.cp),
+  {
+    ...l54i03Case(
+      "body-cna",
+      "cna",
+      "normal-force slope without fins",
+      L54I03.bodyCnaDeg.map(([M, v]) => [M, (v * 180) / Math.PI]),
+    ),
+    xml: RM10(false, 1, "polished"),
+  },
 ];
 /* The same report's standard body alone: the one flight measurement here of a whole rocket whose fins are flat plates
    with rounded leading edges and square trailing edges, through Mach 1, the kind of fin most hobby rockets carry.
@@ -1411,7 +1645,7 @@ const l52e06Ork = (fins) =>
   partsOrk({
     name: `RM L52E06 body${fins ? " with fins" : ""}`,
     finish: "polished",
-    nose: { len: 17.5, shape: "ogive", param: 1 },
+    nose: STD_NOSE,
     parts: [
       { t: "tube", len: 46.44 - 17.5, d: 5 },
       {
@@ -1539,7 +1773,7 @@ const mkOrk = (kind) => {
   return partsOrk({
     name: `RM L50E19a ${kind || "wingless body"}`,
     finish: "polished",
-    nose: { len: 17.5, shape: "ogive", param: 1 },
+    nose: STD_NOSE,
     parts: [
       { t: "tube", len: 46.44 - 17.5, d: 5, ...(wing ? { fins: wing } : {}) },
       {
@@ -1608,7 +1842,7 @@ const tn3550Ork = (k) => {
   return partsOrk({
     name: `TN 3550 ${k}`,
     finish: "polished",
-    nose: { len: 17.5, shape: "ogive", param: 1 },
+    nose: STD_NOSE,
     parts: [
       {
         t: "tube",
@@ -1708,15 +1942,125 @@ const L51A15_CASE = {
   rePerM: (13e6 + 0.1 * 18.4e6) / (2.375 * 0.3048),
   pts: L51A15_M.map((M, i) => [M, +(L51A15_WING[i] * 16.556).toFixed(4)]),
 };
+/* NASA TM X-653 (Jorgensen, Spahr and Hill, 1962): a short body in the Ames 2- by 2-foot transonic and 1- by 3-foot
+   supersonic tunnels, boundary layer tripped by a wire ring on the nose, small angles of attack. d = 1.25 in. Body
+   NBCL (figure 1(a)): a 14°2' cone blunted by a sphere of radius 0.25d (1.22d long), then a 3.37d cylinder; 4.59d in
+   all. Finned (figure 1(c), NBCFS): four triangular fins on the last 1.37d, root 1.37d, tip at the base, 0.5d span
+   (leading edge 70°, trailing edge square to the body), 0.05d thick, sharp. Entered: the sphere cap as a 0.19d
+   ellipsoid of the tangent-point radius (0.2425d), the cone as a 1.03d conical transition from there to d; fins as
+   airfoil sections (sharp). Read off figure 5 at 300 dpi (about ±0.002 per degree and ±0.05d): the two finned curves
+   below Mach 1.4 are the sharp- and blunt-finned models; the lower normal-force curve is taken as the sharp fins (the
+   report: blunt fins gave more lift and stability). CP from the nose tip as a share of the 4.59d length; normal-force
+   slope per radian on the cylinder's cross-section. The body alone's transonic points scatter (±0.2d) and are left
+   out. */
+const X653_D = 1.25;
+const x653Ork = (fins) =>
+  partsOrk({
+    name: `NASA TM X-653 ${fins ? "NBCFS" : "NBCL"}`,
+    finish: "polished",
+    nose: { len: 0.19 * X653_D, shape: "ellipsoid", param: 1 },
+    parts: [
+      { t: "tail", len: 1.03 * X653_D, d0: 0.485 * X653_D, d1: X653_D },
+      { t: "tube", len: 2.0 * X653_D, d: X653_D },
+      {
+        t: "tube",
+        len: 1.37 * X653_D,
+        d: X653_D,
+        fins: fins
+          ? {
+              n: 4,
+              cr: 1.37 * X653_D,
+              ct: 0.0001,
+              s: 0.5 * X653_D,
+              sw: 1.37 * X653_D,
+              t: 0.05 * X653_D,
+              edge: "airfoil",
+            }
+          : { n: 4, cr: 0.01, ct: 0.01, s: 0.001, sw: 0, t: 0.0001, edge: "airfoil" },
+      },
+    ],
+  });
+const X653_CP = (pts) => pts.map(([M, x]) => [M, +((1.22 + x) / 4.59).toFixed(4)]),
+  X653_CNA = (pts) => pts.map(([M, v]) => [M, +((v * 180) / Math.PI).toFixed(3)]);
+const X653_CASES = [
+  {
+    id: "x653-finned-cp",
+    grade: 2,
+    title: "NASA TM X-653, short blunt-nosed body with four triangular fins: CP",
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cp",
+    xml: x653Ork(true),
+    pts: X653_CP([
+      [0.6, 1.52],
+      [0.8, 1.52],
+      [1.0, 1.63],
+      [1.2, 1.63],
+      [1.38, 1.6],
+      [2.0, 1.5],
+    ]),
+  },
+  {
+    id: "x653-finned-cna",
+    grade: 2,
+    title: "NASA TM X-653, short blunt-nosed body with four triangular fins: normal-force slope",
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cna",
+    xml: x653Ork(true),
+    pts: X653_CNA([
+      [0.6, 0.099],
+      [0.8, 0.105],
+      [1.0, 0.109],
+      [1.2, 0.11],
+      [1.38, 0.108],
+      [2.0, 0.105],
+    ]),
+  },
+  {
+    id: "x653-body-cp",
+    grade: 2,
+    title: "NASA TM X-653, the same body without fins: CP",
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cp",
+    xml: x653Ork(false),
+    pts: X653_CP([
+      [0.6, -0.52],
+      [0.8, -0.39],
+      [1.2, -0.43],
+      [2.0, 0.22],
+    ]),
+  },
+  {
+    id: "x653-body-cna",
+    grade: 2,
+    title: "NASA TM X-653, the same body without fins: normal-force slope",
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cna",
+    xml: x653Ork(false),
+    pts: X653_CNA([
+      [0.6, 0.036],
+      [0.8, 0.038],
+      [1.0, 0.0385],
+      [1.2, 0.04],
+      [2.0, 0.052],
+    ]),
+  },
+];
 const CASES = [
   {
     id: "a53d02-cd",
-    grade: 1,
+    grade: 2,
+    unknown:
+      "where the boundary layer turned turbulent (the report: about 1.6 million; scored with natural transition)",
     title: "NACA RM A53D02, fineness-10 body with 72° fins: total drag",
     tier: "free flight",
     role: "tuned",
     quantity: "cd",
-    xml: finnedOrk(A53),
+    design: { blMode: "natural" },
+    xml: partsOrk(A53),
     pts: A53_PTS,
   },
   {
@@ -1744,7 +2088,7 @@ const CASES = [
   {
     id: "arcas-long-cp",
     grade: 1,
-    title: "NASA TN D-4013, Arcas long model: CP",
+    title: "NASA TN D-4013/4014, Arcas long model: CP",
     tier: "wind tunnel",
     role: "tuned",
     quantity: "cp",
@@ -1771,15 +2115,28 @@ const CASES = [
     xml: arcasOrk(30.115, 27.925, false),
     pts: ARCAS_BODY_CNA_DEG.map(([M, v]) => [M, (v * 180) / Math.PI]),
   },
+  ...X653_CASES,
   {
     id: "l55g28a-cd",
-    grade: 1,
-    title: "NACA RM L55G28a, fin-stabilized cone-cylinder: total drag",
+    grade: 2,
+    unknown: "the finish of its steel body and fins (entered as polished, like its nose)",
+    title: "NACA RM L55G28a, fin-stabilized cone-cylinder, model 1, Mach 2.5–2.9: total drag",
     tier: "free flight",
     role: "check",
     quantity: "cd",
-    xml: finnedOrk(L55),
-    pts: L55_PTS,
+    xml: l55Ork(1),
+    pts: L55_PTS.filter(([M]) => M < 3.2),
+  },
+  {
+    id: "l55g28a-2-cd",
+    grade: 2,
+    unknown: "the finish of its steel body and fins (entered as polished, like its nose)",
+    title: "NACA RM L55G28a, fin-stabilized cone-cylinder, model 2, Mach 3.55–3.9: total drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cd",
+    xml: l55Ork(2),
+    pts: L55_PTS.filter(([M]) => M > 3.2),
   },
   {
     id: "arcas-short-cd",
@@ -1857,6 +2214,32 @@ const CASES = [
     rePerM: TOMA_RE_PER_M,
     pts: TOMA_CA.map(([M, body, , f5]) => [M, +(f5 - body).toFixed(3)]),
   },
+  ...[
+    ["f1", 1, "with its four basic fins"],
+    ["f5", 2, "with its four large fins"],
+    ["body", 3, "without fins"],
+  ].flatMap(([k, i, what]) => [
+    {
+      id: `tomahawk-${k}-cp`,
+      grade: 1,
+      title: `NASA TM X-1684, Tomahawk ${what}, Mach 2.3–4.63: CP`,
+      tier: "wind tunnel",
+      role: "check",
+      quantity: "cp",
+      xml: TOMA[k],
+      pts: TOMA_XAC.map((r) => [r[0], r[i]]),
+    },
+    {
+      id: `tomahawk-${k}-cna`,
+      grade: 1,
+      title: `NASA TM X-1684, Tomahawk ${what}, Mach 2.3–4.63: normal-force slope`,
+      tier: "wind tunnel",
+      role: "check",
+      quantity: "cna",
+      xml: TOMA[k],
+      pts: TOMA_CNA_DEG.map((r) => [r[0], (r[i] * 180) / Math.PI]),
+    },
+  ]),
   {
     id: "a57i09-cylinder",
     grade: 2,
@@ -1901,7 +2284,7 @@ const CASES = [
     xml: cajunOrk([{ shape: "faired", w: 0.539, h: 0.51, len: 15.6, end: 0.82, at: 18.98, n: 4 }]),
     xmlBody: cajunOrk(),
     rePerM: CAJUN_RE_PER_M,
-    pts: CAJUN_CLEAN.map(([M, clean], i) => [M, +(CAJUN_DOVAP[i] - clean).toFixed(3)]),
+    pts: CAJUN_CLEAN.map(([M, clean], i) => [M, +((CAJUN_DOVAP[i] - clean) * CAJUN_AREF).toFixed(4)]),
   },
   {
     id: "cajun-quadraloop",
@@ -1913,7 +2296,38 @@ const CASES = [
     xml: cajunOrk([{ shape: "ramp", w: 0.41, h: 0.26, len: 2.72, at: 1.41, n: 2 }]),
     xmlBody: cajunOrk(),
     rePerM: CAJUN_RE_PER_M,
-    pts: CAJUN_CLEAN.map(([M]) => [M, CAJUN_QUAD]),
+    pts: CAJUN_CLEAN.map(([M]) => [M, CAJUN_QUAD * CAJUN_AREF]),
+  },
+  {
+    id: "cajun-clean",
+    grade: 2,
+    unknown: "the drag of its fins' roll tabs (7° wedges on the trailing edges) is in the measurement",
+    title: "NASA TM X-1771, Cajun, Mach 2.3–4.63: drag without the base",
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cdFore",
+    xml: cajunOrk(),
+    pts: CAJUN_CLEAN.map(([M, clean]) => [M, clean * CAJUN_AREF, CAJUN_RE_PER_M * 67.65 * IN]),
+  },
+  {
+    id: "cajun-cp",
+    grade: 1,
+    title: "NASA TM X-1771, Cajun, Mach 2.3–4.63: CP",
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cp",
+    xml: cajunOrk(),
+    pts: CAJUN_STAB.map(([M, x]) => [M, x]),
+  },
+  {
+    id: "cajun-cna",
+    grade: 1,
+    title: "NASA TM X-1771, Cajun, Mach 2.3–4.63: normal-force slope",
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cna",
+    xml: cajunOrk(),
+    pts: CAJUN_STAB.map(([M, , c]) => [M, (c * CAJUN_AREF * 180) / Math.PI]),
   },
   {
     id: "r100-11-cd",
@@ -2023,9 +2437,9 @@ const CASES = [
     tier: "manufacturer (from wind-tunnel tests)",
     role: "check",
     quantity: "cd",
-    xml: finnedOrk(AEROBEE),
+    xml: AEROBEE_XML,
     nozzleDia: AEROBEE_NOZZLE_DIA,
-    pts: AEROBEE_CD_ON,
+    pts: AEROBEE_CD_ON.map(([M, c]) => [M, c * AEROBEE_D2]),
   },
   {
     id: "aerobee-cd-jet",
@@ -2035,10 +2449,10 @@ const CASES = [
     tier: "manufacturer (from wind-tunnel tests)",
     role: "check",
     quantity: "cdJet",
-    xml: finnedOrk(AEROBEE),
+    xml: AEROBEE_XML,
     nozzleDia: AEROBEE_NOZZLE_DIA,
     // the two curves above, where both are drawn (Mach 2 to 5)
-    pts: AEROBEE_CD_OFF.map(([M, off]) => [M, off - AEROBEE_CD_ON.find((q) => q[0] === M)[1]]),
+    pts: AEROBEE_CD_OFF.map(([M, off]) => [M, (off - AEROBEE_CD_ON.find((q) => q[0] === M)[1]) * AEROBEE_D2]),
   },
   {
     id: "aerobee-cd-off",
@@ -2048,8 +2462,8 @@ const CASES = [
     tier: "manufacturer (from wind-tunnel tests)",
     role: "check",
     quantity: "cd",
-    xml: finnedOrk(AEROBEE),
-    pts: AEROBEE_CD_OFF,
+    xml: AEROBEE_XML,
+    pts: AEROBEE_CD_OFF.map(([M, c]) => [M, c * AEROBEE_D2]),
   },
   {
     id: "aerobee-cp",
@@ -2059,7 +2473,7 @@ const CASES = [
     tier: "manufacturer (from wind-tunnel tests)",
     role: "check",
     quantity: "cp",
-    xml: finnedOrk(AEROBEE),
+    xml: AEROBEE_XML,
     pts: AEROBEE_CP_IN.map(([M, x]) => [M, x / AEROBEE_LEN]),
   },
   {
@@ -2070,13 +2484,13 @@ const CASES = [
     tier: "manufacturer (from wind-tunnel tests)",
     role: "check",
     quantity: "cna",
-    xml: finnedOrk(AEROBEE),
-    pts: AEROBEE_CNA_DEG.map(([M, v]) => [M, (v * 180) / Math.PI]),
+    xml: AEROBEE_XML,
+    pts: AEROBEE_CNA_D2.map(([M, v]) => [M, (v * AEROBEE_D2 * 180) / Math.PI]),
   },
   {
     id: "l56g24-cd",
     grade: 2,
-    unknown: "the fairings on its body aren't dimensioned",
+    unknown: "its nose's vane boom isn't entered",
     title: "NACA RM L56G24, fineness-16.9 missile with 60° delta fins: drag coasting",
     tier: "free flight",
     role: "check",
