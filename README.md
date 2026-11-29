@@ -44,8 +44,57 @@ data, with the scripts to rerun every check.
 Get the newest Android app (`PocketRocketFlightLab.apk`) and the web version from the
 [Releases page](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases/latest).
 
-On an iPhone or iPad, open <https://dustintlee-blahblah.github.io/PocketRocketFlightLab/> in Safari, tap the Share
-button, then **Add to Home Screen**. It then opens full screen from the Home Screen and works with no signal.
+On an iPhone or iPad, install it from Safari as below. It then opens full screen from the Home Screen and works
+with no signal.
+
+### Installing on an iPhone or iPad
+
+You need iOS 16.4 or later (Settings > General > About > iOS Version), and an internet connection for the first
+install only.
+
+1. **Open the link in Safari:** <https://dustintlee-blahblah.github.io/PocketRocketFlightLab/>. Use Safari if you
+   can. Recent versions of Chrome and Edge on iPhone can also add apps to the Home Screen, but Safari is the one it
+   was built for.
+2. **Wait for the app to finish loading.** A banner at the top says "Install this app"; you can close it.
+3. **Tap the Share button.** It's the square with an arrow pointing up, in Safari's bottom bar (top right on an
+   iPad). On newer iOS versions it may be under the **•••** button first.
+4. **Tap "Add to Home Screen".** If you don't see it, scroll down the list or tap "View More".
+5. **Make sure "Open as Web App" is on**, if your iPhone shows that switch. Then tap **Add**. A "Flight Lab" icon
+   appears on your Home Screen.
+6. **Open it once from the Home Screen while still online**, and give it about ten seconds. This is when it saves
+   itself onto the phone.
+
+From then on, open it from the Home Screen icon, not from Safari. It runs full screen and works with no signal,
+including at the launch site.
+
+Good to know:
+
+- **Opening design files:** use the Open button on the Rocket tab, then pick an .ork, .rkt or .CDX1 file from the
+  Files app, iCloud Drive or a download.
+- **Saving files:** saving (designs, PDF reports, CAD files, videos) opens the iPhone's share sheet. Choose **Save
+  to Files**, AirDrop, Mail or Messages. If a file took a while to make, a box asks you to tap once more before the
+  share sheet appears.
+- **CAD export:** the 3D library (10 MB) downloads the first time you export a CAD file. Do that once while online
+  if you'll want it offline later.
+- **Internet:** only the weather forecast, a saved site's elevation lookup, the launch-site photo, Check for
+  updates and links use the internet. The GPS button uses the phone's own GPS.
+- **Updates:** they install by themselves when you open the app while online, and take effect the next time you
+  open it. To update right away, use Settings > **Check for updates**.
+- **Your data:** designs, settings and the flight log stay on your phone only. **Deleting the Home Screen icon
+  deletes them too**, so save your designs to Files first.
+- **Removing it:** press and hold the icon, then Remove App > Delete.
+
+If something goes wrong:
+
+- **"Needs iOS 16.4 or later":** update the iPhone in Settings > General > Software Update.
+- **No "Add to Home Screen" in the list:** make sure you're in Safari and the page finished loading.
+- **It opens with Safari's address bar showing:** it was opened from Safari rather than the Home Screen icon. Use
+  the icon.
+- **A file won't open or save, or anything else looks wrong:** please report it on the
+  [Issues page](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/issues).
+
+The iPhone app is new and hasn't been tried on a real iPhone yet, so reports from the first people to install it
+are especially welcome.
 
 **Before you use it:** rocketry is dangerous, and this app's results are computer estimates that can be
 wrong. Use it at your own risk, verify your rocket's stability and recovery yourself, hold the
