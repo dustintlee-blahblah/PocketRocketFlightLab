@@ -73,7 +73,7 @@ const startUp = `
       }).catch(()=>{});
     });
     navigator.serviceWorker.addEventListener("controllerchange",()=>{
-      if(had&&window.prToast)window.prToast("A new build is ready. Close and reopen the app to use it.");
+      if(had&&!window.prUpdating&&window.prToast)window.prToast("A new build is ready. Close and reopen the app to use it.");
     });
   }
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}

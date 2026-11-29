@@ -105,7 +105,10 @@ jobs:
           node tools/build-step-kernel.js
           node tests/cad-busy.js
 
-      - name: Installable web app for iPhones (works with the network off; files go to the share sheet)
+      - name: Check for updates (same build, a newer one, no network; the HTML file and the Android app)
+        run: node tests/updates.js
+
+      - name: Installable web app for iPhones (works with the network off; files go to the share sheet; updates itself)
         run: |
           node tools/build-pwa.js
           node tests/pwa.js

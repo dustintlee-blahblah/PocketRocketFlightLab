@@ -2,7 +2,7 @@
 // GitHub Pages does), it loads nothing from the internet, its service worker takes a copy of every file, and with the
 // network off it opens again, flies a rocket and makes a PDF. The CAD kernel is kept after its first use. Then, as the
 // app on an iPhone's Home Screen: a saved file goes to the share sheet (asking for a second tap when iOS wants one),
-// and file fields let every file be picked. An iPhone too old for the app gets a notice saying so.
+// and file fields let every file be picked. Check for updates fetches a newer build and restarts into it. An iPhone too old for the app gets a notice saying so.
 // usage: node tests/pwa.js [folder]     (default: web/pwa)
 "use strict";
 const fs = require("fs");
@@ -26,6 +26,7 @@ const TYPES = {
     if (!cond) fails.push(what);
   };
   let up = true;
+  let swNext = null; // a newer service worker to serve in place of the folder's
   const asked = [];
   const srv = http.createServer((q, r) => {
     const u = decodeURIComponent(q.url.split("?")[0]);
@@ -34,6 +35,7 @@ const TYPES = {
     const f = path.join(DIR, u.slice(BASE.length) || "index.html");
     if (!f.startsWith(DIR) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
     r.writeHead(200, { "content-type": TYPES[f.split(".").pop()] || "application/octet-stream" });
+    if (swNext && f.endsWith("sw.js")) return r.end(swNext);
     fs.createReadStream(f).pipe(r);
   });
   await new Promise((res) => srv.listen(0, "127.0.0.1", res));
@@ -218,6 +220,59 @@ const TYPES = {
   await C.p.waitForTimeout(5000);
   ok(!(await C.p.$("#pwahint")), "Safari: the hint stays closed once closed");
   await C.ctx.close();
+
+  // ---- Check for updates in the web app: a newer build is fetched and the app restarts into it ----
+  const U = await open();
+  let gh = null;
+  await U.ctx.route("https://api.github.com/**", (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(gh),
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await U.p.goto(url);
+  await U.p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
+  await U.p.evaluate(() => {
+    const d = document.getElementById("legal");
+    if (d) d.hidden = true;
+    document.getElementById("setmenu").hidden = false;
+  });
+  const build = await U.p.evaluate(() => +window.__pr.APP_BUILD);
+  const ask = async () => {
+    await U.p.click("#s-upd");
+    await U.p.waitForFunction(() => !document.getElementById("s-upd").disabled, null, { timeout: 15000 });
+    return U.p.textContent("#s-updgo");
+  };
+  gh = { tag_name: `v1.0-build${build + 1}`, html_url: "https://github.com/x", assets: [] };
+  ok((await ask()) === "Update now", "web app: a newer build is offered as Update now");
+  // the release is out but GitHub Pages hasn't the new build yet
+  await U.p.click("#s-updgo");
+  await U.p.waitForFunction(
+    () => /still being put on the web/.test(document.getElementById("s-updtext").textContent),
+    null,
+    { timeout: 15000 },
+  );
+  ok(true, "web app: before the new build is on the web, says to try again shortly");
+  swNext = sw.replace(/const CACHE = "prfl-app-[0-9a-f]+"/, 'const CACHE = "prfl-app-0000000000000000"');
+  const nav = U.p.waitForNavigation({ timeout: 30000 });
+  await U.p.click("#s-updgo");
+  await nav;
+  await U.p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
+  ok(
+    await U.p.evaluate(() =>
+      caches
+        .keys()
+        .then(
+          (k) => k.includes("prfl-app-0000000000000000") && k.filter((x) => x.startsWith("prfl-app-")).length === 1,
+        ),
+    ),
+    "web app: Update now installs the new build, restarts into it and clears the old copy",
+  );
+  ok(U.errs.length === 0, "web app update: no page errors" + (U.errs[0] ? " (" + U.errs[0] + ")" : ""));
+  swNext = null;
+  await U.ctx.close();
 
   // ---- an iPhone too old to run the app (before iOS 16.4) ----
   const O = await open(() => {

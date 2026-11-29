@@ -59,7 +59,7 @@ try{if(sessionStorage.getItem("rfs-active")!=="1")document.documentElement.class
   <div class="sp-foot">
     <div class="sp-dev">Developed by Dustin Lee</div>
     <div class="sp-copy">© 2026 Dustin Lee · Free software, GNU GPLv3</div>
-    <div class="sp-copy">v1.0 · build <span id="spbuild">352</span></div>
+    <div class="sp-copy">v1.0 · build <span id="spbuild">353</span></div>
     <div class="sp-bar" aria-hidden="true"><i></i></div>
   </div>
 </div>
@@ -123,6 +123,8 @@ try{if(sessionStorage.getItem("rfs-active")!=="1")document.documentElement.class
         <div class="donbtns"><button type="button" class="venmobtn" data-venmo>Donate with Venmo</button><button type="button" class="venmobtn ppbtn" data-paypal>Donate with PayPal</button></div>
         <p class="setnote">Venmo (@PocketRocketFlightLab) works in the US only; PayPal works in most countries. Thank you!</p>
       </div>
+      <button type="button" class="setrow setitem" id="s-upd"><span>Check for updates</span><span class="setdots"><span class="profsum">Build <span class="bnum"></span></span><b aria-hidden="true">›</b></span></button>
+      <div class="setsub" id="s-updmsg" aria-live="polite" hidden><p class="setnote" id="s-updtext"></p><button type="button" class="btn" id="s-updgo" hidden></button><p class="setnote">Asks GitHub for the newest release; nothing about you or your rockets is sent. Needs an internet connection.</p></div>
       <div class="setlinks"><button type="button" class="linkbtn" id="s-legal">Safety and liability disclaimer</button><button type="button" class="linkbtn" id="s-about">About and licenses</button></div>
     </div>
   </header>
@@ -274,7 +276,7 @@ try{if(sessionStorage.getItem("rfs-active")!=="1")document.documentElement.class
         <div class="fld"><label for="wxwhen">Launch time (the site’s local time)</label><div class="in"><input type="datetime-local" id="wxwhen" step="3600" min="1940-01-01T00:00"></div></div>
         <div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="wxgo" type="button">Get weather</button></div>
         <p class="note" id="wxmsg" aria-live="polite"></p>
-        <p class="note wxsrc">Fills in every field above (temperature, pressure, humidity, dew point, wind, its height and direction, gustiness, cloud base elevation, low, mid and high cloud cover, visibility and chance of precipitation) and the Winds aloft table from ground level to about 100,000 ft. Any date from 1940 to 16 days ahead: from two days ago on, NOAA’s GFS forecast; back to March 2021, archived GFS forecasts; before that, the ERA5 reanalysis, which has ground-level weather only (no winds aloft, visibility or chance of precipitation). All through <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Needs an internet connection. The app also goes online to look up a saved site’s elevation and to fetch the launch-site photo; nothing else leaves the app.</p>
+        <p class="note wxsrc">Fills in every field above (temperature, pressure, humidity, dew point, wind, its height and direction, gustiness, cloud base elevation, low, mid and high cloud cover, visibility and chance of precipitation) and the Winds aloft table from ground level to about 100,000 ft. Any date from 1940 to 16 days ahead: from two days ago on, NOAA’s GFS forecast; back to March 2021, archived GFS forecasts; before that, the ERA5 reanalysis, which has ground-level weather only (no winds aloft, visibility or chance of precipitation). All through <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Needs an internet connection. The app also goes online to look up a saved site’s elevation, to fetch the launch-site photo and when you tap Check for updates; nothing else leaves the app.</p>
       </div>
     </div>
     <div class="panel" id="stagelockpanel">

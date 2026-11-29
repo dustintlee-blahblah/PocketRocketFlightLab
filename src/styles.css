@@ -245,6 +245,12 @@ header.top {
   color: var(--muted);
   line-height: 1.35;
 }
+.setnote.bad {
+  color: var(--bad);
+}
+#s-updgo {
+  margin: 2px 0 6px;
+}
 .venmobtn {
   appearance: none;
   border: 0;

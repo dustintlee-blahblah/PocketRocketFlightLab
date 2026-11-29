@@ -68,7 +68,8 @@ web/                                build output (not in git): the app as one HT
 android/                            Android app: a WebView around the same page, built with Gradle
 pwa/                                the installable web app for iPhones: its service worker and Home Screen icons
 tools/build-pwa.js                  builds that app (web/pwa) from the page: manifest, worker, bundled fonts and PDF library
-tests/pwa.js                        that app as an iPhone would use it: installs, runs with the network off, shares saved files
+tests/pwa.js                        that app as an iPhone would use it: installs, runs with the network off, shares saved files, updates
+tests/updates.js                    Check for updates against a pretend GitHub: same build, newer, offline; HTML file and Android
 tests/golden.js                     regression test: proves a change leaves every result the same
 tests/golden-snapshot.json          the recorded results (examples and builder designs) that `npm test` checks
 tests/drag-benchmarks.js            the drag model against published NACA measurements
@@ -202,7 +203,12 @@ Two things in the page itself are for iPhones (`isIos()` in `src/js/files/zip.js
 saved files go to the iOS share sheet instead of a download (`iosDownloads()` in `src/js/report/pdf-report.js`), and
 file fields let every file be picked, because iOS greys out types it doesn't know, such as `.ork`.
 
-The Release workflow publishes the folder on GitHub Pages with each release, once Pages is on for the repository
+Settings > Check for updates (`src/js/ui/updates.js`) asks GitHub's API for the newest release when tapped and
+compares its build number with the app's: the Android app hands the new APK to the phone's browser (Android asks
+before installing it), the web app has its service worker fetch the new build and restarts, and the HTML file opens
+the release page.
+
+The Release workflow also attaches the folder to each release as a .zip, and publishes it on GitHub Pages, once Pages is on for the repository
 (Settings > Pages > Source: GitHub Actions). Forks: change the address in this README and in
 `.github/release-template.md` to your own.
 
@@ -216,8 +222,8 @@ cd android
 ```
 
 Build the page first (`node build.js`). The Android build copies `web/pocket-rocket-flight-lab.html` into the app and switches it to the bundled fonts
-and PDF library, so the app works offline (only the weather forecast, a saved site's elevation lookup, the launch-site photo and
-links to maps and web pages use the internet).
+and PDF library, so the app works offline (only the weather forecast, a saved site's elevation lookup, the launch-site photo,
+Check for updates and links to maps and web pages use the internet).
 
 ## Releasing
 

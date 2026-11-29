@@ -13,6 +13,8 @@
 #   pocket-rocket-flight-lab-v<version>-build<N>.html  the web version
 #   PocketRocketFlightLab.apk                        the same APK, so .../releases/latest/download/PocketRocketFlightLab.apk
 #                                                    always gets the newest one
+#   PocketRocketFlightLab-iPhone-web-app-v<version>-build<N>.zip   the iPhone web app's folder (web/pwa), for anyone
+#                                                    hosting it on their own HTTPS server
 # The web-app job then puts the installable web app for iPhones on GitHub Pages (see the job).
 # If that build already has a release, nothing is published. Run the workflow by hand (Actions > Release > Run
 # workflow) to publish the build on main, or to update an existing release's description from CHANGELOG.md.
@@ -91,6 +93,7 @@ jobs:
           npm ci
           node build.js
           node tools/build-step-kernel.js
+          node tools/build-pwa.js
 
       - name: Build the signed APK
         if: steps.tag.outputs.exists == 'false'
@@ -124,6 +127,7 @@ jobs:
           cp web/pocket-rocket-flight-lab.html "out/pocket-rocket-flight-lab-v${V}-build${N}.html"
           cp web/step-kernel.js out/step-kernel.js
           cp node_modules/replicad-opencascadejs/LICENSE out/step-kernel-LICENSE-LGPL-2.1.txt
+          (cd web/pwa && zip -q -r -X "../../out/PocketRocketFlightLab-iPhone-web-app-v${V}-build${N}.zip" .)
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "Pocket Rocket Flight Lab ${V} (build ${N})" --notes-file notes.md out/*
 

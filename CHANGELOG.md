@@ -4,6 +4,16 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
+## Build 353 (2026-11-29)
+
+- **Check for updates, in Settings.** Tapping it asks GitHub for the newest release and compares it with the build
+  you have (shown on the button). If there is a newer one: the Android app hands the new APK to your browser to
+  download, and Android asks before installing it over the app (your designs and settings are kept); the iPhone web
+  app downloads the new build and restarts; the HTML file opens the release page to download the new file. It only
+  goes online when tapped and sends nothing about you or your rockets.
+- **Each release also carries the iPhone web app's files** as a .zip, for anyone who wants to host it on their own
+  HTTPS web server. To install it on an iPhone, use the address in the release notes.
+
 ## Build 352 (2026-11-29)
 
 **iPhone and iPad**
