@@ -112,6 +112,7 @@ import * as m98 from "./ui/drag-profile-ui.js";
 import * as m99 from "./files/rasaero-export.js";
 import * as m100 from "./files/rocksim-export.js";
 import * as m101 from "./ui/updates.js";
+import * as m102 from "./ui/membership-cards.js";
 
 const modules = [
   m0,
@@ -216,6 +217,7 @@ const modules = [
   m99,
   m100,
   m101,
+  m102,
 ];
 for (const m of modules) if (typeof m.start === "function") m.start();
 

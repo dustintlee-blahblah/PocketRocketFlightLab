@@ -897,6 +897,11 @@ export function start() {
       window.prLearnClose();
       return true;
     }
+    // a membership card's view or upload box sits over Settings
+    if (window.prCardsOpen && window.prCardsOpen()) {
+      window.prCardsClose();
+      return true;
+    }
     if (window.prSettingsOpen && window.prSettingsOpen()) {
       window.prSettingsClose();
       return true;

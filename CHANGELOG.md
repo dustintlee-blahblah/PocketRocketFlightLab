@@ -4,6 +4,23 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
+## Build 354 (not yet released)
+
+- **Membership cards, in Settings → Profile.** Keep your NAR and Tripoli digital membership cards in the app: tap
+  **Add card** under NAR or Tripoli, choose the card image (PNG or JPG) that NAR or Tripoli gave you, and type the
+  expiry date printed on it (a card that gives only a month, like Tripoli's "Member through: 11/2027", runs to the
+  last day of that month). Tap a card to show it full screen at the RSO table, with your member number and name in
+  large type beneath it; turn the phone sideways for a bigger card, and switch between the two cards when you have
+  both. A card's tile says when it expires, turns amber in the last 30 days and red once it has expired, and the
+  full-screen view says so too. Change the image or date, or remove a card, from the full-screen view.
+- **A reminder when the app opens** if a card has 30 days or less left, or has expired: a box names the card and
+  its date. It shows at most once a day; **Don't remind me again** turns it off for that card until you enter a new
+  date for it. It waits until the splash screen and the disclaimer are out of the way.
+- The cards are kept on this device only (each copy of the app keeps its own, like the rest of the profile), never
+  sent anywhere and never put on flight reports. A PDF card is turned away with a note to save it as an image
+  (screenshot) first, which keeps the app from growing by the size of a PDF reader. A very large image is stored at
+  2,400 pixels across.
+
 ## Build 353 (2026-11-29)
 
 - **Check for updates, in Settings.** Tapping it asks GitHub for the newest release and compares it with the build

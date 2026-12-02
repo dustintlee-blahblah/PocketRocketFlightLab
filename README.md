@@ -35,6 +35,8 @@ The screenshots are taken from the built app by `node tools/screenshots.js`.
   acceleration limit called out), and drag calibration to real flights, from the apogee or from the
   drag an altimeter's accelerometer measured in the coast
 - Weather forecast for the launch site, including winds aloft to about 100,000 ft
+- Your NAR and Tripoli digital membership cards in Settings → Profile, kept on the phone and shown full screen at
+  the RSO table, with a reminder when the app opens in the last 30 days before a card expires
 
 How accurate is it? [VALIDATION.md](VALIDATION.md) compares it with OpenRocket and with NASA and NACA wind-tunnel
 data, with the scripts to rerun every check.
@@ -119,6 +121,7 @@ pwa/                                the installable web app for iPhones: its ser
 tools/build-pwa.js                  builds that app (web/pwa) from the page: manifest, worker, bundled fonts and PDF library
 tests/pwa.js                        that app as an iPhone would use it: installs, runs with the network off, shares saved files, updates
 tests/updates.js                    Check for updates against a pretend GitHub: same build, newer, offline; HTML file and Android
+tests/membership-cards.js           membership cards: add, kept after reopening, full-screen view, change, remove, expiry reminder; PDFs refused
 tests/golden.js                     regression test: proves a change leaves every result the same
 tests/golden-snapshot.json          the recorded results (examples and builder designs) that `npm test` checks
 tests/drag-benchmarks.js            the drag model against published NACA measurements

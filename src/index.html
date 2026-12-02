@@ -85,7 +85,8 @@ try{if(sessionStorage.getItem("rfs-active")!=="1")document.documentElement.class
         <div class="setpair"><label class="setfld"><span>NAR number</span><input type="text" id="p-nar" maxlength="12" inputmode="numeric" autocomplete="off"></label>
         <label class="setfld"><span>Tripoli number</span><input type="text" id="p-tra" maxlength="12" inputmode="numeric" autocomplete="off"></label></div>
         <label class="setfld"><span>Certification level</span><select id="p-cert"><option value="">Not set</option><option value="none">None (model rockets)</option><option value="L1">Level 1 (H–I)</option><option value="L2">Level 2 (J–L)</option><option value="L3">Level 3 (M–O)</option></select></label>
-        <p class="setnote">Used by the RSO Checklist to check each motor against your certification, and printed on flight reports. Kept on this device only.</p>
+        <div class="mcards" id="p-cards"><div class="mchead"><span>Membership cards</span><small>Kept on this device only</small></div><div class="mcgrid"></div></div>
+        <p class="setnote">Your certification is used by the RSO Checklist to check each motor, and your name, club and numbers are printed on flight reports. Membership cards are never put on reports or sent anywhere: tap one to show it full screen at the RSO table. All of it is kept on this device only.</p>
       </div>
       <div class="setrow"><span>Units</span><div class="seg2" role="group" aria-label="Units"><button type="button" id="s-imp" aria-pressed="true">Imperial</button><button type="button" id="s-met" aria-pressed="false">Metric</button></div></div>
       <div class="setrow"><span>Length and Weight</span><div class="seg2" role="group" aria-label="Length and weight units"><button type="button" id="s-lw1" aria-pressed="true">In/Lb</button><button type="button" id="s-lw2" aria-pressed="false">In/Oz</button></div></div>
@@ -513,6 +514,29 @@ Opening an OpenRocket or RockSim file sets it from the file's motor (a RASAero f
 <div class="modal" id="fitwarn" role="alertdialog" aria-modal="true" aria-labelledby="fitwarntxt" hidden><div class="mbox">
   <p id="fitwarntxt"></p>
   <div class="row mrow"><button class="btn" id="fitfix">Choose another motor</button><button class="btn ghost" id="fitok">OK</button></div></div></div>
+<div class="modal mcsheet" id="crdsheet" role="dialog" aria-modal="true" aria-labelledby="crdstitle" hidden><div class="mbox flbox">
+  <h2 id="crdstitle">Add your card</h2>
+  <p class="note" id="crdsnote"></p>
+  <label class="file mcpick" for="crdfile"><span class="mcico" aria-hidden="true">&#8679;</span><b id="crdpicklbl">Choose card image</b><span>PNG or JPG, from Files, Downloads or Photos</span><input type="file" id="crdfile" accept="image/*"></label>
+  <p class="note bad mcerr" id="crderr" role="alert" hidden></p>
+  <div class="mcgot" id="crdgot" hidden><img id="crdprev" alt="The card chosen"><div class="mcnm"><b id="crdfname"></b><span id="crdfinfo"></span></div></div>
+  <label class="setfld mcexp"><span>Expires</span><input type="date" id="crdexp"></label>
+  <p class="note mcexpnote">Type the date printed on the card. A card that gives only a month (Tripoli’s “Member through: 11/2027”) runs to the last day of that month. Leave it blank if there’s none.</p>
+  <div class="row mrow"><button class="btn ghost" id="crdcancel" type="button">Cancel</button><button class="btn" id="crdsave" type="button" disabled>Save card</button></div></div></div>
+<div class="modal" id="crdremind" role="alertdialog" aria-modal="true" aria-labelledby="crdrtitle" aria-describedby="crdrlist" hidden><div class="mbox flbox">
+  <h2 id="crdrtitle">Membership card</h2>
+  <ul class="crdrlist" id="crdrlist"></ul>
+  <p class="note crdrnote">Renew with NAR or Tripoli, then add the new card and its date in Settings → Profile. This reminder shows once a day.</p>
+  <div class="row mrow"><button class="btn ghost" id="crdrstop" type="button">Don’t remind me again</button><button class="btn" id="crdrok" type="button">OK</button></div></div></div>
+<div class="mcview" id="crdview" role="dialog" aria-modal="true" aria-labelledby="crdvtitle" hidden>
+  <div class="mcvbar"><h2 id="crdvtitle">Membership</h2><button type="button" class="mcvx" id="crdvclose" aria-label="Close">&#10005;</button></div>
+  <div class="mcvswitch" id="crdvswitch" role="group" aria-label="Which card" hidden><button type="button" data-mcv="nar" aria-pressed="true">NAR</button><button type="button" data-mcv="tra" aria-pressed="false">Tripoli</button></div>
+  <div class="mcvcard"><img id="crdvimg" alt=""></div>
+  <p class="mcvwarn" id="crdvwarn" hidden></p>
+  <div class="mcvinfo" id="crdvinfo"></div>
+  <p class="mcvtip">Turn the phone sideways for a bigger card.</p>
+  <div class="mcvacts"><button type="button" id="crdvedit">Change image or date</button><button type="button" class="del" id="crdvdel">Remove</button></div>
+</div>
 <div class="modal" id="cadmodal" role="dialog" aria-modal="true" aria-labelledby="cadtitle" hidden><div class="mbox flbox">
   <h2 id="cadtitle">Export CAD</h2>
   <p class="note" id="cadnote" style="margin:0 0 12px"></p>

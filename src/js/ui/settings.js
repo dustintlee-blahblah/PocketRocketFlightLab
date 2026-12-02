@@ -38,7 +38,9 @@ export function start() {
       open(menu.hidden);
     });
     document.addEventListener("click", (e) => {
-      if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) open(false);
+      // a membership card's full-screen view or upload box sits over the menu: taps there leave it open
+      const onCard = e.target.closest && e.target.closest("#crdview, #crdsheet");
+      if (!menu.hidden && !menu.contains(e.target) && e.target !== btn && !onCard) open(false);
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !menu.hidden) {

@@ -4271,3 +4271,410 @@ table.cmpt {
 .note.bad {
   color: var(--bad);
 }
+/* ---------- membership cards (Settings → Profile) ---------- */
+.mcards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mchead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.mchead small {
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.mcgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mc {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.mc .ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1.586;
+  margin: 6px 6px 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.mc .ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mc.empty .ph {
+  flex-direction: column;
+  gap: 2px;
+  border: 1px dashed var(--line);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.mc.empty .ph i {
+  font-style: normal;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.mc .cap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px 8px;
+  min-width: 0;
+}
+.mc .cap b {
+  font-size: 0.85rem;
+}
+.mc .cap span {
+  font-size: 0.74rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.mc .cap .mcst.soon {
+  color: var(--warn);
+  font-weight: 600;
+}
+.mc .cap .mcst.expired {
+  color: var(--bad);
+  font-weight: 600;
+}
+/* the upload box: a sheet from the bottom on a phone, above the full-screen view it can be opened from */
+.modal.mcsheet {
+  z-index: 80;
+}
+.mcsheet .mbox h2 {
+  margin: 0 0 8px;
+}
+.mcsheet .mbox p.note {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+}
+.mcsheet .mbox p.mcerr {
+  color: var(--bad);
+}
+.mcpick {
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 12px;
+  padding: 16px 12px;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+  cursor: pointer;
+}
+.mcpick b {
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+.mcico {
+  color: var(--accent);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.mcgot {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+}
+.mcgot[hidden] {
+  display: none;
+}
+.mcgot img {
+  width: 46%;
+  flex: none;
+  aspect-ratio: 1.586;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.mcnm {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+.mcnm b {
+  overflow-wrap: anywhere;
+}
+.mcnm span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.mcexp {
+  margin: 0 0 6px;
+}
+.mcsheet .mbox p.mcexpnote {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.mcsheet .mrow {
+  justify-content: flex-end;
+}
+@media (max-width: 600px) {
+  .modal.mcsheet {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal.mcsheet .mbox {
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .mcsheet .mrow .btn {
+    flex: 1;
+  }
+}
+/* the full-screen view, for the RSO table: dark, the card as large as the screen allows */
+.mcview {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: #0d0f12;
+  color: #fff;
+  overflow-y: auto;
+  font-family: var(--f-body);
+}
+.mcview[hidden] {
+  display: none;
+}
+.mcvbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mcvbar h2 {
+  margin: 0;
+  font: 700 1.1rem var(--f-display);
+  letter-spacing: 0.02em;
+}
+.mcvx {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #262a31;
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.mcvswitch {
+  align-self: center;
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #262a31;
+}
+.mcvswitch[hidden] {
+  display: none;
+}
+.mcvswitch button {
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 20px;
+  background: none;
+  color: #cfd3da;
+  font: 600 0.88rem var(--f-body);
+  cursor: pointer;
+}
+.mcvswitch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.mcvcard {
+  display: flex;
+  justify-content: center;
+}
+.mcvcard img {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.mcvwarn {
+  margin: 0;
+  align-self: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.mcvwarn.soon {
+  background: rgba(226, 176, 74, 0.18);
+  color: #f2c86a;
+}
+.mcvwarn.expired {
+  background: rgba(240, 113, 113, 0.18);
+  color: #ff8f8f;
+}
+.mcvinfo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+  width: 100%;
+  max-width: 760px;
+  align-self: center;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #191c21;
+}
+.mcvinfo:empty {
+  display: none;
+}
+.mcvinfo span {
+  display: block;
+  font-size: 0.74rem;
+  color: #9aa1ab;
+}
+.mcvinfo b {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.mcvinfo b.mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+}
+.mcvinfo b.soon {
+  color: #f2c86a;
+}
+.mcvinfo b.expired {
+  color: #ff8f8f;
+}
+.mcvtip {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #9aa1ab;
+}
+.mcvacts {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  width: 100%;
+  max-width: 760px;
+  align-self: center;
+}
+.mcvacts button {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #3a3f48;
+  border-radius: 10px;
+  background: #1d2026;
+  color: #fff;
+  font: 600 0.9rem var(--f-body);
+  cursor: pointer;
+}
+.mcvacts button.del {
+  color: #ff8a80;
+}
+/* a phone on its side: the card fills the screen */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mcview {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .mcvcard img {
+    max-height: calc(100vh - 72px);
+    max-height: calc(100dvh - 72px);
+    width: auto;
+    max-width: 100%;
+  }
+  .mcvswitch,
+  .mcvtip {
+    display: none;
+  }
+}
+/* a computer: no phone to turn */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .mcvtip {
+    display: none;
+  }
+}
+/* the reminder when the app opens: a card expiring within 30 days, or expired */
+.crdrlist {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.crdrlist li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--field);
+  font-size: 0.95rem;
+}
+.crdrlist li img {
+  width: 72px;
+  flex: none;
+  aspect-ratio: 1.586;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.crdrlist li b {
+  display: block;
+}
+.crdrlist li span.soon {
+  color: var(--warn);
+  font-weight: 600;
+}
+.crdrlist li span.expired {
+  color: var(--bad);
+  font-weight: 600;
+}
+#crdremind .mbox p.crdrnote {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+#crdremind .mrow {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}

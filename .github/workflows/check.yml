@@ -108,6 +108,9 @@ jobs:
       - name: Check for updates (same build, a newer one, no network; the HTML file and the Android app)
         run: node tests/updates.js
 
+      - name: Membership cards in Settings → Profile (add, keep, view, change, remove; PDFs and non-images refused)
+        run: node tests/membership-cards.js
+
       - name: Installable web app for iPhones (works with the network off; files go to the share sheet; updates itself)
         run: |
           node tools/build-pwa.js
