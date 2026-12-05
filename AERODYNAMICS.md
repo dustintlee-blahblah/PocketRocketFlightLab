@@ -567,9 +567,18 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
     (6–8% and 16%; build 351's audit found the case had the body 4.5 in too long, the drawing's longest of three
     lengths, and re-read the points, which had it 7% and 15–18%). Nearly all of that drag is friction. The same report's fins come out within 0.02 at every Mach
     number, and the Arcas body alone (TN D-4014, fineness 16) is within 4% from Mach 2.3 to 4, so this is one model
-    so far and nothing was changed. The tunnel's grit strips are not the reason: by NACA TN 4363's method they
-    tripped the boundary layer with room to spare up to Mach 3 and adequately near Mach 4 on both models; only
-    Mach 4.63 is borderline.
+    so far and nothing was changed. An earlier check by NACA TN 4363's method (grit tall enough for a roughness
+    Reynolds number of 600) found the grit strips adequate to Mach 4. Its successor, NASA TN D-3579 (Braslow, Hicks
+    and Harris, 1966: the guide these tests sized their trips by), restricts the method to Mach 3 and shows two more
+    conditions above it (figure 8): the roughness Reynolds number needed rises from 600 to several thousand by Mach 4
+    to 4.6, and a strip only fixes transition near itself once the Reynolds number on its distance from the nose tip
+    reaches about 0.26 million at Mach 2.3, 0.37 at 2.96, 0.53 at 3.95 and 0.64 at 4.63. These tests put the nose
+    strip at 0.15 to 0.25 million on the free-stream unit Reynolds number (the local value on the nose is somewhat
+    higher), so above Mach 3 the bodies may well have been partly laminar behind the strip, with less friction than
+    the app's turbulent boundary layer: the Tomahawk reads 6–8% high to Mach 3 and 16% above, TM-2005-213541's body
+    1–7% and 13%. From build 354 those points are scored a grade lower (VALIDATION.md). The Arcas body, whose strip
+    sat as far forward, does not show it (within 7% at Mach 3.96 and 4.63), so this is the likeliest reading, not a
+    measured one.
 15. **Whole flight models from Mach 1 to 2: too much drag, and not from the boattail.** Build 341 corrected the
     boattail's pressure drag (a coefficient misprinted in TR R-100: see Boattails above). With it the app has too
     much drag on whole flight models in this range: TR R-100's configuration 11 (8° boattail, delta fins: 5% too

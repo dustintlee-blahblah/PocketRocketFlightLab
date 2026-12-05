@@ -52,6 +52,10 @@ in the test rockets' apogees is 0.004%.
 
 **Validation**
 
+- **Wind-tunnel drag above Mach 3 scored a grade lower.** The Langley tests' grit trips (Arcas, Tomahawk, Cajun,
+  TM-2005-213541) were sized by NASA TN D-3579, which covers Mach 3 at most; its figure 8 puts the strips too close
+  to the nose to fix transition above that. Their drag points above Mach 3 move from grade 1 to 2 (the Cajun's clean
+  drag from 2 to 3), so nothing above Mach 3 is grade 1. The drag model is unchanged.
 - **Falcon 98 added to the measured flights** (24 now): GPS apogee 43,610 ft at Black Rock, Mach 1.9, with the drag
   its accelerometer measured through the coast as a new check case. The app's apogee is within 0.5%, but its drag
   from Mach 1 to 1.5 is 20–26% under what the rocket measured; the apogee agrees only because the motor's published

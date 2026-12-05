@@ -2680,6 +2680,53 @@ const CASES = [
   FALCON98_CASE,
 ];
 
+/* Grit trips above Mach 3. The Langley Unitary Plan tests below fixed transition with a strip of carborundum grit
+   near the nose (and the fins' leading edges), sized and placed by NASA TN D-3579 (Braslow, Hicks and Harris, 1966).
+   That method is "restricted to Mach numbers up to 3". Its figure 8 shows that above that a trip fixes transition near
+   itself only once the Reynolds number on its distance from the nose tip reaches a minimum that grows with Mach
+   number (read off the figure: about 0.26 million at Mach 2.3, 0.37 at 2.96, 0.53 at 3.95 and 0.64 at 4.63), and that
+   the grit's own roughness Reynolds number must rise from 600 to several thousand by Mach 4–4.6. These tests put
+   the nose strip at 0.15 to 0.25 million (TM X-1684: No. 50 grit, 1.2 in back at 2.5 million per foot; TN D-4014:
+   No. 60, 0.75 in at 3 million; TM X-1771: No. 60, 1.2 in at 2 million; TM-2005-213541: No. 35, 1.2 in at 1.5
+   million), so above Mach 3 part of each body may have stayed laminar behind the strip, with less friction than the
+   app's fully turbulent boundary layer. Their drag points above Mach 3 are scored as a separate case one grade lower,
+   with that as the unknown; below Mach 3 the cases are unchanged. In build 354 these points read 13–16% high on the
+   bodies' drag without the base (TM X-1684, TM-2005-213541), against 1–8% below Mach 3. */
+const GRIT_ABOVE_M3 = [
+  "arcas-short-cd-sup",
+  "arcas-short-body-sup",
+  "arcas-short-fins-sup",
+  "tomahawk-body",
+  "tomahawk-fins",
+  "tomahawk-large-fins",
+  "tm2005-cdfore",
+  "cajun-dovap",
+  "cajun-quadraloop",
+  "cajun-clean",
+];
+for (const id of GRIT_ABOVE_M3) {
+  const i = CASES.findIndex((c) => c.id === id);
+  if (i < 0) throw new Error(`grit split: no case ${id}`);
+  const c = CASES[i],
+    lo = c.pts.filter(([M]) => M <= 3),
+    hi = c.pts.filter(([M]) => M > 3);
+  if (!hi.length) continue;
+  const why = "whether the grit strip fixed transition above Mach 3 (TN D-3579 covers Mach 3 at most)";
+  CASES.splice(
+    i,
+    1,
+    { ...c, pts: lo, title: `${c.title} (to Mach 3)` },
+    {
+      ...c,
+      id: `${id}-above-m3`,
+      grade: Math.min(c.grade + 1, 3),
+      unknown: c.unknown ? `${c.unknown}; ${why}` : why,
+      title: `${c.title} (above Mach 3)`,
+      pts: hi,
+    },
+  );
+}
+
 /* ---------- measured flights (apogee) ----------
    Rockets whose apogee was measured (barometric altimeters, GPS, integrated accelerometers or optical tracking), as
    RASAero II's author published them in the example design files that come with RASAero II (rasaero.com). Each entry
