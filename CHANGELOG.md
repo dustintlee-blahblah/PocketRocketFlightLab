@@ -52,6 +52,25 @@ in the test rockets' apogees is 0.004%.
 
 **Validation**
 
+- **A curved boattail checked above Mach 1.5 (NACA RM E51C06), and a gap found.** Two of the report's wind-tunnel
+  bodies are new check cases at Mach 1.79 and 1.99: the RM-10's forebody with a 12 in parabolic boattail, and with a
+  cylinder instead (total, base and fore drag, and the boattail's own pressure drag). The app gives the curved
+  boattail about half its measured pressure drag (0.038 and 0.034 against 0.064 and 0.057), because it takes every
+  boattail's slope from its end radii as if it were a straight cone; the base behind it reads 0.006–0.013 high, so
+  the body's total drag still comes out within 3.4%. The cylinder's base drag is within 0.007. Written up as an
+  open gap (AERODYNAMICS.md, gap 16d); the drag model is unchanged. Found with it: a design that is only a nose,
+  tubes and one tail cone is imported into the quick form, which rebuilds a curved tail cone as a straight one
+  (also in gap 16d; not changed yet).
+- **60° delta wings checked in flight (NACA TN 3650).** Five wings on one body, the drag each adds, Mach 1.1 to
+  1.6, are new check cases. The app has too much drag on the 6% thick ones from Mach 1.1 to 1.4 (0.002–0.012 on
+  the wing's area, most on the NACA 65-006 and the wedge thickest near its trailing edge), and is close by Mach 1.6;
+  the 3% wedge is within 0.0022 to Mach 1.5. The app follows linear theory there, and the flights fall below the
+  theory while the leading edge is well inside the Mach cone. It is the same direction as the RM-10's 60° fins and
+  TR R-100's configuration 11. Written up as an open gap (AERODYNAMICS.md, gap 10); the drag model is unchanged.
+  `validation/accuracy.js` now takes a Reynolds number per point for fin-drag cases.
+- **The RM-10's curved afterbody entered with its true shape.** It is exactly a parabolic transition (shape
+  parameter 1), which the check cases had entered as a cone, so the full-scale RM-10 cases (RM L55H02, RM L54I03)
+  move from grade 2 to grade 1. Their results don't move, for the reasons above.
 - **Wind-tunnel drag above Mach 3 scored a grade lower.** The Langley tests' grit trips (Arcas, Tomahawk, Cajun,
   TM-2005-213541) were sized by NASA TN D-3579, which covers Mach 3 at most; its figure 8 puts the strips too close
   to the nose to fix transition above that. Their drag points above Mach 3 move from grade 1 to 2 (the Cajun's clean

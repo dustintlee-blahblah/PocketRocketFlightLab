@@ -76,7 +76,7 @@ function partsOrk(o) {
     subs = (x) => (x ? `<subcomponents>${x}</subcomponents>` : ""),
     part = (p, i) =>
       p.t === "tail"
-        ? `<transition><name>t${i}</name>${fin}<length>${p.len * IN}</length><thickness>0.002</thickness><shape>conical</shape><shapeclipped>false</shapeclipped><shapeparameter>0</shapeparameter><foreradius>${(p.d0 / 2) * IN}</foreradius><aftradius>${(p.d1 / 2) * IN}</aftradius><foreshoulderradius>0</foreshoulderradius><foreshoulderlength>0</foreshoulderlength><foreshoulderthickness>0</foreshoulderthickness><foreshouldercapped>false</foreshouldercapped>${sh0}${subs(fins(p.fins))}</transition>`
+        ? `<transition><name>t${i}</name>${fin}<length>${p.len * IN}</length><thickness>0.002</thickness><shape>${p.shape || "conical"}</shape><shapeclipped>false</shapeclipped><shapeparameter>${p.param ?? 0}</shapeparameter><foreradius>${(p.d0 / 2) * IN}</foreradius><aftradius>${(p.d1 / 2) * IN}</aftradius><foreshoulderradius>0</foreshoulderradius><foreshoulderlength>0</foreshoulderlength><foreshoulderthickness>0</foreshoulderthickness><foreshouldercapped>false</foreshouldercapped>${sh0}${subs(fins(p.fins))}</transition>`
         : `<bodytube><name>b${i}</name>${fin}<length>${p.len * IN}</length><thickness>0.002</thickness><radius>${(p.d / 2) * IN}</radius>${subs(fins(p.fins) + bumps(p.bumps))}</bodytube>`;
   const d0 = o.parts[0].d ?? o.parts[0].d0;
   return `<?xml version='1.0' encoding='utf-8'?>
@@ -566,7 +566,11 @@ const RM10 = (fins, scale = 0.5, finish = "smooth") =>
     name: "RM-10",
     finish,
     // a parabolic arc with its greatest diameter 90 in back, cut off at a base 7.272 in across (NACA RM L55H02,
-    // figure 1); the app has no curved afterbody, so the last 56.5 in is one cone to the same base
+    // figure 1). The arc behind its greatest diameter, r = 6·[1 − ((x − 90)/90)²], is exactly a shrinking
+    // parabolic transition with shape parameter 1 (r − r_base = Δr·(2u/L − (u/L)²), u from the base), so the last
+    // 56.45 in is entered as that. Until build 354 it was entered as a cone; the drag model doesn't yet use the
+    // shape of a tail cone, and the importer flattens a plain nose-tube-tail body to a conical tail anyway
+    // (AERODYNAMICS.md, gap 16d), so no result moved.
     nose: { len: 90 * scale, shape: "parabolic", param: 1 },
     parts: [
       { t: "tube", len: 0.05 * scale, d: 12 * scale },
@@ -575,6 +579,8 @@ const RM10 = (fins, scale = 0.5, finish = "smooth") =>
         len: 56.45 * scale,
         d0: 12 * scale,
         d1: 7.272 * scale,
+        shape: "parabolic",
+        param: 1,
         fins: fins
           ? {
               n: 4,
@@ -600,6 +606,239 @@ const RM10_PTS = [
   [1.78, 0.255 - 0.151],
   [1.98, 0.255 - 0.149],
 ];
+
+/* NACA RM E51C06 (Cohen, 1951): four bodies of revolution in the Lewis 8- by 6-foot supersonic tunnel, Mach 1.50 to
+   1.99, Reynolds number about 33 million on the length (table II), sting-mounted, forces on the body only and base
+   pressure from four orifices. Models 1 and 2 share the RM-10's parabolic forebody: r = x·√(c/2)·(2 − x/45),
+   c = 2/15², to a 6 in diameter at station 45 (the app's parabolic nose, shape parameter 1, 45 in long), then a
+   cylinder to station 61.25. Model 1 ends in a 12 in boattail, r = 3 − x₁²/121.8 (x₁ from station 61.25), to a
+   3.6354 in base (Ab/Amax 0.367) at station 73.25; it leaves the cylinder with no slope and ends at 11.1°. That is
+   exactly a shrinking parabolic transition with shape parameter 1 and is entered as one. Model 2 ends in a 12 in
+   cylinder instead (73.25 in long, a flat base the full diameter). Table I's coordinates at stations 64 and 68
+   (2.966, 2.727) disagree with its own equation (2.938, 2.626), which the other five stations match to 0.008: the
+   equation is taken. No fins: each design carries a fin set shrunk to nothing.
+   Drag at zero angle of attack on the maximum cross-section, figure 9 (total, base, fore drag, and boattail surface
+   pressure drag, which the report takes as model 1's fore drag less model 2's), read in build 354 twice: once by eye
+   and once by the centroids of the plotted markers at 2400 px across the page, against the local grid lines (the
+   scan is slightly skewed); the two agree within 0.002. Base drag also checked against figure 10's base pressure
+   coefficient × Ab/Amax (within 0.004); the values here average the two. Mach 1.50 and 1.60 are left out: the
+   report says the tunnel's flow irregularities probably lowered the drag there by up to 6% and extrapolates the
+   curves through them. The report records neither the finish nor where the boundary layer turned turbulent
+   (scored as polished with the app's default transition: grade 2 where friction counts). It notes the sting (0.40
+   of the diameter, 2.71 diameters free) leaves model 1's base pressure and boattail drag alone but may change
+   model 2's base pressure "significantly", so model 2's base and total drag are grade 3. The boattail's pressure
+   drag by the report's definition also holds the friction model 2's last 12 in has over the boattail's, about
+   0.002, inside the reading. */
+// a design needs a fin set: a body alone carries one shrunk to nothing
+const NO_FINS = { n: 4, cr: 0.02, ct: 0.02, s: 0.002, sw: 0, t: 0.0001, edge: "airfoil", aft: 0 };
+const E51C06 = (boattail) =>
+  partsOrk({
+    name: `RM E51C06 model ${boattail ? 1 : 2}`,
+    finish: "polished",
+    nose: { len: 45, shape: "parabolic", param: 1 },
+    parts: boattail
+      ? [
+          { t: "tube", len: 16.25, d: 6 },
+          { t: "tail", len: 12, d0: 6, d1: 3.6354, shape: "parabolic", param: 1, fins: NO_FINS },
+        ]
+      : [{ t: "tube", len: 28.25, d: 6, fins: NO_FINS }],
+  });
+// [Mach, model 1, model 2] at Mach 1.79 and 1.99; Reynolds numbers from table II
+const E51C06_RE = { 1: [32.7e6, 32.6e6], 2: [31.7e6, 33.4e6] },
+  E51C06_PTS = {
+    cd: [
+      [1.79, 0.18, 0.257],
+      [1.99, 0.175, 0.249],
+    ],
+    cdBase: [
+      [1.79, 0.023, 0.162],
+      [1.99, 0.027, 0.157],
+    ],
+    cdFore: [
+      [1.79, 0.156, 0.093],
+      [1.99, 0.148, 0.092],
+    ],
+    cdAftPressure: [
+      [1.79, 0.064],
+      [1.99, 0.057],
+    ],
+  };
+
+/* NACA TN 3650 (Welsh, 1956; supersedes RM L50F01): 60° delta wings on rocket-propelled bodies in free flight, Mach
+   0.7 to 1.6, the wing's drag (with its interference on the body) as the winged models' drag less the wingless
+   model's, on the exposed wing area of 200 sq in (figures 5 and 6). The leading edge is inside the Mach cone over the
+   whole run (normal Mach number M·cos 60° under 1 to Mach 2), the case the app's fin wave drag is least sure of.
+   Figure 1: a pine and balsa body 5 in across and 55.063 in long, a pointed ogive 17.5 in long (2.30 in across at
+   station 5, 4.50 at 12.5: close to a tangent ogive's 2.47 and 4.60, entered as one); the wing's theoretical apex
+   1.03 in behind station 17.5 and its unswept trailing edge at station 41.48, 26.48 in across (aspect ratio 2.31): a
+   theoretical root chord of 22.95 in, so 18.60 in at the body and 10.74 in of exposed span per panel. Sections
+   streamwise, the same share of the chord all along the span (entered at that share of the exposed panel's mean chord,
+   12.40 in, as the app takes thickness ratio from it): double wedges 6% thick with the ridge at 20%, 50% and 80% of
+   the chord, a 3% double wedge, and NACA 65-006. Four aluminum tail fins 0.091 in thick, leading edge swept 45°, tip
+   chord 1.36 in, roughly 4.6 in of span, between the wing panels: entered approximately (root 5.95, span 4.59), as
+   they are on both models and cancel in the difference. Reynolds number on the wing's 15.25 in mean chord, figure 3:
+   3.4 million at Mach 0.61 rising about linearly to 13.8 million at Mach 1.77.
+   Read in build 354 by tracing each experimental curve (solid, against the dashed theory) along the scan at 2400 px
+   across the page, checked against the grid by eye; ±0.0005 of reading. The report's probable error: ±0.002 at Mach
+   0.8, ±0.0013 at Mach 1.1, +0.0035/−0.0015 at Mach 1.4; most configurations flew once. Subsonic points are left out
+   (there the difference is small beside the body's drag and the report calls it low in accuracy). The finish of the
+   aluminum wings is not recorded (scored polished: the app's friction on them then matches the report's own 0.006).
+   The ridge at 20% or 80% is entered as bevels of 20% and 80% of the mean chord (the app's bevels are lengths), and
+   the 65-006 as the app's airfoil section (a circular arc): one more assumption each. */
+const TN3650_TAIL = { n: 4, cr: 5.95, ct: 1.36, s: 4.59, sw: 4.59, t: 0.091, edge: "square", aft: 0 };
+const tn3650Ork = (wing) =>
+  partsOrk({
+    name: `NACA TN 3650 ${wing ? wing.name : "wingless body"}`,
+    finish: "polished",
+    nose: { len: 17.5, shape: "ogive", param: 1 },
+    parts: [
+      {
+        t: "tube",
+        len: 55.063 - 17.5 - 13.583,
+        d: 5,
+        fins: wing
+          ? {
+              n: 2,
+              cr: 18.6,
+              ct: 0.01,
+              s: 10.74,
+              sw: 18.59,
+              t: wing.tc * 12.4,
+              edge: wing.edge,
+              le: wing.le,
+              te: wing.te,
+              aft: 0,
+            }
+          : null,
+      },
+      { t: "tube", len: 13.583, d: 5, fins: TN3650_TAIL },
+    ],
+  });
+// Reynolds number per metre at a Mach number (figure 3, on the 15.25 in mean chord)
+const tn3650Re = (M) => (3.43e6 + 8.9e6 * (M - 0.613)) / (15.25 * IN),
+  TN3650_K = (Math.PI * 2.5 * 2.5) / 200, // the wing's coefficients onto the body's cross-section
+  TN3650 = [
+    // [id, title, wing, grade, unknown, [Mach, CDw]]
+    [
+      "dw6-50",
+      "6% double wedge, ridge at 50%",
+      { name: "6% double wedge", tc: 0.06, edge: "doublewedge" },
+      2,
+      "the wings' finish (scored polished)",
+      [
+        [1.1, 0.0183],
+        [1.2, 0.0182],
+        [1.3, 0.0177],
+        [1.4, 0.019],
+        [1.5, 0.0204],
+        [1.6, 0.0217],
+      ],
+    ],
+    [
+      "dw3-50",
+      "3% double wedge, ridge at 50%",
+      { name: "3% double wedge", tc: 0.03, edge: "doublewedge" },
+      2,
+      "the wings' finish (scored polished)",
+      [
+        [1.2, 0.0117],
+        [1.3, 0.0099],
+        [1.4, 0.01],
+        [1.5, 0.0108],
+        [1.6, 0.0121],
+      ],
+    ],
+    [
+      "dw6-20",
+      "6% double wedge, ridge at 20%",
+      { name: "6% wedge, ridge at 20%", tc: 0.06, edge: "beveled", le: 0.2 * 12.4, te: 0.8 * 12.4 },
+      3,
+      "the wings' finish (scored polished); the ridge entered as bevels of the mean chord",
+      [
+        [1.1, 0.0164],
+        [1.2, 0.0153],
+        [1.3, 0.0172],
+        [1.4, 0.0189],
+        [1.5, 0.0204],
+        [1.6, 0.0216],
+      ],
+    ],
+    [
+      "dw6-80",
+      "6% double wedge, ridge at 80%",
+      { name: "6% wedge, ridge at 80%", tc: 0.06, edge: "beveled", le: 0.8 * 12.4, te: 0.2 * 12.4 },
+      3,
+      "the wings' finish (scored polished); the ridge entered as bevels of the mean chord",
+      [
+        [1.1, 0.032],
+        [1.2, 0.0285],
+        [1.3, 0.0248],
+        [1.4, 0.0238],
+        [1.5, 0.025],
+        [1.6, 0.0247],
+      ],
+    ],
+    [
+      "naca65-006",
+      "NACA 65-006",
+      { name: "NACA 65-006", tc: 0.06, edge: "airfoil" },
+      3,
+      "the wings' finish (scored polished); the 65-006 entered as the app's airfoil section",
+      [
+        [1.1, 0.0149],
+        [1.2, 0.0141],
+        [1.3, 0.0143],
+        [1.4, 0.016],
+        [1.5, 0.019],
+        [1.6, 0.0197],
+      ],
+    ],
+  ];
+const TN3650_CASES = TN3650.map(([id, name, wing, grade, unknown, pts]) => ({
+  id: `tn3650-${id}`,
+  grade,
+  unknown,
+  title: `NACA TN 3650, 60° delta wing, ${name}, free flight, Mach 1.1–1.6: the drag the wing adds`,
+  tier: "free flight",
+  role: "check",
+  quantity: "cdFins",
+  xml: tn3650Ork(wing),
+  xmlBody: tn3650Ork(null),
+  pts: pts.map(([M, v]) => [M, +(v / TN3650_K).toFixed(4), tn3650Re(M)]),
+}));
+const E51C06_CASES = [];
+for (const model of [1, 2])
+  for (const q of ["cd", "cdBase", "cdFore"]) {
+    const sting = model === 2 && q !== "cdFore",
+      grade = sting ? 3 : model === 1 && q === "cdBase" ? 1 : 2,
+      unknown = [
+        ...(q === "cdBase" && model === 1 ? [] : ["the finish (not recorded; scored as polished)"]),
+        ...(sting ? ["what the sting does to the base pressure (the report: it may be significant)"] : []),
+      ];
+    E51C06_CASES.push({
+      id: `e51c06-m${model}-${q === "cd" ? "total" : q === "cdBase" ? "base" : "fore"}`,
+      grade,
+      ...(unknown.length ? { unknown: unknown.join("; ") } : {}),
+      title: `NACA RM E51C06 model ${model}, ${model === 1 ? "parabolic forebody with a curved 12 in boattail" : "parabolic forebody with a cylindrical afterbody"}, Mach 1.79 and 1.99: ${q === "cd" ? "total drag" : q === "cdBase" ? "base drag" : "fore drag (total less base)"}`,
+      tier: "wind tunnel",
+      role: "check",
+      quantity: q,
+      xml: E51C06(model === 1),
+      pts: E51C06_PTS[q].map((r, i) => [r[0], r[model], E51C06_RE[model][i]]),
+    });
+  }
+E51C06_CASES.push({
+  id: "e51c06-boattail-pressure",
+  grade: 1,
+  title:
+    "NACA RM E51C06, curved 12 in boattail to 0.61 of the diameter (model 1 less model 2), Mach 1.79 and 1.99: its pressure drag",
+  tier: "wind tunnel",
+  role: "check",
+  quantity: "cdAftPressure",
+  xml: E51C06(true),
+  xmlBody: E51C06(false),
+  pts: E51C06_PTS.cdAftPressure,
+});
 
 /* Arcas short model: slope of the normal force with angle of attack near zero, per degree, on the body's
    cross-section. Read off the plotted points of NASA TN D-4013 figure 7(b) (Mach 0.6 to 1.2: the normal force at 2°,
@@ -1538,11 +1777,14 @@ const TN3697_CASES = TN3697.map((w, i) => ({
    and the body's pressure drag from the measured pressures (figure 16, jet off; the report notes it is about 10%
    above four wind tunnels' and theory's, perhaps from the nose's static-pressure tube).
    The body (figure 1): 12 in across and 146.5 in long, a parabolic arc with its greatest diameter 90 in back,
-   r = (x/7.5)·(1 − 0.8133·x/L), cut off at a base 7.272 in across. The app has no curved afterbody, so the last
-   56.5 in is entered as one cone to the same base (2.4° a side; the real one steepens to 4.8° at the base): the
-   one assumption, hence grade 2. Four 60° fins of constant chord, 18.14 in along the flow, circular-arc sections 5%
-   thick along the flow, tips 17.94 in from the axis, the root's leading edge 129 in back: about 13.6 in of
-   exposed span. The motor's nozzle exit was 6.25 in across.
+   r = (x/7.5)·(1 − 0.8133·x/L), cut off at a base 7.272 in across. Its last 56.45 in (leaving the greatest
+   diameter with no slope and steepening to 4.8° at the base) is exactly a shrinking parabolic transition with
+   shape parameter 1 and is entered as one from build 354, so these cases moved from grade 2 to grade 1 (until then
+   it was entered as one cone to the same base, 2.4° a side, the one assumption). The app's drag model still uses
+   only the tail cone's end radii, and its importer flattens a plain nose-tube-tail body to a conical tail
+   (AERODYNAMICS.md, gap 16d), so the results did not move. Four 60° fins of constant chord, 18.14 in along the
+   flow, circular-arc sections 5% thick along the flow, tips 17.94 in from the axis, the root's leading edge 129 in
+   back: about 13.6 in of exposed span. The motor's nozzle exit was 6.25 in across.
    Figure 15's total drag also runs down through Mach 1 (0.167 at Mach 0.92, 0.270 at Mach 1.05), added to the
    total-drag case in build 351.
    Rows: [Mach, total, base coasting, base thrusting, body pressure]. */
@@ -1560,8 +1802,7 @@ const L55H02 = [
 const L55H02_XML = RM10(true, 1, "polished");
 const l55h02Case = (id, quantity, title, col, extra) => ({
   id: `l55h02-${id}`,
-  grade: 2,
-  unknown: "the parabolic afterbody is entered as a cone",
+  grade: 1,
   title: `NACA RM L55H02, full-scale RM-10 in flight, Mach 1.2–2.8: ${title}`,
   tier: "free flight",
   role: "check",
@@ -1623,8 +1864,7 @@ const L54I03 = {
 };
 const l54i03Case = (id, quantity, title, pts) => ({
   id: `l54i03-${id}`,
-  grade: 2,
-  unknown: "the parabolic afterbody is entered as a cone",
+  grade: 1,
   title: `NACA RM L54I03, RM-10 in wind tunnels, Mach 1.49–6.9: ${title}`,
   tier: "wind tunnel",
   role: "check",
@@ -2379,6 +2619,8 @@ const CASES = [
     pts: A57_BT.map(([M, , v]) => [M, v]),
   },
   ...BOATTAIL_CASES,
+  ...E51C06_CASES,
+  ...TN3650_CASES,
   {
     id: "cajun-dovap",
     grade: 1,

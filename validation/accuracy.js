@@ -93,7 +93,9 @@ const KIND = {
         const app = c.pts.map(([M, , Re]) => {
           if (c.quantity === "cd") return cd(m, M, Re, m.D.length, c.nozzleDia);
           if (c.quantity === "cdFore") return cd(m, M, Re, m.D.length, 0, true);
-          if (c.quantity === "cdFins" || c.quantity === "cdBump") return cd(m, M, c.rePerM, 1) - cd(b, M, c.rePerM, 1);
+          // a Reynolds number per metre: the case's, or each point's own (the third entry) where it changes with Mach
+          if (c.quantity === "cdFins" || c.quantity === "cdBump")
+            return cd(m, M, c.rePerM || Re, 1) - cd(b, M, c.rePerM || Re, 1);
           // what the motor's exhaust takes off the drag: coasting less thrusting
           if (c.quantity === "cdJet") return cd(m, M, Re, m.D.length, 0) - cd(m, M, Re, m.D.length, c.nozzleDia);
           if (c.quantity === "cdFinsPressure" || c.quantity === "cdAftPressure") {

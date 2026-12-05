@@ -28,6 +28,8 @@ In short:
 | Drag that antennas add above Mach 1                                      | NASA TM X-1771, Cajun sounding rocket model, wind tunnel, Mach 2.3–4.63                                                                                                     | 0.014 in drag coefficient on four long fairings (0.045–0.09 measured, on the shroud's cross-section), 0.005 on two raked boxes (about 0.008 measured). The clean rocket's drag without its base 5.1% high, its CP within 0.8% of the length, its normal-force slope within 5.5% (added in build 351)                                                                                                                                                                                                             |
 | Drag that fins add above Mach 2                                          | NASA TM X-1684, Tomahawk sounding rocket model, wind tunnel, Mach 2.3–4.63                                                                                                  | 0.013 and 0.009 in drag coefficient on two fin sets (0.20–0.32 measured); the body alone 6–16% high. With fins the CP is 0.6–2.4% of the length ahead of the measured one and the normal-force slope 0–12% high (added in build 351); without fins the CP is 16% of the length ahead at Mach 2.3 and 11% behind at Mach 4.63 (the measured one moves forward with Mach number, the app's does not)                                                                                                               |
 | A boattail's pressure drag through Mach 1                                | NACA RM A57I09 (a 6° boattail), RM L56K22 (cones of 3° to 16°) and NASA TM X-1960 (3° to 15°), wind tunnel, Mach 0.6–1.4; NASA TR R-100 figure 13(a), free flight, Mach 1.2 | 0.006–0.024 in drag coefficient, low, on boattails of 3° to 10°; within 0.01 at 15° (0.07–0.14 measured on the 6° one, 0.18–0.24 on the 15° ones). Before build 341 the app gave a third to a fifth of the measured drag: a misprinted coefficient in its source (AERODYNAMICS.md, Boattails)                                                                                                                                                                                                                    |
+| A curved boattail's pressure drag, Mach 1.8–2                            | NACA RM E51C06, the RM-10's forebody with a 12 in parabolic boattail, and with a cylinder instead, wind tunnel                                                              | 0.024 in drag coefficient too little (0.064 and 0.057 measured): the app treats a curved boattail as a cone between its end radii (AERODYNAMICS.md, gap 16d). The base drag behind it is 0.006–0.013 too much, so the body's total drag is within 3.4%. The cylinder's base drag within 0.007                                                                                                                                                                                                                    |
+| Drag of 60° delta wings, Mach 1.1–1.6                                    | NACA TN 3650, five wings (double wedges 3% and 6%, NACA 65-006) on one body, free flight                                                                                    | On the wing's area: the 3% wedge within 0.0022 to Mach 1.5; the 6% sections 0.002–0.012 too much at Mach 1.1–1.4 (most on the 65-006 and the wedge with its ridge at 80%), within 0.004 by Mach 1.6. The app follows linear theory, which the flights fall below while the leading edge is well inside the Mach cone (AERODYNAMICS.md, gap 10)                                                                                                                                                                   |
 | Whole rockets with boattails, Mach 1.1–2                                 | NASA TR R-100 configurations 11 and 36, free flight; Arcas model, NASA TN D-4014                                                                                            | The app has 19.7% and 21.0% too much drag (20.3% and 16.8% before build 351 entered their noses and fins from the original reports); on the Arcas with fins 9% too much at Mach 1.5–1.8. Before build 342's fin wave drag: 14.6% and 17.9%; before build 341's boattail correction: 6.2%, 12.5% and 4–5% too little. The excess is not the boattail's (flight models with no boattail show it too): AERODYNAMICS.md, gap 15                                                                                      |
 | Pressure drag of noses 3 diameters long, Mach 1.24–3.67                  | NACA Report 1386, seven nose shapes alone, wind tunnel                                                                                                                      | 0.007 in drag coefficient on average, the app a little high (0.07–0.24 measured); 0.02–0.025 high on the ogive and the paraboloid at Mach 1.24                                                                                                                                                                                                                                                                                                                                                                   |
 | Small polished flight models, Mach 0.9–1.25                              | NACA RM L53I01, six models with three fins, free flight                                                                                                                     | 4.3% with natural transition (the setting for a polished model); 8% too much drag with the app's default, turbulent from every leading edge                                                                                                                                                                                                                                                                                                                                                                      |
@@ -66,9 +68,16 @@ brackets, number of points):
 
 | Grade | Below Mach 0.8 | Mach 0.8–1.2     | Mach 1.2–3        | Mach 3–5          |
 | ----- | -------------- | ---------------- | ----------------- | ----------------- |
-| 1     | 8.5% (+5.1), 4 | 7.4% (−2.5), 23  | 12.2% (+12.0), 34 | none              |
-| 2     | 9.7% (−4.8), 7 | 12.4% (−6.3), 45 | 8.6% (−1.0), 49   | 7.7% (+4.9), 11   |
-| 3     | 5.6% (+2.6), 4 | 7.9% (−7.9), 4   | 7.0% (−7.0), 8    | 13.6% (−12.2), 12 |
+| 1     | 8.5% (+5.1), 4 | 7.2% (−2.5), 25  | 11.2% (+10.2), 43 | none              |
+| 2     | 9.7% (−4.8), 7 | 12.7% (−6.5), 43 | 8.8% (−1.6), 46   | 7.7% (+4.9), 11   |
+| 3     | 5.6% (+2.6), 4 | 7.9% (−7.9), 4   | 6.4% (−4.9), 10   | 13.6% (−12.2), 12 |
+
+(Build 354 also added NACA RM E51C06's two bodies at Mach 1.79 and 1.99: model 1's total and fore drag and model
+2's fore drag grade 2, the finish not recorded; model 2's total grade 3, as its report says the sting may change
+its base pressure. And it moved the full-scale RM-10 of RM L55H02 from grade 2 to 1: its curved afterbody, the one
+assumption, is now entered with its true shape (the app still treats it as a cone: AERODYNAMICS.md, gap 16d).
+Before those two changes Mach 0.8–1.2 read 7.4% (−2.5), 23 and 12.4% (−6.3), 45, and Mach 1.2–3 read 12.2% (+12.0),
+34; 8.6% (−1.0), 49; 7.0% (−7.0), 8.)
 
 (Build 354 moved every grit-tripped wind-tunnel point above Mach 3 down one grade (Arcas, Tomahawk, TM-2005-213541,
 Cajun): NASA TN D-3579, the guide those trips were sized by, covers Mach 3 at most, and its figure 8 puts the
@@ -88,15 +97,18 @@ free-flight standard test body of NACA TN 3697, RM L50I08a, RM L50E19a and RM L5
 paragraph below gives how earlier builds moved the figures.)
 
 Grade 1 is the NACA and NASA models with their conditions stated (TN D-4013 and D-4014, TR R-100
-configuration 11, TM-2005-213541, the standard test body, and from build 341 the Tomahawk body of TM X-1684). Grade 2
+configuration 11, TM-2005-213541, the standard test body, from build 341 the Tomahawk body of TM X-1684, and from
+build 354 the full-scale RM-10 of RM L55H02). Grade 2
 is TR R-100 configuration 36 (its report suspects laminar flow on the model), RM L56G24 (its nose vane boom not
 entered), from build 351 RM L55G28a (finish) and the Cajun model of TM X-1771 (its fins' roll tabs) and, from
 build 341, the two bodies of RM A57I09 (their drag includes a transition ring's; the boattailed one also carries the
 rest of the boattail shortfall near Mach 1) and the six small models of RM L53I01 (scored with natural transition,
 the one assumption: polished models whose fins, at a chord Reynolds number near a million, TR R-100 shows carrying
-laminar flow; with the app's default they have 8% too much drag). Build 342's fin wave drag (the area rule: AERODYNAMICS.md, Fins)
+laminar flow; with the app's default they have 8% too much drag), and from build 354 RM E51C06's two bodies (finish).
+Grade 3 at Mach 1.2–3 also holds RM E51C06's cylindrical body's total drag (finish, and the sting's effect on its
+base). Build 342's fin wave drag (the area rule: AERODYNAMICS.md, Fins)
 moved these again: grade 1 at Mach 1.2–3 from 9.8% to 11.5% (TR R-100's configuration 11, whose fins' steep unswept
-trailing-edge bevels the earlier rule had treated as swept), grade 2 there from 9.4% to 8.9% (8.5% with the full-scale RM-10 of RM L55H02 added, whose curved afterbody is entered as a cone). Build 341's boattail correction moved the grade 1 figures: Mach
+trailing-edge bevels the earlier rule had treated as swept), grade 2 there from 9.4% to 8.9% (8.5% with the full-scale RM-10 of RM L55H02 added, whose curved afterbody was then entered as a cone). Build 341's boattail correction moved the grade 1 figures: Mach
 0.8–1.2 from 16.4% to 10.9% (the Arcas), Mach 1.2–3 from 5.1% to 9.8% (TR R-100's configuration 11 and the Arcas at
 Mach 1.5 and 1.8 now read high: AERODYNAMICS.md, gap 15). Grade 3 is the Aerobee 150A (a manufacturer's curve with neither
 finish nor Reynolds number).

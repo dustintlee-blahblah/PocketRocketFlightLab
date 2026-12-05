@@ -1943,7 +1943,8 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
      The report checked the equation against flight data for slopes under 15° and warns against using it below Mach
      1, so it fades in through the transonic drag rise, from Mach 0.88 to 1 (RM L56K22's boattail drag rises from
      Mach 0.9 to 1.05). Only the attached share of a steeper cone counts (the rest is already base area, above).
-     Nothing measures a boattail alone between Mach 1.4 and 2.5 (AERODYNAMICS.md, gap 15).
+     Nothing measures a conical boattail alone between Mach 1.4 and 2.5 (AERODYNAMICS.md, gap 16c). A curved one
+     gets about half its measured pressure drag here (NACA RM E51C06, gap 16d): the slope is taken from the end radii.
      The report's flight data stop near Mach 2. From Mach 2.5 the drag is taken from wind-tunnel measurements of
      conical boattails behind a cylinder at Mach 2.5 and 3.5 (Rubin, Brazzel and Henderson, US Army Missile Command
      RD-TR-70-5, as MIL-HDBK-762 figure 5-144 gives them: slopes of 4.3° to 9.5°, bases 0.73 and 0.82 of the
