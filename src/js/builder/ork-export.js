@@ -97,7 +97,7 @@ export function bldToOrk(model, L, opts = {}) {
       : "") +
     // RockSim's calculated CG goes with its calculated weight
     (bldOvOn(k, "knownCg") && !(k.knownCalc && !bldOvOn(k, "known"))
-      ? `<overridecg>${n(k.knownCg)}</overridecg><overridesubcomponentscg>${!!k.knownAll}</overridesubcomponentscg>`
+      ? `<overridecg>${n(k.knownCg)}</overridecg><overridesubcomponentscg>${!!(k.knownCgAll != null ? k.knownCgAll : k.knownAll)}</overridesubcomponentscg>`
       : "");
   /**
    * The catalog part a part was filled in from (this app's tags; OpenRocket's own preset element would overwrite
@@ -253,7 +253,7 @@ export function bldToOrk(model, L, opts = {}) {
           ? `<overridemass>${n(st.known)}</overridemass><overridesubcomponentsmass>${all}</overridesubcomponentsmass>`
           : "",
         kcg = bldOvOn(st, "knownCg")
-          ? `<overridecg>${n(st.knownCg)}</overridecg><overridesubcomponentscg>${all}</overridesubcomponentscg>`
+          ? `<overridecg>${n(st.knownCg)}</overridecg><overridesubcomponentscg>${st.knownCgAll != null ? !!st.knownCgAll : all}</overridesubcomponentscg>`
           : "";
       const cdo =
         si === 0 && bldOvOn(S, "cdOverride")

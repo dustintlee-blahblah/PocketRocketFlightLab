@@ -16,7 +16,7 @@ import {
 } from "./model.js";
 import { finTeEdge } from "../core/units-and-fin-edges.js";
 import { fileDrag } from "../files/drag-profile.js";
-import { unflipNoses } from "../files/openrocket-import.js";
+import { legacyOverrides, unflipNoses } from "../files/openrocket-import.js";
 import { matchMotor } from "../files/rocksim-import.js";
 import { ORK_CFG, ORK_SIM } from "../files/save.js";
 import { rktEj } from "../recovery/ejection-charge.js";
@@ -32,6 +32,7 @@ import { rktEj } from "../recovery/ejection-charge.js";
  */
 export function bldFromOrk(xml, info) {
   const doc = new DOMParser().parseFromString(xml, "application/xml");
+  legacyOverrides(doc);
   unflipNoses(doc);
   const rocket = doc.querySelector("openrocket > rocket") || doc.getElementsByTagName("rocket")[0];
   if (!rocket) throw new Error("No rocket was found in this file.");
@@ -168,7 +169,9 @@ export function bldFromOrk(xml, info) {
     }
     if (kid(c, "overridecg")) {
       o.knownCg = num(c, "overridecg");
-      if (txt(c, "overridesubcomponentscg") === "true") o.knownAll = true;
+      // whether the CG covers the parts on it is its own setting: it says nothing about their weight (a file can move
+      // the balance point of a part and its subparts while their weights still count)
+      o.knownCgAll = txt(c, "overridesubcomponentscg") === "true";
     }
     // the catalog part it was filled in from: this app's tags, or else OpenRocket's own preset label
     const pn = (txt(c, "prflpartno") || "").trim(),
@@ -341,7 +344,7 @@ export function bldFromOrk(xml, info) {
     }
     if (kid(s, "overridecg")) {
       st.knownCg = num(s, "overridecg");
-      if (txt(s, "overridesubcomponentscg") === "true") st.knownAll = true;
+      st.knownCgAll = txt(s, "overridesubcomponentscg") === "true";
     }
     for (const c of subs(s)) {
       const t = c.tagName;

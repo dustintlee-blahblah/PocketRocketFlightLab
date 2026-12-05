@@ -488,6 +488,42 @@ ${booster ? "<Booster1Engine>K550W  (AT)</Booster1Engine><Booster1LaunchWt>20</B
     // (the Export box that writes these files is checked in tests/export-design.js)
     await p.close();
   }
+  {
+    /* Protuberances: the shape each of RASAero's four kinds is read as (Users Manual pp. 24–28: a plate's angle is
+       from the body tube, 90° a vertical plate; "With Base Drag" has a blunt back). */
+    const p = await browser.newPage();
+    p.on("pageerror", (e) => fails.push("pageerror: " + e.message));
+    await p.route(/^https?:/, (r) => r.abort());
+    await p.addInitScript(() => {
+      window.PR_EXPOSE = true;
+      window.PR_NO_ASK = true;
+      localStorage.setItem("rfs-disclaimer-v2", JSON.stringify({ accepted: true, version: "2026-11-02" }));
+    });
+    await p.goto("file://" + path.resolve(file));
+    await p.waitForTimeout(1000);
+    const prot = (a, b) =>
+      `<Protuberance><StreamlinedNoBaseDrag>${a[0]}</StreamlinedNoBaseDrag><StreamlinedWithBaseDrag>${a[1]}</StreamlinedWithBaseDrag><InclinedPlate1Angle>${b[0]}</InclinedPlate1Angle><InclinedPlate1FrontalArea>${a[2]}</InclinedPlate1FrontalArea><InclinedPlate2Angle>${b[1]}</InclinedPlate2Angle><InclinedPlate2FrontalArea>${a[3]}</InclinedPlate2FrontalArea></Protuberance>`;
+    const xml = cdx(false).replace(
+      `${guides}<Location>12</Location>`,
+      `${guides}${prot([0.1, 0.2, 0.3, 0.4], [90, 30])}<Location>12</Location>`,
+    );
+    const got = await p.evaluate(async (xml) => {
+      const runs = designRuns(xml, null);
+      await loadDesignXml(xml, "Bumps.CDX1", null, { pick: { kind: "run", i: 0, cfg: null, name: runs[0].name } });
+      return aero(D).bumps.map((b) => [b.shape, +((b.front / 0.0254 / 0.0254) * 1000).toFixed(0)]);
+    }, xml);
+    same(
+      "protuberance shapes (frontal area, thousandths of a sq in)",
+      JSON.stringify(got.slice().sort((x, y) => x[1] - y[1])),
+      JSON.stringify([
+        ["faired", 100],
+        ["ramp", 200],
+        ["bluff", 300],
+        ["ramp", 400],
+      ]),
+    );
+    await p.close();
+  }
   await browser.close();
   console.log(fails.length ? fails.join("\n") : "");
   console.log(`${checks} checks, ${fails.length} failed`);

@@ -272,8 +272,17 @@ export function bodyPressures(P, M) {
     const d = Math.atan2(b.r - a.r, b.x - a.x);
     if (st === null || st.newton) {
       const c = d > 1e-7 ? coneAt(tab, d) : { ps: 1, Ms: M, p0l: 1 / pr(M) };
-      if (st === null && c) {
-        st = { p: c.ps, M: c.Ms, p0l: c.p0l, dpds: 0, d, newton: false };
+      if ((st === null || st.subCone) && c) {
+        if (c.Ms > 1.05) {
+          st = { p: c.ps, M: c.Ms, p0l: c.p0l, dpds: 0, d, newton: false };
+          push(a, b, c.ps);
+          continue;
+        }
+        /* The cone that fits this panel has subsonic flow on its surface (a steep tip at a low Mach number): no
+           expansion can be marched from it. The panel takes the cone's pressure and the march starts at the first
+           panel whose cone flow is supersonic. Until build 354 the march started here regardless, which put a
+           fineness-3 LV-Haack nose's drag a third too low at Mach 2. */
+        st = { p: c.ps, M: 1.0001, p0l: c.p0l, dpds: 0, d, newton: true, subCone: true };
         push(a, b, c.ps);
         continue;
       }

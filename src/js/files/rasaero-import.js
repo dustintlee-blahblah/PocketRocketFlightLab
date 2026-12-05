@@ -212,7 +212,7 @@ function cdxGuides(p, len, fin, notes) {
    */
   const bump = (name, area, shape, at) => {
     const a = Math.sqrt(area) * IN;
-    return `<masscomponent><name>${name}</name><axialoffset method="top">${at * len}</axialoffset><packedlength>${shape === "long" ? a : 3 * a}</packedlength><packedradius>${a / 2}</packedradius><radialposition>0</radialposition><radialdirection>0</radialdirection><mass>0</mass><masscomponenttype>masscomponent</masscomponenttype><prflbump>${shape}</prflbump><prflbumpw>${a}</prflbumpw><prflbumph>${a}</prflbumph></masscomponent>`;
+    return `<masscomponent><name>${name}</name><axialoffset method="top">${at * len}</axialoffset><packedlength>${shape === "long" ? a : shape === "bluff" ? 0.25 * a : 3 * a}</packedlength><packedradius>${a / 2}</packedradius><radialposition>0</radialposition><radialdirection>0</radialdirection><mass>0</mass><masscomponenttype>masscomponent</masscomponenttype><prflbump>${shape}</prflbump><prflbumpw>${a}</prflbumpw><prflbumph>${a}</prflbumph></masscomponent>`;
   };
   const shoe = cdxNum(p, "LaunchShoeArea");
   if (shoe > 0) {
@@ -221,11 +221,19 @@ function cdxGuides(p, len, fin, notes) {
   }
   const pr = [...p.children].find((e) => e.tagName === "Protuberance");
   if (pr) {
+    /* RASAero II Users Manual, Protuberance Inputs (pp. 24–28): "Streamlined – No Base Drag" has a streamlined front
+       and a streamlined or boattailed back; "Streamlined – With Base Drag" a streamlined front and "a blunt (flat)
+       back end which has base drag" (a camera shroud); an inclined flat plate's angle "is measured from the body
+       tube": 0° lies flat on the tube, 90° is a vertical plate. A plate's front face loses its drag about as sin² of
+       its slope (Hoerner's steps on a wall, ch. V figure 10: a square step facing the flow 0.40, the same step beveled
+       to 30° from the wall 0.11 = 0.40·sin²30° within 0.01), so a plate steeper than 60° (three quarters of a square
+       face's drag or more) is read as a blunt plate, and a gentler one as a sloped front with a square back. */
+    const plate = (deg) => (deg >= 60 ? "bluff" : "ramp");
     const kinds = [
       ["StreamlinedNoBaseDrag", "faired"],
-      ["StreamlinedWithBaseDrag", "faired"],
-      ["InclinedPlate1FrontalArea", "ramp"],
-      ["InclinedPlate2FrontalArea", "ramp"],
+      ["StreamlinedWithBaseDrag", "ramp"],
+      ["InclinedPlate1FrontalArea", plate(cdxNum(pr, "InclinedPlate1Angle"))],
+      ["InclinedPlate2FrontalArea", plate(cdxNum(pr, "InclinedPlate2Angle"))],
     ];
     let any = false;
     for (const [tag, shape] of kinds) {
@@ -237,7 +245,7 @@ function cdxGuides(p, len, fin, notes) {
     }
     if (any)
       notes.push(
-        "RASAero’s protuberances were read as faired or sloped-front shapes of the same frontal area: an approximation of its own protuberance drag.",
+        "RASAero’s protuberances were read as shapes of this app of the same frontal area (streamlined, sloped front with a square back, or a blunt plate for a plate steeper than 60°): an approximation of its own protuberance drag, which also multiplies a plate’s area by 1.5 for interference.",
       );
   }
   return out;

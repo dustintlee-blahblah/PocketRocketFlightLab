@@ -760,6 +760,57 @@ const AEROBEE_XML = partsOrk({
    inches from the nose tip on the 288.97 in vehicle. The normal-force slope was read from Vought's hand-drawn figure
    until build 351 (3–7% low above Mach 2 against Pressly); it is Pressly's figure 2, read at 300 dpi. Vought's CP
    curve is not used: it is in body stations and, below Mach 1, 35–50 in forward of Pressly's, drawn dashed. */
+/* The same sustainer with a 30 in payload extension, "configuration B-2" of the U.S. Naval Ordnance Laboratory's
+   wind-tunnel tests (Lawrence, Goddard X-671-64-47, 1964, not seen), as reproduced in appendix B of NASA CR-76800
+   (Alpha Research report 65-9566-7, "Aerobee 150A Roll Lock-In Study", 1965). Its figure 2: 309.60 in long, 15.00 in
+   diameter, nose 87.80, extension 30.00, fins as above with a 28.00 in tip chord (drawn past the base, as on the
+   flight vehicle). Tested at Mach 2.53, 3.50, 4.85 and 6.80. Figure 35: normal-force centre of pressure in inches
+   from the base at 4° angle of attack, fins in line with the wind (the 45° roll curve is 4 in further forward):
+   72.4, 86.0, 97.0, 104.1. Figure 38: normal-force slope per radian below 4° (its level matches Pressly's on the
+   cross-section, π·d²/4; the curve is drawn from Mach 1.6 to 6.1, read at the three tested Mach numbers inside it):
+   15.2, 13.2, 11.8. Read from the 170 dpi scan against the gridlines, about ±0.5 in and ±0.15. Figures 25–32 (normal
+   force and pitching moment against angle, moments about 125 in from the base) give the CP below 4° only roughly
+   (±1.5% of length; the forces are small on the charts): about 3% of length further aft at 1–2° than at 4° at
+   Mach 2.53 and about 1% at Mach 3.5, so the app's zero-angle CP is nearer the measurement than these points show. */
+const AEROBEE_B2_LEN = 309.6;
+const AEROBEE_B2_XML = partsOrk({
+  name: "Aerobee 150A sustainer, configuration B-2",
+  finish: "smooth",
+  nose: { len: 83.18, shape: "ogive", param: 1 },
+  parts: [
+    { t: "tube", len: 87.8 - 83.18, d: 15 },
+    {
+      t: "tube",
+      len: AEROBEE_B2_LEN - 87.8,
+      d: 15,
+      fins: {
+        n: 4,
+        cr: 38.96,
+        ct: 28.0,
+        s: 16.13,
+        sw: 16.13,
+        t: 1.1,
+        edge: "beveled",
+        le: 7.87,
+        te: 0,
+        teEdge: "square",
+        aft: -(38.96 - 30.57),
+      },
+    },
+  ],
+});
+// [Mach, CP in inches from the base] and [Mach, normal-force slope per radian]
+const AEROBEE_B2_CP_BASE = [
+  [2.53, 72.4],
+  [3.5, 86.0],
+  [4.85, 97.0],
+  [6.8, 104.1],
+];
+const AEROBEE_B2_CNA = [
+  [2.53, 15.2],
+  [3.5, 13.2],
+  [4.85, 11.8],
+];
 const AEROBEE_D2 = 4 / Math.PI;
 const AEROBEE_LEN = 288.97;
 const AEROBEE_NOZZLE_DIA = Math.sqrt((4 * 0.297) / Math.PI) * 0.3048; // m, from the exit area
@@ -2049,6 +2100,60 @@ const X653_CASES = [
     ]),
   },
 ];
+/* Falcon 98's fins as the app takes them (see the Falcon 98 flight in FLIGHTS): what meets the air at the edges. */
+const FALCON98_FINS = {
+  n: 4,
+  cr: 10.5,
+  ct: 2.25,
+  s: 4.0625,
+  sw: 8.98,
+  t: 0.125,
+  loc: 10.5,
+  edge: "rounded",
+  teEdge: "square",
+};
+/* Falcon 98's drag in the coast, measured in flight (Black Rock, 19 September 2026; the flight is in FLIGHTS): the
+   Blue Raven's axial accelerometer (500 Hz) over the rocket's mass after burnout (23.42 lb), against the dynamic
+   pressure from the speed rebuilt from the same accelerometer and the air density and temperature of the day's
+   balloon soundings: the flight report's data file (absurdrealities.com, Rocket Flight Log 1.51.4), 0.1 s rows from
+   16.9 s (after the motor's tail-off, which the report finds lasted to 16.7 s) to 41.3 s, averaged here in bands of
+   ±0.025 in Mach number. The Reynolds number on the 89.5 in length is worked out from the same rows (density from the
+   dynamic pressure and speed, temperature from the speed of sound, Sutherland's viscosity). The report gives about
+   ±6% at 95% from Mach 0.6 to 1.5 and more below. Speeds are over the ground, not the air: the winds on the way up
+   aren't known (the descent drifted 1.8 mi), which matters most near apogee, the slowest points. Clean airframe:
+   tower-launched, no guides. */
+const FALCON98_COAST = [
+  [0.4, 0.5007, 4.13e6],
+  [0.5, 0.5066, 5.46e6],
+  [0.6, 0.5262, 6.99e6],
+  [0.7, 0.5311, 8.75e6],
+  [0.8, 0.5492, 10.81e6],
+  [0.9, 0.5455, 13.36e6],
+  [0.95, 0.58, 14.75e6],
+  [1.0, 0.7029, 16.08e6],
+  [1.05, 0.7793, 17.52e6],
+  [1.1, 0.7638, 19.0e6],
+  [1.2, 0.7366, 21.85e6],
+  [1.3, 0.7063, 24.98e6],
+  [1.4, 0.6813, 28.21e6],
+  [1.5, 0.6554, 31.71e6],
+];
+const FALCON98_CASE = {
+  id: "falcon98-coast",
+  grade: 2,
+  unknown: "the finish (painted fiberglass, scored as smooth paint)",
+  title: "Falcon 98, Mach 0.4–1.5: total drag in the coast, measured in flight",
+  tier: "free flight",
+  role: "check",
+  quantity: "cd",
+  xml: partsOrk({
+    name: "Falcon 98",
+    finish: "smooth",
+    nose: { len: 23.25, shape: "haack", param: 1 / 3 },
+    parts: [{ t: "tube", len: 66.25, d: 4.01, fins: { ...FALCON98_FINS, aft: 0 } }],
+  }),
+  pts: FALCON98_COAST,
+};
 const CASES = [
   {
     id: "a53d02-cd",
@@ -2488,6 +2593,28 @@ const CASES = [
     pts: AEROBEE_CNA_D2.map(([M, v]) => [M, (v * AEROBEE_D2 * 180) / Math.PI]),
   },
   {
+    id: "aerobee-b2-cp",
+    grade: 2,
+    unknown: "read from a contractor's reproduction of the tunnel report; measured at 4° angle of attack",
+    title: "Aerobee 150A sustainer with a 30 in extension (NOL tests, NASA CR-76800): CP, Mach 2.5 to 6.8",
+    tier: "wind tunnel (as reproduced)",
+    role: "check",
+    quantity: "cp",
+    xml: AEROBEE_B2_XML,
+    pts: AEROBEE_B2_CP_BASE.map(([M, x]) => [M, (AEROBEE_B2_LEN - x) / AEROBEE_B2_LEN]),
+  },
+  {
+    id: "aerobee-b2-cna",
+    grade: 2,
+    unknown: "read from a contractor's reproduction of the tunnel report",
+    title: "Aerobee 150A sustainer with a 30 in extension (NOL tests, NASA CR-76800): normal-force slope",
+    tier: "wind tunnel (as reproduced)",
+    role: "check",
+    quantity: "cna",
+    xml: AEROBEE_B2_XML,
+    pts: AEROBEE_B2_CNA,
+  },
+  {
     id: "l56g24-cd",
     grade: 2,
     unknown: "its nose's vane boom isn't entered",
@@ -2550,6 +2677,7 @@ const CASES = [
   ...L54I03_CASES,
   ...R1386_CASES,
   ...L53I01_CASES,
+  FALCON98_CASE,
 ];
 
 /* ---------- measured flights (apogee) ----------
@@ -3767,6 +3895,58 @@ const FLIGHTS = [
     how: "barometric altimeter",
     ras: 13717.0,
   },
+  /* Falcon 98 (Colleen Sweeny), Black Rock, 19 September 2026: a 4.01 in minimum-diameter rocket on an AeroTech
+     N1000W, flown from a tower (no rail guides). From the builder's flight report (absurdrealities.com, "Falcon 98 —
+     September 19, 2026", Rocket Flight Log 1.51.4) and her posts in the Rocketry Forum thread "Blue Raven Data and
+     Tilt Angles -vs- Angle of Attack" (Nov 2026): 89.5 in long, an LV-Haack nose 23.25 in long; four fins, root 10.5,
+     tip 2.25, span 4 1/16, sweep 8.98 in, measured off the fins: a 0.180 in plate beveled over 5/8 in (square to
+     each edge) down to 1/8 in at the edge, the leading edge rounded, the trailing edge a blunt 1/8 in flat. The app
+     has no bevel ending in a flat, so the fins go in as what meets the air at the edges: 1/8 in thick, a rounded
+     (half-round) leading edge and a square trailing edge; the 2.5° bevels that thin the plate to that are left out.
+     Weight 41.70 lb with the motor, CG 62.6 in (the report); nozzle exit 1.75 in. Pad 3,916 ft; the air at the pad
+     79 °F by the day's balloon soundings (Reno, Elko, Medford). The tower leaned about 5° (the Blue Raven's first
+     motion was 5.4° off the pad's gravity, and a 5° launch gives the 10,500 ft the rocket was downrange at apogee).
+     Apogee 43,610 ft above the pad by GPS (28 satellites, about ±50 ft). The finish (painted fiberglass) is entered
+     as smooth paint. RASAero II's prediction is its author's run on the stock N1000W at a 4,000 ft, 75 °F site,
+     vertical, with the fins as 1/8 in square slabs (41,313 ft; as 0.180 in rounded fins, 45,600 ft): Chuck Rogers in
+     the same thread, with his .CDX1 files. The coast drag the flight's accelerometer measured is check case
+     falcon98-coast, and it is 20–26% above the app's from Mach 1 to 1.5: the apogee here agrees only because
+     RASAero's N1000W curve (14,138 N·s, as ThrustCurve's) is about 8% under the 15,417 N·s the report rebuilds from
+     the same accelerometer (thrust = mass × acceleration + the coast's drag less the base the exhaust fills). */
+  {
+    title: "Falcon 98 (N1000W)",
+    grade: 2,
+    unknown: "the finish",
+    file: "Falcon98_cm_reduced thickness square fins N1000W.CDX1",
+    nose: {
+      len: 23.25,
+      shape: "haack",
+      param: 1 / 3,
+      tip: 0.0,
+    },
+    parts: [
+      {
+        t: "tube",
+        len: 66.25,
+        d: 4.01,
+        fins: FALCON98_FINS,
+      },
+    ],
+    finish: "smooth",
+    noz: 1.75,
+    motor: "N1000W",
+    mfr: "AT",
+    w: 41.7,
+    cg: 62.6,
+    site: 3916.0,
+    tF: 79.0,
+    rod: 6.0,
+    angle: 5.0,
+    wind: 0.0,
+    meas: 43610,
+    how: "GPS",
+    ras: 41313.0,
+  },
 ];
 
 /* ---------- weighed and logged flights (apogee and drag in the coast) ----------
@@ -3927,7 +4107,7 @@ function flightOrk(f, motor) {
       return `<transition><name>t${i}</name>${fin}<length>${p.len * IN}</length><thickness>0.002</thickness><shape>conical</shape><shapeclipped>false</shapeclipped><shapeparameter>0</shapeparameter><foreradius>${(p.d0 / 2) * IN}</foreradius><aftradius>${(p.d1 / 2) * IN}</aftradius><foreshoulderradius>0</foreshoulderradius><foreshoulderlength>0</foreshoulderlength><foreshoulderthickness>0</foreshoulderthickness><foreshouldercapped>false</foreshouldercapped><aftshoulderradius>0</aftshoulderradius><aftshoulderlength>0</aftshoulderlength><aftshoulderthickness>0</aftshoulderthickness><aftshouldercapped>false</aftshouldercapped></transition>`;
     const F = p.fins,
       fins = F
-        ? `<trapezoidfinset><name>fins</name><axialoffset method="bottom">${-(F.loc - F.cr) * IN}</axialoffset>${fin}<fincount>${F.n}</fincount><rotation>0</rotation><thickness>${F.t * IN}</thickness><crosssection>${F.edge}</crosssection><cant>0</cant>${F.le > 0 || F.te > 0 ? `<prflbevelle>${(F.le || 0) * IN}</prflbevelle><prflbevelte>${(F.te || 0) * IN}</prflbevelte>` : ""}${F.ler > 0 ? `<prflleradius>${F.ler * IN}</prflleradius>` : ""}<rootchord>${F.cr * IN}</rootchord><tipchord>${F.ct * IN}</tipchord><sweeplength>${F.sw * IN}</sweeplength><height>${F.s * IN}</height></trapezoidfinset>`
+        ? `<trapezoidfinset><name>fins</name><axialoffset method="bottom">${-(F.loc - F.cr) * IN}</axialoffset>${fin}<fincount>${F.n}</fincount><rotation>0</rotation><thickness>${F.t * IN}</thickness><crosssection>${F.edge}</crosssection>${F.teEdge ? `<prfltrailingedge>${F.teEdge}</prfltrailingedge>` : ""}<cant>0</cant>${F.le > 0 || F.te > 0 ? `<prflbevelle>${(F.le || 0) * IN}</prflbevelle><prflbevelte>${(F.te || 0) * IN}</prflbevelte>` : ""}${F.ler > 0 ? `<prflleradius>${F.ler * IN}</prflleradius>` : ""}<rootchord>${F.cr * IN}</rootchord><tipchord>${F.ct * IN}</tipchord><sweeplength>${F.sw * IN}</sweeplength><height>${F.s * IN}</height></trapezoidfinset>`
         : "",
       rail =
         f.rail && p === railOn

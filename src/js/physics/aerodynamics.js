@@ -341,8 +341,8 @@ function baseCp2D(M) {
 /**
  * −Cp over the rocket's own base: the body curve (TR R-100), corrected for a boattail ending at the base, plus the
  * fins' added suction above Mach 1 (TN 3819), limited to 95% of vacuum.
- * @param {{attT:number, hD:number, fins:{g:number, xc:number}[]}} B base geometry from aero(): the attached share of
- *   a boattail ending at the base, base over maximum diameter, and each fin set's base-influence terms
+ * @param {{attT:number, hD:number, rF:number, fins:{g:number, xc:number}[]}} B base geometry from aero(): the attached share of
+ *   a boattail ending at the base, base over the diameter the boattail starts from, and each fin set's base-influence terms
  *   (tn3819FinTerm)
  * @param {number} M Mach number
  * @returns {number}
@@ -630,10 +630,27 @@ const mix = (a, b, w) => a * (1 - w) + b * w;
  * Pressure drag of a fineness-3 nose of any shape the app supports, interpolated between the measured shapes.
  * @param {string} shape nose shape (see noseR)
  * @param {number} param shape parameter
- * @param {number} M Mach number
- * @returns {number} CD on the base area (scale with finenessScale for other fineness ratios)
+ * @param {number} M Mach number (the equivalent Mach number of the nose's fineness below Mach 1, mEq in cdParts)
+ * @param {number} [scale=1] finenessScale of the nose's fineness ratio
+ * @param {number} [Mflat=M] the flight Mach number, for the flat face of a power-series nose below ¼ power
+ * @returns {number} CD on the base area, at the nose's own fineness when scale is given
  */
-function noseCdTR100(shape, param, M) {
+function noseCdTR100(shape, param, M, scale = 1, Mflat = M) {
+  /* A power-series nose below ¼ power is on its way to a flat face (power 0 is a cylinder with a flat front), whose
+     drag, 0.8 of stagnation pressure, does not depend on how long the "nose" is: only the ¼-power share is scaled
+     for fineness. Until build 354 the flat face was scaled too (3.7 times stagnation pressure at fineness 1). */
+  if (shape === "power" && Math.min(Math.max(param, 0), 1) < 0.25)
+    return mix(0.8 * stagCp(Mflat), curveCd("x14", M) * scale, Math.max(param, 0) / 0.25);
+  return noseCdFine3(shape, param, M) * scale;
+}
+/**
+ * The fineness-3 value behind noseCdTR100.
+ * @param {string} shape nose shape (see noseR)
+ * @param {number} param shape parameter
+ * @param {number} M Mach number
+ * @returns {number} CD on the base area
+ */
+function noseCdFine3(shape, param, M) {
   // fineness-3 value for any nose shape the app supports
   switch (shape) {
     case "conical":
@@ -650,7 +667,7 @@ function noseCdTR100(shape, param, M) {
     }
     case "power": {
       const p = Math.min(Math.max(param, 0), 1);
-      if (p < 0.25) return mix(0.8 * stagCp(M), curveCd("x14", M), p / 0.25); // flat face: 0.8·Cp,stag (fig. 11)
+      if (p < 0.25) return mix(0.8 * stagCp(M), curveCd("x14", M), p / 0.25); // flat face: 0.8·Cp,stag (fig. 11); see noseCdTR100
       return p <= 0.5
         ? mix(curveCd("x14", M), curveCd("x12", M), (p - 0.25) / 0.25)
         : p <= 0.75
@@ -1465,9 +1482,14 @@ export function aero(D) {
       const ls = segs[segs.length - 1],
         bt = ls && ls.kind === "trans" && ls.r2 < ls.r1 && ls.len > 0 ? Math.atan((ls.r1 - ls.r2) / ls.len) : 0;
       return {
-        // for the boattail's drag (TR R-100, equation 1): the base over the body's maximum radius, the boattail's
-        // slope in degrees (its half-angle), and the share of the flow that stays attached to it
-        hD: ls ? ls.r2 / R : 1,
+        // for the boattail's drag (TR R-100, equation 1): the base over the radius the boattail starts from, that
+        // radius (rF), the boattail's slope in degrees (its half-angle), and the share of the flow that stays
+        // attached to it. The report's afterbodies start at the body's largest section; a boattail on a narrower
+        // rear section is measured from that section. Until build 354 it was measured from the largest radius
+        // anywhere on the rocket, which gave a small boattail behind a step down several times its wave drag and
+        // too much relief of the base pressure.
+        hD: ls ? (bt > 0 ? ls.r2 / ls.r1 : ls.r2 / R) : 1,
+        rF: bt > 0 ? ls.r1 : R,
         btDeg: bt * (180 / Math.PI),
         /* The attached share: full up to 15°, none past 25°. TR R-100 checked its afterbody
            equation against flight data for slopes up to 15°, and the Arcas model's 15° boattail (NASA TN D-4013)
@@ -1693,8 +1715,10 @@ function kinVisc(atm) {
    three-dimensional base. Hoerner (Fluid-Dynamic Drag, ch. 3) correlates both against the friction drag of what lies
    ahead of the base, referred to the base area: 3-D C_Db = 0.029/√C_f, 2-D C_Db = 0.135/∛C_f. For a fin, the friction
    ahead of its trailing edge on that edge's area is C_f·2·chord/thickness (both faces). Below Mach 1 the edge takes the
-   larger of the 2-D value and the two-dimensional base coefficient; across Mach 0.95–1.2 Hoerner's value fades out
-   as that coefficient blends into NACA TN 3819's measured two-dimensional base pressure (fig. 5), which governs above. */
+   larger of the 2-D value and the two-dimensional base coefficient; across Mach 0.95–1.2 that is blended into NACA
+   TN 3819's measured two-dimensional base pressure (fig. 5), which governs above. (Until build 354 Hoerner's value
+   was scaled down across that range and the larger of the two taken, which let the drag dip by up to a fifth
+   between Mach 0.95 and 1.05 before rising again.) */
 /* Checked against NACA TN 2074 (Smith & Schaefer, 1950): NACA 0012 sections cut off square at the rear, trailing
    edges 0.68, 1.40 and 4.01% of chord, Reynolds number 6 million. With the 0012's own drag as the friction ahead, the
    formula gives the measured base drag of the 0.68% edge, and reads 29% and 20% low for the 1.40% and 4.01% edges;
@@ -1718,7 +1742,7 @@ function finTeCp(M, cb, cf, f) {
   const w = tn3819W(M);
   if (!FIN_TE_2D || w >= 1 || !(cf > 0) || !(f.t > 0)) return cb;
   const cfx = (cf * 2 * f.mac) / f.t;
-  return Math.max(cb, (0.135 / Math.cbrt(cfx)) * (1 - w));
+  return mix(Math.max(cb, 0.135 / Math.cbrt(cfx)), cb, w);
 }
 /**
  * A round of radius r on the leading edge of a sharp section (a beveled fin or a double wedge), tangent to the section's
@@ -1881,7 +1905,7 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
     }
     const wave = (m) => (it.blunt ? stagCp(m) * it.kN : bonneyCd(m, it.sig));
     if (it.nose) {
-      let cdn = Math.max(it.sub, noseCdTR100(it.nose.shape, it.nose.param, mEq(M, it.nose.fin)) * it.nose.scale);
+      let cdn = Math.max(it.sub, noseCdTR100(it.nose.shape, it.nose.param, mEq(M, it.nose.fin), it.nose.scale, M));
       // beyond the measured data, blend from Mach 4 to 6 into modified Newtonian theory: Cp,max·sin²θ over the nose (Lees)
       if (M > 4) cdn = mix(cdn, stagCp(M) * it.kN, smooth01((M - 4) / 2));
       // second-order shock-expansion from Mach 2 (fully by 2.5), for noses that come to a point
@@ -1942,7 +1966,7 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
             (1 - h * h) *
             Math.min(Math.max(1.15 - 0.058 * th, 0.3), 1)
           : 0;
-    pressure += (B.attT * mix(eq1, lin, wHi) * Math.PI * A.R * A.R) / S;
+    pressure += (B.attT * mix(eq1, lin, wHi) * Math.PI * B.rF * B.rF) / S;
   }
   for (const f of A.fins) {
     if (f.cdo > 0) continue;
@@ -2042,7 +2066,7 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
       let cd;
       if (it.step) cd = 0.8 * q0;
       else if (it.nose) {
-        cd = Math.max(it.sub, noseCdTR100(it.nose.shape, it.nose.param, mEq(M, it.nose.fin)) * it.nose.scale);
+        cd = Math.max(it.sub, noseCdTR100(it.nose.shape, it.nose.param, mEq(M, it.nose.fin), it.nose.scale, M));
         if (M > 4) cd = mix(cd, stagCp(M) * it.kN, smooth01((M - 4) / 2));
       } else {
         const wave = (m) => (it.blunt ? stagCp(m) * it.kN : bonneyCd(m, it.sig));
@@ -2063,8 +2087,10 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
     friction += (t.n * plateCf((v * t.c) / nu, t.c, t.rs, M, A.blMode, vd) * t.wet) / S;
     let inner = 0;
     if (t.inner > 1e-10) {
+      // laminar pipe flow (64/Re) below Re 2300, as for launch lugs: the Swamee–Jain formula is for turbulent flow
+      // and runs away below a Reynolds number of about 10
       const Re = Math.max((v * 2 * t.ri) / nu, 1),
-        fd = 0.25 / Math.log10((t.rs || 0) / (3.7 * 2 * t.ri) + 5.74 / Math.pow(Re, 0.9)) ** 2;
+        fd = Re < 2300 ? 64 / Re : 0.25 / Math.log10((t.rs || 0) / (3.7 * 2 * t.ri) + 5.74 / Math.pow(Re, 0.9)) ** 2;
       inner = ((fd * t.c) / (2 * t.ri)) * t.inner;
     }
     pressure += (t.n * (inner + 0.7 * (q0 + cb) * t.front + (q0 + cb) * t.gap)) / S;

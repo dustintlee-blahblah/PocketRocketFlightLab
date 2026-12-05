@@ -6,6 +6,8 @@ version.
 
 ## Build 354 (not yet released)
 
+**Membership cards**
+
 - **Membership cards, in Settings → Profile.** Keep your NAR and Tripoli digital membership cards in the app: tap
   **Add card** under NAR or Tripoli, choose the card image (PNG or JPG) that NAR or Tripoli gave you, and type the
   expiry date printed on it (a card that gives only a month, like Tripoli's "Member through: 11/2027", runs to the
@@ -20,6 +22,41 @@ version.
   sent anywhere and never put on flight reports. A PDF card is turned away with a note to save it as an image
   (screenshot) first, which keeps the app from growing by the size of a PDF reader. A very large image is stored at
   2,400 pixels across.
+
+**Opening other programs' files**
+
+- **RASAero II protuberances are read by their kind.** An inclined plate at 60° or steeper is now a blunt plate, a
+  gentler one a sloped front with a square back, and a "Streamlined – With Base Drag" shroud keeps its square back
+  (all were read as faired or sloped shapes before). A file with a vertical plate now flies with that plate's drag.
+- **Older OpenRocket files' "override for all subcomponents".** A design saved by OpenRocket before 22.02 with one
+  such switch now overrides the weight, CG and drag of the parts inside, as OpenRocket does; a CG override that
+  covers subparts no longer drops their weight.
+
+**Drag model: five corrections**
+
+Found in an outside review of the drag code. None moves any validation case or measured flight; the largest change
+in the test rockets' apogees is 0.004%.
+
+- **Boattail behind a narrower rear section.** A boattail's wave drag and its relief of the base pressure are now
+  measured from the radius the boattail starts at, not the largest radius anywhere on the rocket. A small boattail
+  behind a step down had about five times its wave drag and too little base drag (the two nearly cancelled).
+- **LV-Haack noses above Mach 2.** The shock-expansion calculation no longer starts its march from a tip panel
+  whose flow is subsonic. A fineness-3 LV-Haack nose read a third too low at Mach 2 (0.066, now 0.102), and short
+  Haack noses had similar drops at the lowest Mach number the method covers.
+- **Very blunt power-series noses** (exponent under ¼). The flat-face share of the drag is no longer scaled for the
+  nose's length: an exponent-0 nose one diameter long read 6.1 at Mach 2 where a flat face has 1.3.
+- **Square and rounded fin trailing edges through Mach 1.** The base drag no longer dips between Mach 0.95 and 1.05
+  before rising (up to a fifth on a thick fin at high Reynolds number).
+- **Tube fins at walking pace.** The flow through a tube fin is laminar below a Reynolds number of 2300, as for
+  launch lugs; the turbulent formula ran away at about 1 cm/s in a 10 mm tube.
+
+**Validation**
+
+- **Falcon 98 added to the measured flights** (24 now): GPS apogee 43,610 ft at Black Rock, Mach 1.9, with the drag
+  its accelerometer measured through the coast as a new check case. The app's apogee is within 0.5%, but its drag
+  from Mach 1 to 1.5 is 20–26% under what the rocket measured; the apogee agrees only because the motor's published
+  curve is about 8% under what the flight implies. Written up as an open gap (AERODYNAMICS.md, gap 20); the drag
+  model is unchanged. The ± on the apogee uses the 24 flights.
 
 ## Build 353 (2026-11-29)
 

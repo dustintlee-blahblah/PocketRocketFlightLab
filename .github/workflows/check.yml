@@ -100,6 +100,9 @@ jobs:
       - name: Export (the open design as an OpenRocket, RASAero II or RockSim file)
         run: node tests/export-design.js
 
+      - name: Overrides in older OpenRocket files (weights and CGs against OpenRocket)
+        run: node tests/ork-overrides.js
+
       - name: Export CAD shows its progress box (builds the STEP library first)
         run: |
           node tools/build-step-kernel.js

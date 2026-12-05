@@ -37,8 +37,9 @@ In short:
 | Drag a tapered 4% wing adds, sharp or square trailing edge, Mach 0.8–1.5 | NACA TN 3550 (RM L50F26), the same body with a 4% wing whose trailing edge is 0, 1/3, 2/3 or all of the thickness, free flight                                              | Square back: 0.10–0.17 too little drag from Mach 0.8 to 1.02 (on the body's cross-section; half the measured base drag of the square edge), right at Mach 1.1–1.35, 0.03–0.04 too little at 1.4–1.5. Sharp: within 0.012 below Mach 0.95, 0.08–0.14 too much at Mach 1.0–1.2 (the sonic plateau on a 3-D wing, as RM L50E19a's circular arc). The 1/3 and 2/3 sections have no form in the app (AERODYNAMICS.md, gap 19)                                                                                         |
 | Drag an unswept 4.5% hexagonal wing adds, Mach 0.9–1.55                  | NACA RM L51A15, a large rocket-boosted wing-body model, free flight                                                                                                         | 0.073 mean in Cd on the body's cross-section (+0.033 bias). The measured rise comes at Mach 0.94–0.98 and peaks at 0.98; the app's rises later and its plateau (Mach 1.0–1.1) is about 25% above the measured peak. From Mach 1.3 to 1.55, 0.035 too much: 6% of the wave drag is the beveled plate's single thickness (the wing's tapers with its chord), the rest within the friction's uncertainty. The app's linear-theory fin drag agrees with exact linear theory within 1% here (AERODYNAMICS.md, gap 19) |
 | Drag that swept wings add, Mach 1.1–1.7                                  | NACA TN 3697, six wings with 6% double-wedge sections on a body, free flight                                                                                                | 0.001–0.003 on the wing area for five of the six, 0.002–0.007 too little on the two tapered wings of aspect ratio 4 from Mach 1.2 to 1.5 (0.007–0.024 measured). Before build 342: flat where the measured drag rises, up to 0.008 off                                                                                                                                                                                                                                                                           |
-| Apogee of measured flights                                               | 23 rockets from RASAero II's example files, Mach 0.55–3.6, up to 121,000 ft                                                                                                 | mean error 5.9%, bias +2.1% (RASAero II: 5.0%, −2.8%)                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Apogee of measured flights                                               | 24 rockets (23 from RASAero II's example files, one from its builder's report), Mach 0.55–3.6, up to 121,000 ft                                                                                                 | mean error 5.6%, bias +2.0% (RASAero II: 5.0%, −2.9%)                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Drag above Mach 2 measured in a flight                                   | Qu8k's flight recorder, Mach 2.0–2.8 coasting, 27,000–54,000 ft                                                                                                             | app 12–22% high; the rocket bled tracking smoke into its base, which lowers its drag                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Drag from Mach 1.5 through Mach 1 measured in a flight                  | Falcon 98's Blue Raven accelerometer, coasting, Mach 1.5–0.4, 24,000–42,000 ft (check case `falcon98-coast`)           | 16.0% mean, bias −14.3%: within 4% below Mach 0.7, 12–17% too little at Mach 0.8–0.95, 20–26% too little from Mach 1 to 1.5 (open: see AERODYNAMICS.md gap 20) |
 | Drag from Mach 2.1 down measured in a flight                             | Proto's flight recorder, coasting and falling, shape from a photograph                                                                                                      | app within 8%, a little high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | How drag changes with height in a supersonic coast                       | Four tracked two-stage flights, Mach 3.3–1.6, 28,000–70,000 ft                                                                                                              | the app's rise is 0–4% more than the flights'                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Apogee and coast drag of weighed, logged hobby rockets                   | 7 flights of 3 rockets, Harvey Mudd College data, Mach 0.3–0.9                                                                                                              | as their design files are set up (polished, no rail buttons): apogee 13.8% high, drag 15.7% low; with regular paint and rail buttons: apogee 3.5%, drag 6.7%                                                                                                                                                                                                                                                                                                                                                     |
@@ -66,10 +67,10 @@ brackets, number of points):
 | Grade | Below Mach 0.8   | Mach 0.8–1.2     | Mach 1.2–3        | Mach 3–5          |
 | ----- | ---------------- | ---------------- | ----------------- | ----------------- |
 | 1     | 8.5% (+5.1), 4   | 7.4% (−2.5), 23  | 12.2% (+12.0), 34 | 9.3% (+9.3), 7    |
-| 2     | 15.0% (−11.7), 3 | 11.3% (−4.3), 39 | 7.5% (+0.8), 45   | 4.5% (−0.5), 6    |
+| 2     | 9.7% (−4.8), 7   | 12.4% (−6.3), 45 | 8.6% (−1.0), 49   | 4.5% (−0.5), 6    |
 | 3     | 5.6% (+2.6), 4   | 7.9% (−7.9), 4   | 7.0% (−7.0), 8    | 15.4% (−15.4), 10 |
 
-(Rerun for build 351 after the audit of every check case against its report. First the Aerobee 150A, RM L56G24 and
+(Grade 2 rerun Nov 30, 2026 with the Falcon 98 coast drag added (14 points, 20–26% too little from Mach 1 to 1.5; gap 20 in AERODYNAMICS.md); without it, 15.0% (−11.7), 11.3% (−4.3), 7.5% (+0.8). Rerun for build 351 after the audit of every check case against its report. First the Aerobee 150A, RM L56G24 and
 TM-2005-213541 (grade 3, 2 and 1): the Aerobee's drag on the right reference area, TM-2005-213541's fins at their
 real (tapering) thickness, RM L56G24's Kármán nose and instrument fairings; that gave 9.7% (+7.0), 7.3% (−2.8), 11.4%
 (+10.7), 6.9% (+6.2); 15.1% (−11.6), 10.6% (−5.7), 7.7% (+1.1). Then the rest: RM L55G28a moved to grade 2 (its
@@ -401,6 +402,7 @@ the evidence" in [AERODYNAMICS.md](AERODYNAMICS.md)).
 | Raven, LDRS-26                             | 1.15     | 8,815         | barometric altimeter                 | −2.2%      | +22.1% |
 | Rabia                                      | 1.21     | 12,745        | barometric altimeter                 | −8.5%      | +6.5%  |
 | Torrent                                    | 1.29     | 12,807        | barometric altimeter                 | +2.5%      | +13.1% |
+| Falcon 98 (N1000W), Black Rock 2026        | 1.79     | 43,610        | GPS                                  | −5.3%      | +0.5%  |
 | Kline-Rogers L500 rocket, USXRL-89         | 1.92     | 24,771        | optical tracking                     | +7.0%      | −7.9%  |
 | Kinsel A-601 (P4935)                       | 2.05     | 42,771        | GPS                                  | −3.9%      | +0.7%  |
 | Full Metal Jacket, BALLS 005               | 2.28     | 37,981        | optical tracking                     | +2.1%      | +0.1%  |
@@ -411,14 +413,23 @@ the evidence" in [AERODYNAMICS.md](AERODYNAMICS.md)).
 
 | Mean absolute error (bias) | Flights | RASAero II   | App          |
 | -------------------------- | ------- | ------------ | ------------ |
-| All                        | 23      | 5.0% (−2.8%) | 5.9% (+2.1%) |
+| All                        | 24      | 5.0% (−2.9%) | 5.6% (+2.0%) |
 | Below Mach 0.8             | 8       | 4.7% (−4.2%) | 3.2% (+1.0%) |
 | Mach 0.8–1.2               | 6       | 6.1% (−6.1%) | 6.1% (+1.3%) |
-| Above Mach 1.2             | 9       | 4.7% (+0.7%) | 8.1% (+3.5%) |
+| Above Mach 1.2             | 10      | 4.7% (+0.1%) | 7.3% (+3.2%) |
 
-Compared as true heights the app is 8.4% off (+6.9%) and RASAero II 5.4% (+1.8%). RASAero II's figures above moved
+Compared as true heights the app is 8.1% off (+6.6%) and RASAero II 5.4% (+1.5%). RASAero II's figures above moved
 in build 350 (5.2% to 5.0%) only because its predicted apogees are turned into altimeter readings with the app's air,
 which build 350 changed aloft.
+
+**Falcon 98 (added Nov 30, 2026)** is the first flight here with its drag measured through the whole coast, not only its
+apogee: the builder's Blue Raven accelerometer, from the flight report she published (Black Rock, September 19, 2026;
+GPS apogee 43,610 ft; tower-launched, so no rail guides). Its apogee agrees (+0.5%) only because two errors cancel:
+the coast drag the flight measured is 20–26% above the app's from Mach 1 to 1.5 (check case `falcon98-coast`, below),
+and RASAero's N1000W thrust curve, flown here as for every flight, has about 8% less impulse than the report rebuilds
+from the same accelerometer. RASAero II's own prediction is its author's run with the fins entered as 1/8 in square
+slabs; with them as the 0.180 in rounded plate it gives 45,600 ft (+4.6%), and its drag on the fins as built
+(hexagonal) runs about as far under the measurement as the app's does.
 
 Three more flights, shared by flyers with their permission (their design files stay out of this repository). The two
 Estes flights were logged by an altimeter that reports peak and average acceleration, coast-to-apogee and
@@ -498,9 +509,9 @@ were really finished isn't recorded:
 
 | Finish given to the "zero roughness" rockets            | Mean error | Bias  | Above Mach 1.2                              |
 | ------------------------------------------------------- | ---------- | ----- | ------------------------------------------- |
-| Polished, 2 µm (as the files say; the headline numbers) | 5.9%       | +2.1% | 8.1%                                        |
-| Smooth paint, 20 µm                                     | 5.9%       | +0.6% | 7.9%                                        |
-| Regular paint, 60 µm                                    | 8.7%       | −6.4% | 10.5% (8 flights: one falls below Mach 1.2) |
+| Polished, 2 µm (as the files say; the headline numbers) | 5.6%       | +2.0% | 7.3%                                        |
+| Smooth paint, 20 µm                                     | 5.7%       | +0.5% | 7.2%                                        |
+| Regular paint, 60 µm                                    | 8.4%       | −6.1% | 9.4% (9 flights: one falls below Mach 1.2)  |
 
 Regular paint on all of them overshoots (the student rockets then come out 7–13% low, the L500 25% low), so the real
 finishes were probably mixed, and smoother on these rockets than on the weighed hobby rockets further down, which

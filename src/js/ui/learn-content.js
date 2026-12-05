@@ -632,9 +632,9 @@ export function learnChapters() {
         `<div class="tblwrap"><table><thead><tr><th>What</th><th>Measured against</th><th>Mean error</th></tr></thead><tbody>` +
         [
           [
-            "Apogee, 23 flights, Mach 0.55 to 3.5 (check)",
+            "Apogee, 24 flights, Mach 0.55 to 3.5 (check)",
             "Altimeters, GPS, accelerometers and tracking",
-            "5.9% (RASAero II: 5.0%)",
+            "5.6% (RASAero II: 5.0%)",
           ],
           ["Drag, Arcas sounding rocket, Mach 1.5 to 4.6 (check)", "NASA TN D-4014, wind tunnel", "5.5%"],
           [

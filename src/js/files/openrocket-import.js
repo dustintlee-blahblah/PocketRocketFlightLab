@@ -14,6 +14,26 @@ import { orkBooster, orkFirstStage, orkMotorExtras, orkRecovery, orkSustainer } 
 import { orkReading, orkReadStages } from "./ork-parts.js";
 import { elKid } from "./ork-xml.js";
 /**
+ * Files from OpenRocket before 22.02 (file format 1.8 and older) say whether an override covers a part's subparts with
+ * one flag, <overridesubcomponents>, which OpenRocket's own reader still applies to the weight, the CG and the drag
+ * coefficient alike (RocketComponent.setSubcomponentsOverridden). Newer files have a flag for each. Each old flag is
+ * written here as the three new ones (where the part doesn't already have them), so the rest of the reader needs to
+ * know only the new names.
+ * @param {Document} doc the design, changed in place
+ */
+export function legacyOverrides(doc) {
+  for (const el of [...doc.getElementsByTagName("overridesubcomponents")]) {
+    const part = el.parentNode;
+    for (const k of ["mass", "cg", "cd"]) {
+      const tag = "overridesubcomponents" + k;
+      if ([...part.children].some((c) => c.tagName === tag)) continue;
+      const n = doc.createElement(tag);
+      n.textContent = el.textContent;
+      part.insertBefore(n, el.nextSibling);
+    }
+  }
+}
+/**
  * Turns each reversed ("flipped") nose cone in an OpenRocket design into the transition it is: a tail cone from the
  * nose's base radius down to a point, its shoulder at the front.
  * @param {Document} doc the design, changed in place
@@ -56,6 +76,7 @@ export function unflipNoses(doc) {
 export function parseOrk(xml, opts = {}) {
   const doc = new DOMParser().parseFromString(xml, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("The design file could not be read as XML.");
+  legacyOverrides(doc);
   unflipNoses(doc);
   const rocket = doc.querySelector("openrocket > rocket") || doc.getElementsByTagName("rocket")[0];
   if (!rocket) throw new Error("No rocket was found in this file.");

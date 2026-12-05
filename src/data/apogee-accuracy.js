@@ -6,7 +6,7 @@
  * for 1σ (about 2 flights in 3) and 90% prediction intervals: Student's t for that many flights, times sqrt(1 + 1/n).
  */
 export const APO_ACCURACY = {
-  flights: 23,
+  flights: 24,
   bands: [
     {
       lo: 0,
@@ -29,11 +29,11 @@ export const APO_ACCURACY = {
     {
       lo: 1.2,
       hi: 99,
-      n: 9,
-      mean: -0.026,
-      sd: 0.0965,
-      k68: 1.1242,
-      k90: 1.9601
+      n: 10,
+      mean: -0.0239,
+      sd: 0.0913,
+      k68: 1.1104,
+      k90: 1.9226
     }
   ]
 };

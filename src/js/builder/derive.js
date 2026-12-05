@@ -127,7 +127,13 @@ export function bldOffList() {
   const out = [];
   const add = (id, O, k) => {
     if (O && O[k + "On"] === false && O[k] != null && isFinite(O[k]))
-      out.push({ id, k, v: O[k], ...(O.knownAll ? { all: true } : {}), ...(O.knownCalc ? { calc: true } : {}) });
+      out.push({
+        id,
+        k,
+        v: O[k],
+        ...((k === "knownCg" && O.knownCgAll != null ? O.knownCgAll : O.knownAll) ? { all: true } : {}),
+        ...(O.knownCalc ? { calc: true } : {}),
+      });
   };
   if (!BLD) return out;
   ["cdOverride", "cdOverride2", "cdOverride3", "dryInertia", "bDryInertia", "s1DryInertia"].forEach((k) =>
@@ -157,7 +163,8 @@ export function bldOffApply(list) {
     if (!O || bldOvOn(O, e.k)) continue;
     O[e.k] = e.v;
     O[e.k + "On"] = false;
-    if (e.all) O.knownAll = true;
+    if (e.all && e.k === "knownCg") O.knownCgAll = true;
+    else if (e.all) O.knownAll = true;
     if (e.calc) O.knownCalc = true;
   }
 }
