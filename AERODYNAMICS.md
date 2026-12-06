@@ -88,9 +88,8 @@ The code is in `src/js/physics/drag-model.js`.
 | Term                                       | Mach      | Source                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Whether the flow follows it                | all       | Attached up to a 15° half-angle, fully separated past 25°, blended between. The separated share of the step counts as base area. TR R-100 checked its afterbody equation against flight data for slopes up to 15°, and the Arcas model's 15° boattail (NASA TN D-4013) keeps its base at or above free-stream pressure below Mach 0.95, which a separated tail cone could not.                                                                                                                                                                                                                                                      |
-| Wave drag of a boattail ending at the base | 0.88 – 2  | NASA TR R-100's equation 1 for conical afterbodies: (0.010·θ + 0.00071·θ²)/M · [1 − (base radius / maximum radius)ⁿ] on the maximum cross-section, θ the slope in degrees (at most 15), n = 4 below Mach 3.5 and 3 above. The report prints the first coefficient as 0.0010, a misprint the app carried until build 341 (see Boattails under "What the comparisons show"). It approximates the second-order theory of NACA TN 2972 (Jack). The report warns against using it below Mach 1, so it fades in from Mach 0.88 to 1 (measured boattail drag rises from Mach 0.9 to 1.05: NACA RM L56K22). Only the attached share counts. |
-| The same                                   | above 2.5 | Linear theory's 2·tan θ/β on the area the boattail takes away, 1 − (base radius / maximum radius)², times (1.15 − 0.058·θ°): 0.90 at 4.3°, 0.60 at 9.5°. Fitted to wind-tunnel pressure measurements on four conical boattails at Mach 2.5 and 3.5 (Rubin, Brazzel and Henderson, in MIL-HDBK-762 figure 5-144), within 0.004 of all eight points (equation 1 is within 0.008 of them at Mach 2.5). Blended with equation 1 from Mach 2 to 2.5.                                                                                                                                                                                     |
-| Below Mach 0.88                            |           | An attached boattail has no pressure drag of its own; it lowers the base drag (below).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Pressure drag of a boattail ending at the base | 1.05 and above | Linearized supersonic flow over the boattail's own outline behind a cylinder (von Kármán and Moore's stepwise sources), each station's pressure taken as the two-dimensional turn linear theory would need for it and that turn expanded exactly (Prandtl–Meyer). No fitted constant. Within 2% of Jack's second-order theory (NACA TN 2972), which TR R-100's equation 1 approximated; mean error 0.009 on 76 measurements from seven reports, cones of 3° to 15° and two curved boattails (equation 1, used until build 354: 0.018, all too little). Only the attached share counts. |
+| The same | below 1 | The Mach 1.05 value times 0.15 + 0.85·((M − 0.75)/0.25)³ (0.15 below Mach 0.75). Fitted to NACA RM A57I09's boattail pressures (Mach 0.6 to 0.975) and NASA TN D-4821's 3°, 5° and 10° boattails with their bases (Mach 0.4 to 0.9); each report left out of the fit is predicted within 0.008 and 0.022. |
 
 A boattail that ends before the base (more body behind it) has only the separation rule. Pods keep an older rule
 (see Protuberances, pods and tube fins).
@@ -206,7 +205,7 @@ All check cases together, by speed band (mean absolute error, mean signed error 
 | Drag                              | 10.1% (+7.6)   | 7.4% (−0.3)    | 9.3% (+6.9)    | 3.9% (+3.5)    |
 | What fins or wings add, in Cd     |                | 0.020 (+0.016) | 0.020 (−0.011) | 0.007 (0.000)  |
 | A nose's pressure drag, in Cd     |                |                | 0.008 (+0.007) | 0.005 (+0.005) |
-| A boattail's pressure drag, in Cd |                | 0.025 (−0.017) | 0.015 (−0.011) |                |
+| A boattail's pressure drag, in Cd |                | 0.019 (−0.008) | 0.011 (−0.007) | 0.003 (+0.001) |
 | CP, share of length               | 2.4% (−2.4)    | 3.3% (−3.2)    | 3.2% (−1.2)    | 2.4% (−2.4)    |
 | CNα                               | 17.7% (−17.7)  | 19.8% (−19.8)  | 10.1% (+2.8)   | 9.3% (−7.8)    |
 
@@ -761,7 +760,22 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
       flights, the final test, did not improve: the 24 measured flights 5.6% to 5.9% (bias +2.0% to +0.6%), the
       seven logged hobby flights 3.5% to 3.7% on apogee and 6.7% to 7.7% on coast drag. Finless, smooth test bodies
       are not a real rocket's base, so it stays out.
-16. **Boattails: what is still off.** (a) Short boattails of 3° to 10° that leave most of the base (0.65 to 0.94
+16. **Boattails: what is still off.** _Build 354 replaced the boattail's pressure drag (see Boattails above), which
+    settles (a), (b) and (d) below as far as the measurements go: short boattails that leave most of the base (TM
+    X-1960: mean error 0.019 to 0.004 at 5° to 10°), drag below Mach 0.9 (TN D-4821's boattails with their bases:
+    0.013 low to 0.002 low), and curved boattails (RM E51C06: 0.038 and 0.034 to 0.062 and 0.057 against 0.064 and
+    0.057 measured; RM L51L03 within 0.011 from Mach 1.2). Over every boattail measured alone the mean error went
+    from 0.025 to 0.019 between Mach 0.8 and 1.2 and from 0.019 to 0.012 above; with the base behind it, from 0.008,
+    0.014, 0.010 to 0.004, 0.003, 0.008 (core cases, three speed bands). What is left: RM A57I09's long 6° boattail
+    from Mach 1 to 1.2 (0.099 to 0.140 measured, 0.069 here); TN D-4821's 10° boattails at Mach 0.9 (0.02 to 0.04
+    low); the base behind a boattail, where three rules with the angle in them (Love's, TN 3819; and two fitted forms)
+    were tried on every base and total measured and none predicted the reports left out better than the present one;
+    and RM L56K22's totals near Mach 1, 0.03 to 0.06 above measured (its bases read near free-stream pressure there).
+    Whole models with boattails, which the app already gave too much drag (gap 15), get 1 to 4 points more: RM
+    L51L03's, the one whose boattail pressures were measured in flight and now agree, goes from 0% to 18% too much
+    above Mach 1.15, so its earlier agreement was the old boattail drag hiding an excess elsewhere on the body. None
+    of the measured flights has an attached boattail, so the apogee figures did not move. The earlier notes follow._
+    (a) Short boattails of 3° to 10° that leave most of the base (0.65 to 0.94
     of the diameter): 0.01 to 0.02 too little pressure drag at Mach 1.2 to 1.3 (NASA TM X-1960, 10 boattails; the
     15° ones are within 0.01). The equation's factor for the base's size, 1 − (base radius / maximum radius)⁴,
     falls off faster than these show as the base nears full size. (b) Below Mach 0.9 the app gives a boattail no
@@ -997,6 +1011,21 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
     flow on 116 (its drag climbs from Mach 0.6); supersonic drag 14–20% under on the bumpy bodies (the bumps' wave
     drag). These are area-rule research bodies, not rockets, but neither alternative generalized better, so the app
     stays as it is.
+    **Where the app sits off centre (Dec 6, offline; nothing changed).** Counting each source report once, the
+    app's total drag runs a few percent high on the measured models: median +4.9% below Mach 0.85 (9 sources high, 7
+    low), +3.5% from 0.85 to 1.15 (10 and 8), +6.0% from 1.15 to 2.5 (19 and 8), +6.0% above (8 and 3); the 24
+    measured flights go the other way (apogees 2.0% high, so their drag a little low). The largest offsets belong to
+    sources, not terms: RM L53D14a's eight blunted bodies are 14–48% high from Mach 0.9 to 1.5 at every cap size from 3.5% to 65% of the
+    frontal area, so it is not the cap. Factors per term and Mach band fitted to everything and held out by source
+    can zero the R-100 bank's and the core cases' supersonic bias, but only by cutting nose and friction drag 10–20%,
+    which pushes the watch list, the components and the sealed bodies the other way. Two term-level findings have
+    independent support: (a) above Mach 1.2 the app's slender noses carry more drag than both second-order
+    shock-expansion (the app's own method above Mach 2) and slender-body theory, which agree with each other: 13% more
+    at fineness 6, 22–34% at 7 to 15, and at Mach 2 the app's two methods differ by up to half. Using shock-expansion
+    from Mach 1.2 (full by 1.6) wherever the shock is attached takes 1–1.5 points off the supersonic bias of the bank,
+    the core cases and Proto's coast, and moves the flights from 5.64% to 5.75%. (b) Boattail pressure drag is low in
+    six reports at every Mach number, and below Mach 0.9 the app has none, while the base behind a boattail runs high,
+    so the totals mostly agree: a wrong split, which gap 16 describes.
 
 ## Further reading for the open gaps
 

@@ -408,6 +408,133 @@ export const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
  * @returns {number} 0 (attached) to 1 (separated)
  */
 export const boattailSeparated = (deg) => smooth01((deg - 15) / 10);
+/* ---------- a boattail's pressure drag ----------
+   Above Mach 1.05: linearized supersonic flow over the boattail's own outline behind a cylinder, by von Kármán and
+   Moore's stepwise method (sources on the axis, each starting where its Mach cone meets the surface at one station,
+   its strength set so the flow follows the surface at the next). Each station's pressure is then taken as the
+   two-dimensional turn that linear theory would need for it, and that turn is expanded exactly (Prandtl–Meyer) in
+   place of linear theory's 2δ/β, which is too much suction for a large turn. No constant is fitted. It agrees with
+   Jack's second-order theory (NACA TN 2972, the theory TR R-100's equation 1 was written to approximate: 0.018,
+   0.057 and 0.094 for 3°, 7° and 11° boattails at Mach 1.5 and an area ratio of 0.6; this gives 0.018, 0.056 and
+   0.096) and with 76 measurements from seven reports (mean error 0.009 on the body's cross-section, equation 1's
+   0.018, all of it too little): NASA TM X-1960's 3° to 15° cones at Mach 1.22 and 1.32 (0.005), NACA RM
+   L56K22's 3° to 8° cones (0.010), RM L54C16 (0.009), MIL-HDBK-762 figure 5-144 at Mach 2.5 and 3.5 (0.003), and
+   two curved boattails, which equation 1 could not tell from cones: RM E51C06's at Mach 1.79 and 1.99 (0.062 and
+   0.057; measured 0.064 and 0.057; equation 1 0.038 and 0.034) and RM L51L03's from Mach 1.2 to 1.6 (within 0.011).
+   A short boattail keeps nearly the two-dimensional suction of its corner, which equation 1's factor for the base's
+   size missed; a long one recovers towards the free stream. One report disagrees: RM A57I09's 6° boattail two
+   diameters long has 0.099 at Mach 1.2 and 0.133 at Mach 1.05, this gives 0.069.
+   Below Mach 1: the Mach 1.05 value times g(M) = 0.15 + 0.85·((M − 0.75)/0.25)³ (0.15 below Mach 0.75). Fitted to
+   RM A57I09's measured pressure drag from Mach 0.6 to 0.975 and NASA TN D-4821's 3°, 5° and 10° boattails with
+   their bases from Mach 0.4 to 0.9; each report left out of the fit in turn is predicted within 0.008 (TN D-4821)
+   and 0.022 (RM A57I09, whose peak at Mach 1.025 is not reached). Not explained: TN D-4821's 10° boattails at Mach
+   0.9 (0.03 to 0.04 more than this), and RM L56K22's bases behind its boattails near Mach 1 (lower than the base
+   rule by 0.03 to 0.06 of drag; that rig's sting ran through a nozzle).
+   Only the attached share of a tail cone steeper than 15° counts (boattailSeparated). */
+const BT_M = [
+    1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 10,
+  ],
+  BT_SUB = 0.15,
+  BT_RISE_M = 0.75,
+  BT_N = 80;
+/** Prandtl–Meyer angle (rad) at Mach M ≥ 1. */
+const pmAngle = (M) => {
+  const b = Math.sqrt(Math.max(M * M - 1, 0));
+  return Math.sqrt(6) * Math.atan(b / Math.sqrt(6)) - Math.atan(b);
+};
+/** Mach number for a Prandtl–Meyer angle (rad). */
+function pmMach(nu) {
+  let lo = 1,
+    hi = 60;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (pmAngle(mid) < nu) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+/**
+ * Pressure drag of a boattail behind a cylinder at Mach M, on the cross-section it starts from.
+ * @param {(x:number)=>number} rOf radius at distance x from the boattail's start, m
+ * @param {number} len its length, m
+ * @param {number} M Mach number (above 1)
+ * @returns {number}
+ */
+function boattailWave(rOf, len, M) {
+  const be = Math.sqrt(M * M - 1),
+    nu0 = pmAngle(M),
+    q = 0.7 * M * M,
+    p0 = Math.pow(1 + 0.2 * M * M, 3.5),
+    xi = [],
+    k = [];
+  let drag = 0,
+    cpPrev = 0,
+    rPrev = Math.max(rOf(0), 1e-9);
+  const r1 = rPrev;
+  for (let j = 1; j <= BT_N; j++) {
+    const x0 = (len * (j - 1)) / BT_N,
+      x = (len * j) / BT_N,
+      r = Math.max(rOf(x), 1e-9 * r1);
+    xi.push(x0 - be * rPrev);
+    let v = 0;
+    for (let i = 0; i < k.length; i++) {
+      const z = (x - xi[i]) / (be * r);
+      if (z > 1) v += be * k[i] * Math.sqrt(z * z - 1);
+    }
+    const zn = (x - xi[j - 1]) / (be * r);
+    k.push(zn > 1 ? ((r - rPrev) / (x - x0) - v) / (be * Math.sqrt(zn * zn - 1)) : 0);
+    let u = 0,
+      w = 0;
+    for (let i = 0; i < k.length; i++) {
+      const z = (x - xi[i]) / (be * r);
+      if (z > 1) {
+        u -= k[i] * Math.acosh(z);
+        w += be * k[i] * Math.sqrt(z * z - 1);
+      }
+    }
+    // linear theory's pressure as a two-dimensional turn, expanded (or compressed) exactly from the free stream
+    const lin = -2 * u - w * w,
+      nu = nu0 - (lin * be) / 2;
+    let cp = lin;
+    if (nu > 0) {
+      const M2 = pmMach(Math.min(nu, 2.2));
+      cp = (p0 * Math.pow(1 + 0.2 * M2 * M2, -3.5) - 1) / q;
+    }
+    // near the axis of an afterbody that closes to a point linear theory's recompression has no limit; the rise is
+    // held to the free stream's own pressure (it matters only on such afterbodies above Mach 3, where nothing is measured)
+    cp = Math.min(cp, 1 / q);
+    drag -= (j === 1 ? cp : (cp + cpPrev) / 2) * (rPrev * rPrev - r * r);
+    cpPrev = cp;
+    rPrev = r;
+  }
+  return Math.max(drag / (r1 * r1), 0);
+}
+/**
+ * A boattail's pressure drag at each Mach number of BT_M, for aero() (the outline is fixed, so it is worked once).
+ * @param {object} sg the body's last segment (a shrinking transition)
+ * @returns {number[]}
+ */
+function boattailTable(sg) {
+  return BT_M.map((M) => boattailWave((x) => segR(sg, x), sg.len, M));
+}
+/**
+ * A boattail's pressure drag coefficient on the cross-section it starts from, at any Mach number.
+ * @param {number[]} tab from boattailTable
+ * @param {number} M Mach number
+ * @returns {number}
+ */
+function boattailCd(tab, M) {
+  const top = BT_M.length - 1;
+  if (M >= BT_M[top]) return tab[top] * (BT_M[top] / M) ** 2; // past the table: with the vacuum limit, 1/M²
+  let c = tab[0];
+  if (M > BT_M[0]) {
+    let i = 1;
+    while (i < top && BT_M[i] < M) i++;
+    c = tab[i - 1] + ((tab[i] - tab[i - 1]) * (M - BT_M[i - 1])) / (BT_M[i] - BT_M[i - 1]);
+  }
+  if (M >= 1) return c;
+  return c * (BT_SUB + (1 - BT_SUB) * Math.pow(Math.min(Math.max((M - BT_RISE_M) / (1 - BT_RISE_M), 0), 1), 3));
+}
 /**
  * Transonic blend weight: 0 below Mach 0.8, rising smoothly to 1 at Mach 1.
  */
@@ -1495,6 +1622,8 @@ export function aero(D) {
            equation against flight data for slopes up to 15°, and the Arcas model's 15° boattail (NASA TN D-4013)
            keeps its base at or above free-stream pressure below Mach 0.95, which a separated tail cone could not. */
         attT: bt > 0 ? 1 - boattailSeparated(bt * (180 / Math.PI)) : 0,
+        // the boattail's pressure drag against Mach number (boattailTable), on the cross-section it starts from
+        wave: bt > 0 && boattailSeparated(bt * (180 / Math.PI)) < 1 ? boattailTable(ls) : null,
         fins: fins
           .filter((f) => f.pod == null)
           .map((f) => tn3819FinTerm(f, L, 2 * radiusAtSegs(segs, f.xLead + f.a, R))),
@@ -1926,49 +2055,16 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
   // OpenRocket flies it)
   const lastOvr = A.segs.length > 0 && A.segs[A.segs.length - 1].cdo > 0;
   if (A.baseArea > 0 && !lastOvr) base += (cbBase * Math.max(A.baseArea - Math.min(nozzleArea, A.baseArea), 0)) / S;
-  /* The pressure (wave) drag of a boattail ending at the base, above Mach 1. TR R-100's
-     equation 1 for conical afterbodies: (0.010·θ + 0.00071·θ²)/M · [1 − (base radius / maximum radius)^n] on the
-     maximum cross-section, θ the afterbody's slope in degrees, n = 4 below Mach 3.5 and 3 above.
-     The report prints the first coefficient as 0.0010, a misprint: its own figure 13(a) plots the equation at Mach
-     1.2 for afterbodies 1.78, 3.5 and 5 diameters long, and those curves are only reproduced with 0.010 (a cone 1.78
-     diameters long to a point reads 0.29; the equation gives 0.288 with 0.010 and 0.159 with 0.0010). The report
-     says the term "approximates the second-order theoretical values calculated by Jack" (NACA TN 2972), and with
-     0.010 it does: at Mach 1.5 and an area ratio of 0.6 Jack's 3°, 7° and 11° boattails have 0.018, 0.057 and 0.094,
-     the equation 0.016, 0.045 and 0.084 (0.004, 0.018 and 0.041 as printed). Until build 341 the app used the
-     printed 0.0010. Measured pressure drag agrees with the corrected value: 3° to 8° cones at Mach 1.05 to 1.3 (NACA
-     RM L56K22: the equation is 0.01 to 0.02 low, 0.02 to 0.06 as printed), a 6° boattail at Mach 1 to 1.4 (NACA RM
-     A57I09), 15° cones at Mach 1.22 and 1.32 (NASA TM X-1960: within 0.01; half the measured drag as printed) and
-     the free-flight afterbodies of figure 13(a) itself (within 0.012; up to 0.07 low as printed). On short
-     boattails of 3° to 10° that leave most of the base (TM X-1960) it is still 0.01 to 0.02 low.
-     The report checked the equation against flight data for slopes under 15° and warns against using it below Mach
-     1, so it fades in through the transonic drag rise, from Mach 0.88 to 1 (RM L56K22's boattail drag rises from
-     Mach 0.9 to 1.05). Only the attached share of a steeper cone counts (the rest is already base area, above).
-     Nothing measures a conical boattail alone between Mach 1.4 and 2.5 (AERODYNAMICS.md, gap 16c). A curved one
-     gets about half its measured pressure drag here (NACA RM E51C06, gap 16d): the slope is taken from the end radii.
-     The report's flight data stop near Mach 2. From Mach 2.5 the drag is taken from wind-tunnel measurements of
-     conical boattails behind a cylinder at Mach 2.5 and 3.5 (Rubin, Brazzel and Henderson, US Army Missile Command
-     RD-TR-70-5, as MIL-HDBK-762 figure 5-144 gives them: slopes of 4.3° to 9.5°, bases 0.73 and 0.82 of the
-     diameter). They follow linear theory's 2·tan θ/β acting on the area the boattail takes away,
-     1 − (base radius / maximum radius)², less a share that grows with the slope: × (1.15 − 0.058·θ), 0.90 at 4.3°
-     and 0.60 at 9.5°, within 0.004 of all eight measurements (equation 1 is within 0.008 of them at Mach 2.5; the
-     handbook's own theory chart, figure 5-122, is linear theory without the reduction, up to 1.5 times the
-     measurements). The two are blended from Mach 2 to 2.5, so each is used where it was measured. */
-  if (M > 0.88 && A.baseB && A.baseB.attT > 0 && !lastOvr) {
-    const B = A.baseB,
-      th = Math.min(B.btDeg, 15),
-      h = Math.min(Math.max(B.hD, 0), 1),
-      eq1 =
-        ((smooth01((M - 0.88) / 0.12) * (0.01 * th + 0.00071 * th * th)) / Math.max(M, 1)) *
-        (1 - Math.pow(h, M < 3.5 ? 4 : 3)),
-      wHi = smooth01((M - 2) / 0.5),
-      lin =
-        wHi > 0
-          ? ((2 * Math.tan((th * Math.PI) / 180)) / Math.sqrt(M * M - 1)) *
-            (1 - h * h) *
-            Math.min(Math.max(1.15 - 0.058 * th, 0.3), 1)
-          : 0;
-    pressure += (B.attT * mix(eq1, lin, wHi) * Math.PI * B.rF * B.rF) / S;
-  }
+  /* The pressure drag of a boattail ending at the base (boattailCd, above): linearized supersonic flow over its own
+     outline with exact expansion from Mach 1.05 up, and a share of that below Mach 1. Until build 354 this was TR
+     R-100's equation 1 for conical afterbodies, (0.010·θ + 0.00071·θ²)/M · [1 − (base radius / maximum radius)⁴]
+     (the report prints 0.0010, a misprint its own figure 13(a) shows), faded in from Mach 0.88 to 1, and from Mach
+     2.5 a fit to MIL-HDBK-762 figure 5-144. Equation 1 was 0.01 to 0.025 low on short boattails that leave most of
+     the base (NASA TM X-1960), gave a curved boattail the drag of a cone between its end radii (two thirds to half
+     of what NACA RM E51C06 and RM L51L03 measured), and gave none below Mach 0.88. Only the attached share of a
+     cone steeper than 15° counts (the rest is already base area, above). */
+  if (A.baseB && A.baseB.attT > 0 && A.baseB.wave && !lastOvr)
+    pressure += (A.baseB.attT * boattailCd(A.baseB.wave, M) * Math.PI * A.baseB.rF * A.baseB.rF) / S;
   for (const f of A.fins) {
     if (f.cdo > 0) continue;
     const Mn = M * f.cosL,

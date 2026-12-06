@@ -23,6 +23,15 @@ version.
   (screenshot) first, which keeps the app from growing by the size of a PDF reader. A very large image is stored at
   2,400 pixels across.
 
+**Drag**
+
+- **A boattail's drag is worked from its own shape.** The pressure drag of a tail cone that ends at the base now
+  comes from supersonic flow theory over the boattail's outline (above Mach 1.05) in place of a handbook equation
+  for cones. Short tail cones that leave most of the base get 0.01 to 0.025 more drag coefficient above Mach 1 (as
+  measured), a curved tail cone is no longer treated as a straight one (it had half to two thirds of its measured
+  drag), and a tail cone has a small pressure drag below Mach 0.9, where it had none. Against every boattail
+  measured by itself the error is about a third less. Rockets without a tail cone are unchanged.
+
 **Opening other programs' files**
 
 - **RASAero II protuberances are read by their kind.** An inclined plate at 60° or steeper is now a blunt plate, a
