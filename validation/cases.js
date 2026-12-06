@@ -840,6 +840,802 @@ E51C06_CASES.push({
   pts: E51C06_PTS.cdAftPressure,
 });
 
+/* Four reports read in build 354 for the boattail and 60°-fin gaps (PDFs in the reference library).
+
+   NACA RM L54C16 (de Moraes and Nowitzky, 1954): three cone-cylinders 18.90 in long and 2.40 in across (fineness
+   7.87), 10° half-angle conical nose, in the Wallops preflight jet at Mach 1.59, Reynolds number 17.8 million on
+   the length, natural transition (turbulent at the base). Model 1 ends square; models 2 and 3 end in conical
+   boattails of 5° and 10° to a 1.60 in base (figure 2's orifice radii put the base radius at 0.80 in on both: area
+   0.444 of the maximum), so 4.57 in and 2.27 in long (1.90 and 0.945 diameters, as figures 5(a) and 7 show). The
+   table's 1.120 in for model 3's orifice at 0.924 of the length doesn't fit a 10° cone through its other two (1.05
+   would): a misprint, not used. Power off: boattail pressure drag (figure 5(b), from the measured pressures; model
+   3's from two orifices with the curve drawn parallel to theory, so grade 2), base pressure coefficient (figure 6:
+   −0.195, −0.120, −0.093, stated accuracy ±0.005) times the base's share of the area. Figure 7's afterbody drag
+   (0.195, 0.088, 0.130) is their sum within 0.003. This is the first measurement here of a conical boattail alone
+   between Mach 1.4 and 2.5 (AERODYNAMICS.md, gap 16c).
+
+   NACA TN 3708 (Bromm and Goodwin, 1956; supersedes RM L53I29b): seven bodies of fineness 8 (8 in long, 1 in across)
+   shaped for least wave drag by NACA TN 2550, in the Langley 9-inch tunnel at Mach 1.62, 1.93, 2.41. Model 7 has no
+   boattail: it is the von Kármán ogive (the equation's limit), which the app has exactly (Haack, parameter 0).
+   Base drag from figure 5 after the boundary layer has turned turbulent ahead of the base (the abrupt drop the
+   report describes): stated accuracy ±0.002. Models 1 to 6 are not entered: their afterbodies are S-shaped (no
+   slope where they leave the greatest diameter and none at the base), which no tail cone shape here describes.
+
+   NACA RM L51L03 (Stoney, 1952): a rocket-propelled body of fineness 8.91 in free flight, Mach 0.6 to 1.9, with
+   pressures measured at eight stations and the base. Figure 1 and the text's equations: 66.8 in long, 7.5 in
+   across at 80% of the length; ahead of that r/R = 1 − (x/L − 0.8)²/0.64 (the app's parabolic nose, parameter 1,
+   53.44 in long), behind it r/R = 1 − 14.063·(x/L − 0.8)² to a 3.28 in base (area 0.191): exactly a shrinking
+   parabolic transition of parameter 1, 13.36 in long, ending at 17.5° ("sharply convergent"). Three 45° swept
+   untapered fins of 9 in chord, 0.25 in thick with 3 in wedges each end (hexagonal, 2.78%), tips 12.6 in from the
+   axis (exposed area 1.69 sq ft in all: 9.0 in of span), root trailing edge at station 60.5, so the roots run
+   from just ahead of the greatest diameter onto the boattail. Wood with a clear lacquer finish (scored polished from build 354, as for RM L51E18 below).
+   Figure 11(a): the boattail's pressure drag from the integrated pressures (the text's table gives 0.157 at Mach
+   1.4, which the trace here reads as 0.159: 0.002 taken off every reading). Figure 11(c): total drag (the mean of
+   three identical models of the report's reference 1, without this model's nose boom); Reynolds number from
+   figure 3. Total drag at Mach 1.0 to 1.1 is left out (the report: least reliable through the drag rise).
+
+   NACA RM L52D29 (Hopko and Sandahl, 1952): the vehicle of TR R-100's configuration 11 (same body ordinates, 8°
+   boattail and 60° delta fins) flown with four fins (model 1, to Mach 2.7) and with two of its fins replaced by
+   wings of 200 to 242 sq in exposed area. Wing 2 is the fin itself scaled 1.95 times (root 20.598 in, tip 1.95,
+   exposed span 10.725, 0.250 in thick, bevels 1.462 and 0.731 in along the chord); wing 5 is a 60° delta with
+   NACA 65A003 sections (root 18.612, span 10.746, entered as the app's airfoil section at 3%). Root trailing
+   edges at station 49.22. Figure 8: wing plus interference drag on the exposed wing area (stated accuracy
+   ±0.001), which the report got by taking a body with two fins off each winged model. Figure 7(a): model 1's
+   total drag (±0.010), entered above Mach 2 only: below that it repeats configuration 11 (0.369, 0.329, 0.299,
+   0.273 at Mach 1.2, 1.4, 1.6, 2.0 against that case's 0.386, 0.332, 0.300, 0.265). Reynolds number from figure 6
+   (on the fins' 5.78 in mean chord: 0.20 to 1.11 million per inch from Mach 1.2 to 2.7). */
+const L54C16 = (beta) => {
+  const nose = 1.2 / Math.tan((10 * Math.PI) / 180),
+    tail = beta ? 0.4 / Math.tan((beta * Math.PI) / 180) : 0;
+  return partsOrk({
+    name: `RM L54C16 ${beta}° boattail`,
+    finish: "polished",
+    nose: { len: nose, shape: "conical", param: 0 },
+    parts: beta
+      ? [
+          { t: "tube", len: 18.9 - nose - tail, d: 2.4 },
+          { t: "tail", len: tail, d0: 2.4, d1: 1.6, fins: NO_FINS },
+        ]
+      : [{ t: "tube", len: 18.9 - nose, d: 2.4, fins: NO_FINS }],
+  });
+};
+const L54C16_CASES = [
+  ...[
+    [5, 0.034, 1],
+    [10, 0.087, 2],
+  ].map(([beta, v, grade]) => ({
+    id: `l54c16-b${beta}-pressure`,
+    grade,
+    ...(grade > 1 ? { unknown: "the pressure curve was drawn through two orifices, parallel to theory" } : {}),
+    title: `NACA RM L54C16, ${beta}° conical boattail to 0.67 of the diameter, Mach 1.59: its pressure drag`,
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cdAftPressure",
+    xml: L54C16(beta),
+    xmlBody: L54C16(0),
+    pts: [[1.59, v]],
+  })),
+  ...[
+    [0, 0.195],
+    [5, 0.053],
+    [10, 0.041],
+  ].map(([beta, v]) => ({
+    id: `l54c16-b${beta}-base`,
+    grade: 1,
+    title: `NACA RM L54C16, ${beta ? `${beta}° conical boattail` : "cone-cylinder with a square base"}, Mach 1.59: base drag`,
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cdBase",
+    xml: L54C16(beta),
+    pts: [[1.59, v, 17.8e6]],
+  })),
+];
+const TN3708_CASES = [
+  {
+    id: "tn3708-m7-base",
+    grade: 1,
+    title: "NACA TN 3708 model 7, von Kármán ogive of fineness 8 with a full base, Mach 1.62 to 2.41: base drag",
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cdBase",
+    xml: partsOrk({
+      name: "TN 3708 model 7",
+      finish: "polished",
+      nose: { len: 7.99, shape: "haack", param: 0 },
+      parts: [{ t: "tube", len: 0.01, d: 1, fins: NO_FINS }],
+    }),
+    pts: [
+      [1.62, 0.179, 9.5e6],
+      [1.93, 0.168, 9.7e6],
+      [2.41, 0.119, 7.0e6],
+    ],
+  },
+];
+const L51L03 = (fins, tail = true) =>
+  partsOrk({
+    name: "RM L51L03",
+    finish: "polished",
+    nose: { len: 53.44, shape: "parabolic", param: 1 },
+    parts: tail
+      ? [{ t: "tail", len: 13.36, d0: 7.5, d1: 3.28, shape: "parabolic", param: 1, fins: fins || NO_FINS }]
+      : [{ t: "tube", len: 0.01, d: 7.5, fins: NO_FINS }],
+  });
+// Reynolds number on the 66.8 in length, coasting (figure 3)
+const L51L03_RE = [
+  [0.8, 22e6],
+  [0.9, 26e6],
+  [1.2, 37.5e6],
+  [1.3, 41.5e6],
+  [1.4, 46e6],
+  [1.5, 51e6],
+  [1.6, 56e6],
+];
+const L51L03_CASES = [
+  {
+    id: "l51l03-boattail-pressure",
+    grade: 1,
+    title:
+      "NACA RM L51L03, parabolic boattail ending at 17.5° and 0.44 of the diameter, fins on it, free flight, Mach 1.05 to 1.6: its pressure drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdAftPressure",
+    xml: L51L03(null),
+    xmlBody: L51L03(null, false),
+    pts: [
+      [1.05, 0.184],
+      [1.2, 0.174],
+      [1.3, 0.167],
+      [1.4, 0.157],
+      [1.5, 0.145],
+      [1.6, 0.133],
+    ],
+  },
+  {
+    id: "l51l03-cd",
+    grade: 2,
+    unknown: "the finish (clear lacquer on wood; scored polished)",
+    title:
+      "NACA RM L51L03, parabolic body of fineness 8.91 with three 45° fins on its boattail, free flight, Mach 0.8 to 1.6: total drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cd",
+    xml: L51L03({ n: 3, cr: 9, ct: 9, s: 9, sw: 9, t: 0.25, edge: "beveled", le: 3, te: 3, aft: 6.3 }),
+    pts: [0.1, 0.106, 0.277, 0.265, 0.254, 0.2505, 0.2495].map((v, i) => [L51L03_RE[i][0], v, L51L03_RE[i][1]]),
+  },
+];
+const L52D29 = (fins) =>
+  partsOrk({
+    name: "RM L52D29",
+    finish: "polished",
+    nose: { len: 17.5, shape: "parabolic", param: 0.91 },
+    parts: [
+      { t: "tube", len: 32.72, d: 5, fins: fins || NO_FINS },
+      { t: "tail", len: 5.78, d0: 5, d1: 3.376 },
+    ],
+  });
+// Reynolds number per inch at a Mach number (figure 6, model 1's curve over its fins' 5.78 in mean chord)
+const l52d29Re = (M) => {
+  const T = [
+    [1.2, 0.2],
+    [1.4, 0.26],
+    [1.6, 0.346],
+    [1.8, 0.45],
+    [2.0, 0.57],
+    [2.2, 0.71],
+    [2.4, 0.865],
+    [2.6, 1.04],
+    [2.7, 1.11],
+  ];
+  for (let i = 1; i < T.length; i++)
+    if (M <= T[i][0])
+      return 1e6 * (T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (M - T[i - 1][0])) / (T[i][0] - T[i - 1][0]));
+  return 1.11e6;
+};
+const L52D29_CASES = [
+  ...[
+    [
+      "wing2",
+      "the configuration 11 fin scaled 1.95 times (flat plate 0.25 in thick, bevelled)",
+      { n: 2, cr: 20.598, ct: 1.95, s: 10.725, sw: 18.648, t: 0.25, edge: "beveled", le: 1.462, te: 0.731, aft: 1 },
+      242,
+      1,
+      undefined,
+      [0.0132, 0.0118, 0.0106, 0.0101, 0.0097, 0.0094, 0.0092, 0.0089],
+      1.2,
+    ],
+    [
+      "wing5",
+      "NACA 65A003 sections",
+      { n: 2, cr: 18.612, ct: 0.01, s: 10.746, sw: 18.602, t: 0.03 * 12.41, edge: "airfoil", aft: 1 },
+      200,
+      2,
+      "the 65A003 entered as the app's airfoil section; its rounded tip entered pointed",
+      [0.0087, 0.0082, 0.008, 0.0079, 0.008],
+      1.8,
+    ],
+  ].map(([id, name, wing, area, grade, unknown, vals, M0]) => ({
+    id: `l52d29-${id}`,
+    grade,
+    ...(unknown ? { unknown } : {}),
+    title: `NACA RM L52D29, 60° delta wing, ${name}, free flight, Mach ${M0} to 2.6: the drag the wing adds`,
+    tier: "free flight",
+    role: "check",
+    quantity: "cdFins",
+    xml: L52D29(wing),
+    xmlBody: L52D29(null),
+    pts: vals.map((v, i) => {
+      const M = +(M0 + 0.2 * i).toFixed(1);
+      return [M, +((v * area) / (Math.PI * 6.25)).toFixed(4), l52d29Re(M) / IN];
+    }),
+  })),
+  {
+    id: "l52d29-model1-cd",
+    grade: 1,
+    title: "NACA RM L52D29 model 1 (TR R-100's configuration 11 again), free flight, Mach 2.2 to 2.6: total drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cd",
+    xml: L52D29({
+      n: 4,
+      cr: 10.53,
+      ct: 1,
+      s: 5.5,
+      sw: 9.53,
+      t: 0.128,
+      edge: "beveled",
+      le: 0.75,
+      te: 0.375,
+      aft: -2.75,
+    }),
+    pts: [
+      [2.2, 0.2575],
+      [2.4, 0.246],
+      [2.6, 0.234],
+    ].map(([M, v]) => [M, v, l52d29Re(M) * 56]),
+  },
+];
+
+/* NACA RM L52B26 (Jackson, 1952): two half-scale RM-10s flown from Wallops, one polished, one with
+   60-mesh sand (grains 0.0098 in, "saturation density") cemented on the forward 84.6% of the body; both bodies had a
+   turbulent boundary layer without it. Total drag from figure 5: 0.255, 0.245, 0.238, 0.232, 0.227, 0.223 smooth and
+   0.305, 0.300, 0.292, 0.290, 0.288, 0.287 rough at Mach 1.1 to 1.6. Scored as what the roughness adds. The app has
+   one finish for the whole body, so its rough body is rough to the base and its fins stay polished: it carries sand
+   on about an eighth more wetted area than the flight did, which is why this is grade 2. Reynolds number on the
+   73.2 in length from figure 4, 20e6 at Mach 0.95 rising 52e6 per unit of Mach. */
+const L52B26_RE = (M) => (20e6 + (M - 0.95) * 52e6) / (73.2 * IN);
+const L52B26_CASES = [
+  {
+    id: "l52b26-sand",
+    grade: 2,
+    title:
+      "NACA RM L52B26, half-scale RM-10 in flight, Mach 1.1 to 1.6: what 0.0098 in sand on the forward 85% of the body adds to the drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdBump",
+    xml: RM10(true, 0.5, "polished"),
+    design: { finish: 0.0098 * IN, finFinish: 2e-6 },
+    xmlBody: RM10(true, 0.5, "polished"),
+    pts: [
+      [1.1, 0.05],
+      [1.2, 0.055],
+      [1.3, 0.054],
+      [1.4, 0.058],
+      [1.5, 0.061],
+      [1.6, 0.064],
+    ].map(([M, v]) => [M, v, L52B26_RE(M)]),
+  },
+];
+
+/* NACA RM E53I04 (Messing, Rabb and Disher, 1953): a 9.25 in cone-cylinder, 80 in long, dropped from an aeroplane at
+   35,000 ft and driven to Mach 5.18 by its own rocket. Skin hand-polished stainless steel; four fins of 0.125 in
+   steel plate, root 11.5 in, tip 7.5 in, span 25.25 in over all, whose edge shape the report does not give.
+   Figure 2 marks the cone both as 20° and as 27.50 in long, which disagree (20° makes 26.23 in; 27.50 in makes
+   19.1°). The cone's pressure, measured at one orifice 17 in back, follows the report's theory for a 10° half-angle
+   while the rocket burns, so the cone is entered as 20° and 26.23 in.
+   Cone pressure drag, figure 12, rocket burning: that one orifice's pressure coefficient, taken as the whole
+   cone's. The same orifice read 0.015 to 0.02 higher on the way down (0.10 near Mach 4), above the theory, which the
+   report puts to lag in the instrument; those points are not used.
+   Base drag, figure 13, coasting after burnout: one orifice in the annulus round a dead nozzle, the pressure taken
+   over the whole 0.467 sq ft base. Reynolds number on the length about 103e6.
+   Total drag while coasting (accelerometer, figure 17) is 0.215, 0.208, 0.205, 0.204, 0.198 at Mach 4.0 to 4.8. It
+   is not scored: the app gives 0.200 with bevelled fin edges, 0.246 rounded and 0.258 square at Mach 4, and the
+   report does not say which the fins had (AERODYNAMICS.md, gap 13). */
+const E53I04 = partsOrk({
+  name: "RM E53I04",
+  finish: "polished",
+  nose: { len: 26.23, shape: "conical", param: 0 },
+  parts: [
+    {
+      t: "tube",
+      len: 53.77,
+      d: 9.25,
+      fins: { n: 4, cr: 11.5, ct: 7.5, s: 8, sw: 4, t: 0.125, edge: "rounded", aft: 0 },
+    },
+  ],
+});
+const E53I04_CASES = [
+  {
+    id: "e53i04-cone-pressure",
+    grade: 2,
+    title: "NACA RM E53I04, 20° cone in flight, Mach 1.95 to 4.8: cone pressure drag from one orifice",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdNose",
+    xml: E53I04,
+    pts: [
+      [1.95, 0.112],
+      [2.66, 0.093],
+      [3.19, 0.085],
+      [4.15, 0.077],
+      [4.78, 0.079],
+    ],
+  },
+  {
+    id: "e53i04-base",
+    grade: 2,
+    title: "NACA RM E53I04, 9.25 in cone-cylinder coasting after burnout, Mach 3.6 to 4.7: base drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdBase",
+    xml: E53I04,
+    pts: [
+      [3.59, 0.07, 103e6],
+      [4.0, 0.058, 103e6],
+      [4.46, 0.051, 103e6],
+      [4.74, 0.044, 103e6],
+    ],
+  },
+];
+
+/* NASA TN D-3182 (Yuska, 1966): one-fifth scale models of a sounding rocket's second stage in the Lewis
+   8- by 6-foot and 10- by 10-foot tunnels, Mach 1.79 to 3.47. A 6 in body 65.9 in long (model A) with four fins of
+   single-wedge section, 10° included angle, sharp at the leading edge and blunt at the trailing edge (1.6 in thick at
+   the root): root 9.15 in, tip 6.54 in, span 4.95 in, leading edge swept 45°, trailing edge swept back 2.34 in at the
+   tip. Model C is model A with the outer 0.57 in of each fin cut off. Fins canted 0.8°.
+   The nose is called "approximately three-quarter power" but the table of figure 1 is fuller than that and comes in
+   tangent to the cylinder. A parabolic series nose with shape parameter 0.8 is within 0.09 in of every tabulated
+   radius and has the same volume to 0.5% (0.459 of the cylinder's against 0.461).
+   Normal-force slope per radian on the body's cross-section and centre of pressure from the tip, both at zero
+   normal force, read from figure 4 (least-squares slopes between −3° and 4°); the scatter between tunnels and roll
+   angles is about 5% in the slope and 0.05 calibre in the centre of pressure. The app has no single-wedge section.
+   Its lift uses the section only to tell a sharp leading edge from a square one (4/β against the cautious 2.5/β),
+   so the fins are entered as sharp-edged, at the wedge's mean thickness; the drag (figure 5) is not scored. */
+const D3182 = (span) =>
+  partsOrk({
+    name: "TN D-3182",
+    finish: "smooth",
+    nose: { len: 25.9, shape: "parabolic", param: 0.8 },
+    parts: [
+      {
+        t: "tube",
+        len: 40,
+        d: 6,
+        fins: {
+          n: 4,
+          cr: 9.15,
+          ct: 9.15 + ((6.54 - 9.15) * span) / 4.95,
+          s: span,
+          sw: span,
+          t: 0.69,
+          edge: "doublewedge",
+          aft: 0,
+        },
+      },
+    ],
+  });
+const D3182_CP = (pts) => pts.map(([M, x]) => [M, +((x * 6) / 65.9).toFixed(4)]);
+const D3182_CASES = [
+  [
+    "a",
+    "model A",
+    4.95,
+    [12.9, 11.5, 10.5, 9.5, 8.9, 8.65],
+    [8.83, 8.75, 8.53, 8.36, 8.2, 8.25],
+    [1.79, 2.0, 2.37, 2.78, 3.16, 3.47],
+  ],
+  [
+    "c",
+    "model C (fins cut to 4.38 in span)",
+    4.38,
+    [10.33, 9.25, 9.0, 8.05, 8.2],
+    [8.58, 8.36, 8.13, 8.0, 8.0],
+    [2.0, 2.37, 2.78, 3.16, 3.47],
+  ],
+].flatMap(([id, name, span, cna, cp, mach]) => [
+  {
+    id: `d3182-${id}-cna`,
+    grade: 2,
+    title: `NASA TN D-3182 ${name}, body with four thick single-wedge fins, Mach ${mach[0]} to 3.47: normal-force slope`,
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cna",
+    xml: D3182(span),
+    pts: mach.map((M, i) => [M, cna[i]]),
+  },
+  {
+    id: `d3182-${id}-cp`,
+    grade: 2,
+    title: `NASA TN D-3182 ${name}, body with four thick single-wedge fins, Mach ${mach[0]} to 3.47: CP`,
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cp",
+    xml: D3182(span),
+    pts: D3182_CP(mach.map((M, i) => [M, cp[i]])),
+  },
+]);
+
+/* NASA TN D-4821 (Compton, 1968): a 15.24 cm cone-cylinder nacelle (14° half-angle cone, rounded shoulder) on a
+   swept strut in the Langley 16-foot transonic tunnel, Mach 0.3 to 1.3, transition fixed 5 cm from the tip, Reynolds
+   number 8e6 to 16e6 on the length; the boundary layer at the afterbody was 0.1 diameter thick. Conical boattails of
+   3°, 5° and 10°, 1.0 and 1.5 diameters long, and a plain cylinder, each with a flat base (figure 5, configurations 4,
+   7, 12, 15, 19, 22 and 27; the same boattails were also run with recessed and open bases, which raised the base
+   pressure coefficient 0.01 to 0.03). Afterbody pressure drag, figure 17: the pressures on the boattail and the base
+   from the top row of orifices, on the body's cross-section, no friction. Read at the flat-base symbols (about ±0.003;
+   the 10° boattail 1.5 diameters long from a smaller plot, ±0.004). The report sets aside Mach 0.95 to 1.2 for shocks
+   reflected from the strut, so nothing is read there.
+   [boattail angle, its length in diameters, station B, station E, base radius (cm), [Mach, afterbody pressure drag]] */
+const D4821 = [
+  [
+    3,
+    1.0,
+    104.14,
+    119.38,
+    6.82,
+    [
+      [0.4, 0.097],
+      [0.6, 0.102],
+      [0.8, 0.1],
+      [0.9, 0.106],
+      [1.25, 0.157],
+      [1.3, 0.157],
+    ],
+  ],
+  [
+    5,
+    1.0,
+    104.14,
+    119.3,
+    6.29,
+    [
+      [0.4, 0.084],
+      [0.6, 0.086],
+      [0.8, 0.084],
+      [0.9, 0.09],
+      [1.25, 0.153],
+      [1.3, 0.148],
+    ],
+  ],
+  [
+    10,
+    1.0,
+    104.14,
+    119.15,
+    4.97,
+    [
+      [0.4, 0.049],
+      [0.6, 0.049],
+      [0.8, 0.061],
+      [0.9, 0.097],
+      [1.25, 0.169],
+      [1.3, 0.163],
+    ],
+  ],
+  [
+    3,
+    1.5,
+    96.52,
+    119.35,
+    6.38,
+    [
+      [0.4, 0.085],
+      [0.6, 0.09],
+      [0.8, 0.089],
+      [0.9, 0.092],
+      [1.25, 0.147],
+      [1.3, 0.143],
+    ],
+  ],
+  [
+    5,
+    1.5,
+    96.52,
+    119.29,
+    5.63,
+    [
+      [0.4, 0.063],
+      [0.6, 0.064],
+      [0.8, 0.065],
+      [0.9, 0.0695],
+      [1.25, 0.129],
+      [1.3, 0.125],
+    ],
+  ],
+  [
+    10,
+    1.5,
+    96.52,
+    119.03,
+    3.65,
+    [
+      [0.4, 0.03],
+      [0.6, 0.035],
+      [0.8, 0.045],
+      [0.9, 0.092],
+      [1.25, 0.15],
+      [1.3, 0.144],
+    ],
+  ],
+];
+const d4821Ork = (B, E, Rb) => {
+  const CM = 1 / 2.54,
+    cone = 7.62 / Math.tan((14 * Math.PI) / 180),
+    fins = { n: 4, cr: 0.02, ct: 0.02, s: 0.002, sw: 0, t: 0.0001, edge: "airfoil", aft: 0 };
+  return partsOrk({
+    name: "TN D-4821",
+    finish: "smooth",
+    nose: { len: cone * CM, shape: "conical", param: 0 },
+    parts: Rb
+      ? [
+          { t: "tube", len: (B - cone) * CM, d: 15.24 * CM },
+          { t: "tail", len: (E - B) * CM, d0: 15.24 * CM, d1: 2 * Rb * CM, fins },
+        ]
+      : [{ t: "tube", len: (E - cone) * CM, d: 15.24 * CM, fins }],
+  });
+};
+const D4821_CASES = [
+  {
+    id: "d4821-cylinder-base",
+    grade: 1,
+    title: "NASA TN D-4821, cone-cylinder with a flat base, Mach 0.4 to 1.3: base drag",
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cdBase",
+    xml: d4821Ork(0, 119.38, 0),
+    pts: [
+      [0.4, 0.141, 9e6],
+      [0.6, 0.147, 12e6],
+      [0.7, 0.144, 13e6],
+      [0.8, 0.146, 14e6],
+      [0.9, 0.157, 15e6],
+      [1.25, 0.214, 16e6],
+      [1.3, 0.203, 16e6],
+    ],
+  },
+  ...D4821.map(([deg, ld, B, E, Rb, pts]) => ({
+    id: `d4821-${deg}-${ld * 10}`,
+    grade: deg === 10 && ld === 1.5 ? 2 : 1,
+    title: `NASA TN D-4821, ${deg}° conical boattail ${ld.toFixed(1)} diameters long with a flat base, Mach 0.4 to 1.3: pressure and base drag`,
+    tier: "wind tunnel",
+    role: "check",
+    quantity: "cdAft",
+    xml: d4821Ork(B, E, Rb),
+    xmlBody: d4821Ork(0, E, 0),
+    pts,
+  })),
+];
+
+/* NACA RM L51E18 (Welsh and deMoraes, 1951): four wooden bodies 7.5 in across, lacquered, flown from Wallops and
+   tracked by Doppler radar while coasting, Mach 0.95 to 1.7, Reynolds number 40e6 to 155e6 on the length (figure 4).
+   Two are cone-cylinders: an 8° cone 53.8 in long, a cylinder, and a conical afterbody 30.3 in long down to a
+   3.28 in base (4° a side), 129.1 and 159.1 in over all. Two are parabolic arcs with the greatest diameter at 0.6 of
+   the length, 133.2 and 183.8 in long, to the same base: d = D − (D/K²)(K − x/L)² ahead of it and
+   d = D·[1 − 0.5627·(x/L − K)²/(1 − K)²] behind, which are a parabolic nose and a shrinking parabolic transition of
+   shape parameter 1. Three fins on each, swept 45°, 9 in chord along the stream, 0.25 in thick with 3 in wedges at
+   both edges, 1.69 sq ft exposed in all (9.01 in span each), trailing edge meeting the body at 90.53% of the length.
+   Total drag from figure 8 (and figure 5 for the parabolic bodies); the report gives ±0.01 at Mach 1 and ±0.005 at
+   Mach 1.4. The base pressure of the parabolic bodies (figure 5) makes their base drag 0.007 and 0.018.
+   At these Reynolds numbers the finish decides a tenth of the answer. First scored smooth (20 µm), the four read
+   12–28% high at Mach 1.2 to 1.7; polished (2 µm) they read 3–9% high on average, and the report's own estimate
+   fits its measurements with a friction coefficient of 0.0017 to 0.0020 on the wetted area, a hydraulically
+   smooth skin's. So they are scored polished, as is RM L51L03's model (the same laboratory's lacquered wood,
+   which moved the same way); grade 2 stays. RM L56C13's magnesium models are left smooth: polished, the wingless
+   model improves (14.7% to 10.1% mean) but its two wing cases get worse at Mach 2.6 to 3.6 (by 0.04 to 0.08). */
+const L51E18 = (L, cyl) => {
+  const fins = (aft) => ({ n: 3, cr: 9, ct: 9, s: 9.01, sw: 9.01, t: 0.25, edge: "beveled", le: 3, te: 3, aft });
+  return partsOrk({
+    name: "RM L51E18",
+    finish: "polished",
+    nose: cyl ? { len: 53.8, shape: "conical", param: 0 } : { len: 0.6 * L, shape: "parabolic", param: 1 },
+    parts: cyl
+      ? [
+          { t: "tube", len: L - 53.8 - 30.3, d: 7.5 },
+          { t: "tail", len: 30.3, d0: 7.5, d1: 3.28, fins: fins(0.0947 * L) },
+        ]
+      : [
+          { t: "tube", len: 0.01, d: 7.5 },
+          { t: "tail", len: 0.4 * L - 0.01, d0: 7.5, d1: 3.28, shape: "parabolic", param: 1, fins: fins(0.0947 * L) },
+        ],
+  });
+};
+const L51E18_CASES = [
+  [
+    "cc172",
+    "8° cone-cylinder of fineness 17.2 with a 4° afterbody",
+    129.1,
+    true,
+    [
+      [1.0, 0.254, 44e6],
+      [1.1, 0.248, 51e6],
+      [1.2, 0.238, 60e6],
+      [1.3, 0.223, 70e6],
+      [1.4, 0.211, 81e6],
+      [1.5, 0.202, 92e6],
+    ],
+  ],
+  [
+    "cc212",
+    "8° cone-cylinder of fineness 21.2 with a 4° afterbody",
+    159.1,
+    true,
+    [
+      [1.3, 0.264, 76e6],
+      [1.4, 0.256, 87e6],
+      [1.5, 0.245, 100e6],
+      [1.6, 0.233, 118e6],
+      [1.7, 0.225, 135e6],
+    ],
+  ],
+  [
+    "p178",
+    "parabolic body of fineness 17.78",
+    133.2,
+    false,
+    [
+      [1.05, 0.203, 59e6],
+      [1.2, 0.196, 76e6],
+      [1.3, 0.192, 88e6],
+      [1.4, 0.188, 100e6],
+    ],
+  ],
+  [
+    "p245",
+    "parabolic body of fineness 24.5",
+    183.8,
+    false,
+    [
+      [1.1, 0.232, 87e6],
+      [1.2, 0.222, 100e6],
+      [1.3, 0.215, 117e6],
+      [1.4, 0.208, 135e6],
+      [1.5, 0.202, 152e6],
+    ],
+  ],
+].map(([id, name, L, cyl, pts]) => ({
+  id: `l51e18-${id}`,
+  grade: 2,
+  unknown: "the finish (clear lacquer on wood; scored polished)",
+  title: `NACA RM L51E18, ${name} and three 45° fins, free flight, Mach ${pts[0][0]} to ${pts[pts.length - 1][0]}: total drag`,
+  tier: "free flight",
+  role: "check",
+  quantity: "cd",
+  xml: L51E18(L, cyl),
+  pts,
+}));
+
+/* NACA RM L56C13 (Jackson, 1956): magnesium bodies 5.80 in across and 108.75 in long (parabolic nose 35 in long,
+   r = 2.90 − 2.90·((35 − x)/35)², cylinder to 104.50 in, cone down to a 4.99 in base, 0.136 sq ft), flown from
+   Wallops to Mach 4 and measured while coasting. Models 1a and 1b carry four swept fins and no wing: 5% hexagonal
+   sections (wedges over the first and last quarter of the chord), leading edge swept 56.77°, root 11.40 in from
+   station 96.25, tip 2.28 in, 26.30 in tip to tip. The other models carry two of those fins and a wing of 5.556 sq ft
+   exposed. Model 2's wing is the fin scaled up 2.39 times (root 27.22 in from station 77.28, tip 5.44 in, 54.80 in
+   tip to tip); model 5's is a 60° delta of NACA 65A003 section (root 37.23 in from station 67.28, 48.80 in tip to
+   tip). The app takes one thickness for a fin: 5% and 3% of the mean aerodynamic chord here.
+   Total and base drag of the body with four fins from figure 7(a); the wings' drag ("wing plus interference": the
+   winged model less the body with two fins, base drag taken out of both) from figures 8 and 9(b). The report plots
+   everything on the 5.556 sq ft; here it is on the body's 0.184 sq ft cross-section (30.2 times as much). It gives
+   ±0.0007 on the wing area for the total drag, which is ±0.02 here, and says the wings' drag may be worse. The delta
+   and diamond wings' curves in figure 9(b) lie within 0.001 of each other and are hard to tell apart, so the delta's
+   is read to ±0.001 (±0.03 here). Reynolds number per foot from figure 6. The finish is not given. */
+const L56C13 = (wing) => {
+  const hex = (k, n, aft) => ({
+    n,
+    cr: 11.4 * k,
+    ct: 2.28 * k,
+    s: 10.25 * k,
+    sw: 15.65 * k,
+    t: 0.05 * 7.853 * k,
+    edge: "beveled",
+    le: 0.25 * 7.853 * k,
+    te: 0.25 * 7.853 * k,
+    aft,
+  });
+  return partsOrk({
+    name: "RM L56C13",
+    finish: "smooth",
+    nose: { len: 35, shape: "parabolic", param: 1 },
+    parts: [
+      {
+        t: "tube",
+        len: 69.5,
+        d: 5.8,
+        fins:
+          wing === "fins"
+            ? hex(1, 4, -3.15)
+            : wing === "hex"
+              ? hex(27.22 / 11.4, 2, 0)
+              : wing === "delta"
+                ? { n: 2, cr: 37.23, ct: 0.01, s: 21.5, sw: 37.22, t: 0.03 * 24.82, edge: "airfoil", aft: 0 }
+                : NO_FINS,
+      },
+      { t: "tail", len: 4.25, d0: 5.8, d1: 4.994 },
+    ],
+  });
+};
+const L56C13_K = 5.556 / 0.184,
+  L56C13_FT = 1 / 0.3048;
+const L56C13_CASES = [
+  {
+    id: "l56c13-body-cd",
+    grade: 2,
+    unknown: "the finish (magnesium; scored smooth)",
+    title:
+      "NACA RM L56C13 models 1a and 1b, fineness-18.75 body with four swept 5% fins, free flight, Mach 1.4 to 4: total drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cd",
+    xml: L56C13("fins"),
+    pts: [
+      [1.4, 0.01775, 1.3e6],
+      [2.0, 0.015, 3.8e6],
+      [2.5, 0.013, 7e6],
+      [3.0, 0.01125, 11.2e6],
+      [3.5, 0.0099, 16e6],
+      [4.0, 0.009, 13.5e6],
+    ].map(([M, v, re]) => [M, +(v * L56C13_K).toFixed(3), (re * 108.75) / 12]),
+  },
+  {
+    id: "l56c13-body-base",
+    grade: 2,
+    title: "NACA RM L56C13 models 1a and 1b, the same body coasting, Mach 1.4 to 4: base drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdBase",
+    xml: L56C13("fins"),
+    pts: [
+      [1.4, 0.0049, 1.3e6],
+      [2.0, 0.0034, 3.8e6],
+      [2.5, 0.00275, 7e6],
+      [3.0, 0.0024, 11.2e6],
+      [3.5, 0.00225, 16e6],
+      [4.0, 0.0021, 13.5e6],
+    ].map(([M, v, re]) => [M, +(v * L56C13_K).toFixed(3), (re * 108.75) / 12]),
+  },
+  {
+    id: "l56c13-wing2",
+    grade: 2,
+    title:
+      "NACA RM L56C13 model 2, swept tapered wing of 5% hexagonal section, free flight, Mach 1.4 to 3.4: the drag the wing adds",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdFins",
+    xml: L56C13("hex"),
+    xmlBody: L56C13(null),
+    pts: [
+      [1.4, 0.0188, 2.4e6],
+      [2.0, 0.0187, 5.2e6],
+      [2.6, 0.0164, 9.5e6],
+      [3.0, 0.0142, 13e6],
+      [3.4, 0.0118, 16.5e6],
+    ].map(([M, v, re]) => [M, +(v * L56C13_K).toFixed(3), re * L56C13_FT]),
+  },
+  {
+    id: "l56c13-wing5",
+    grade: 2,
+    title:
+      "NACA RM L56C13 model 5, 60° delta wing of NACA 65A003 section, free flight, Mach 2.4 to 3.6: the drag the wing adds",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdFins",
+    xml: L56C13("delta"),
+    xmlBody: L56C13(null),
+    pts: [
+      [2.4, 0.0078, 3e6],
+      [3.0, 0.0075, 7.5e6],
+      [3.6, 0.0073, 13e6],
+    ].map(([M, v, re]) => [M, +(v * L56C13_K).toFixed(3), re * L56C13_FT]),
+  },
+];
+
 /* Arcas short model: slope of the normal force with angle of attack near zero, per degree, on the body's
    cross-section. Read off the plotted points of NASA TN D-4013 figure 7(b) (Mach 0.6 to 1.2: the normal force at 2°,
    halved) and TN D-4014 figure 5 (Mach 1.5 to 4.63: the points from about −4° to +4°), fins on at zero deflection and
@@ -2621,6 +3417,16 @@ const CASES = [
   ...BOATTAIL_CASES,
   ...E51C06_CASES,
   ...TN3650_CASES,
+  ...L54C16_CASES,
+  ...TN3708_CASES,
+  ...L51L03_CASES,
+  ...L52D29_CASES,
+  ...L52B26_CASES,
+  ...E53I04_CASES,
+  ...D3182_CASES,
+  ...D4821_CASES,
+  ...L51E18_CASES,
+  ...L56C13_CASES,
   {
     id: "cajun-dovap",
     grade: 1,

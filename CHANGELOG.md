@@ -61,6 +61,26 @@ in the test rockets' apogees is 0.004%.
   open gap (AERODYNAMICS.md, gap 16d); the drag model is unchanged. Found with it: a design that is only a nose,
   tubes and one tail cone is imported into the quick form, which rebuilds a curved tail cone as a straight one
   (also in gap 16d; not changed yet).
+- **Four more reports entered as check cases (boattails and 60° fins).** NACA RM L54C16: conical boattails of 5°
+  and 10° alone at Mach 1.59; the app's pressure drag is within 0.001 (0.034 and 0.087 measured), the first direct
+  check of the boattail equation between Mach 1.4 and 2.5. NACA RM L51L03: a parabolic boattail with fins on it, in
+  flight; the app has two thirds of its measured pressure drag, the third body to show curved boattails read low
+  (gap 16d). NACA RM L52D29: configuration 11's own 60° fin flown as a wing to Mach 2.6; the app has 0.002–0.005
+  too much on the wing's area to Mach 2.2, which is a fifth to a third of configuration 11's excess; the rest is in
+  the body, not the afterbody (gaps 10 and 15). NACA TN 3708: a von Kármán ogive's base drag, within 0.014. The drag
+  model is unchanged.
+- **Six more reports entered as check cases (22 cases).** NASA TN D-4821: conical
+  boattails with their bases from Mach 0.4 to 1.3; 3° and 5° ones are within 0.011 below Mach 1, 10° ones have up
+  to 0.065 too little drag at Mach 0.9 (gap 16). NACA RM L56C13: a long body with swept fins to Mach 4, and its fin
+  flown as a wing; the fins' wave drag is right from Mach 2.6 to 3.4 and a quarter to a third too much while the
+  Mach line is near the leading edge (gap 10). NACA RM L51E18: four long flight models, 13–28% high at Mach 1.4–1.7
+  scored smooth and 0–15% high scored polished, which is how they and RM L51L03's model are now scored (lacquered
+  wood; the report's own friction estimate is a smooth skin's); the finish assumed decides a tenth of the answer
+  (gap 15). NACA RM
+  E53I04: a cone-cylinder flown to Mach 5; cone pressure within 0.003, friction as measured, base drag 0.01 too
+  much (gap 13). NACA RM L52B26: sand roughness in flight adds 0.050–0.064 where the app adds a quarter to a half
+  more (gap 15). NASA TN D-3182: lift and CP with thick single-wedge fins, 1–9% low and 4–7% of the length forward,
+  the cautious side (gap 6). The drag and lift models are unchanged.
 - **60° delta wings checked in flight (NACA TN 3650).** Five wings on one body, the drag each adds, Mach 1.1 to
   1.6, are new check cases. The app has too much drag on the 6% thick ones from Mach 1.1 to 1.4 (0.002–0.012 on
   the wing's area, most on the NACA 65-006 and the wedge thickest near its trailing edge), and is close by Mach 1.6;

@@ -176,6 +176,9 @@ have no flight history, so they are scored with the skin fully heated (right for
 | Conical afterbodies in flight, Mach 1.2 (check)                                                 | NASA TR R-100 figure 13(a), four afterbodies                                                                                                                                                                                                  | Pressure and base drag within 0.012 in Cd (0.015–0.071 low before build 341).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Short conical boattails, Mach 1.22 and 1.32 (check)                                             | NASA TM X-1960, 13 boattails of 3° to 15°, 0.6 to 1.0 diameters long, wind tunnel, jet off                                                                                                                                                    | Pressure drag: 15° within 0.01 in Cd; 3° to 10°, 0.006–0.022 too little. All 13: 0.013 on average (0.052 before build 341).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Curved boattail and a cylinder, Mach 1.79 and 1.99 (check)                                      | NACA RM E51C06, models 1 and 2: the RM-10 forebody with a 12 in parabolic boattail to 0.61 of the diameter, or a cylinder; wind tunnel, Reynolds number 33 million                                                                            | The boattail's pressure drag 0.024 low (0.064 and 0.057 measured: gap 16d); the base behind it 0.006–0.013 high, so model 1's total drag is within 3.4% and its fore drag 8% low. The cylinder: base drag within 0.007, fore drag 13–16% high (friction and the nose's wave drag together, not yet split; scored polished), total 2–5% high. Added in build 354.                                                                                                                                                                                                                                                                                                                                  |
+| Conical boattails alone, Mach 1.59 (check)                                                      | NACA RM L54C16: cone-cylinders with 5° and 10° boattails to 0.67 of the diameter and with a square base; free jet, Reynolds number 17.8 million                                                                                               | Boattail pressure drag within 0.001 (0.034 and 0.087 measured); base drag within 0.001 behind the 5° cone, 0.011 too much behind the 10°, 0.020 too little on the square base. Added in build 354.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Parabolic boattail with fins on it, Mach 0.8–1.6 (check)                                        | NACA RM L51L03: body of fineness 8.91, boattail ending at 17.5°, three 45° fins; free flight with measured pressures                                                                                                                          | The boattail's pressure drag 0.045–0.058 too little (two thirds of the measured 0.133–0.184: gap 16d); total drag within 4.3% above Mach 1.2 (scored polished from build 354) and 17–18% high at Mach 0.8–0.9. Added in build 354.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Von Kármán ogive's base, Mach 1.62–2.41 (check)                                                 | NACA TN 3708, model 7: fineness 8, full base; wind tunnel                                                                                                                                                                                     | Base drag within 0.014 (0.179, 0.168, 0.119 measured). Added in build 354.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Boattailed bodies in flight, Mach 0.8–2 (check)                                                 | NASA TR R-100, configurations 11 (8° boattail) and 36 (4°), free flight                                                                                                                                                                       | Drag 19.7% high on configuration 11 (15% at Mach 1.1 rising to 27% at Mach 2); 21.0% high on configuration 36, with both noses and configuration 11's fins entered from the original reports in build 351 (20.3% and 16.8% before) (14.6% and 17.9% before build 342's fin wave drag; 6.2% and 12.5% before build 341's boattail correction: gap 15).                                                                                                                                                                                                                                                                                                                                             |
 | Noses 3 diameters long, alone, Mach 1.24–3.67 (check)                                           | NACA Report 1386: cone, tangent ogive, Von Kármán, ¾, ½ and ¼ power, ellipsoid; wind tunnel, laminar friction taken off                                                                                                                       | Pressure drag 0.007 in Cd on average (0.07–0.24 measured), the app a little high: Von Kármán within 0.005, cone within 0.007, the blunt shapes 0.006–0.012 high; at Mach 1.24 the ogive is 0.019 high and the paraboloid 0.025. For other lengths the report's second-order theory (figures 13 and 14, noses 2 to 7 diameters long) is within 10% of the app at Mach 2.5 and 3.                                                                                                                                                                                                                                                                                                                   |
 | Six small flight models, Mach 0.9–1.25 (check)                                                  | NACA RM L53I01, parabolic nose, three 45° fins, afterbody square or tapered; free flight                                                                                                                                                      | Drag 4.3% with natural transition, 8% too much with the default (turbulent fins): gap 15. Build 351's audit re-read the conical afterbodies' curves (one had been read off the parabolic afterbody's line below Mach 1) and corrected the fins' span and position.                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -184,6 +187,7 @@ have no flight history, so they are scored with the skin fully heated (right for
 | A rocket with rounded-edge flat fins through Mach 1 (check)                                     | NACA TN 3697 figure 5 and RM L50I08a figure 4(b): the NACA standard test body, four 45° fins 0.091 in thick (1.9%), rounded leading edges, square trailing edges; free flight                                                                 | Drag within 2% from Mach 0.75 to 0.95; 3–8% too little at Mach 0.97–1.0; 9–13% too much at Mach 1.2–1.6, 3–10% at 1.8–2.0: the fins (gap 19).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Six swept wings on a body, Mach 1.1–1.7 (check)                                                 | NACA TN 3697: 6% double wedges swept 50°, aspect ratio 2 and 4, taper 0, 1/3 and 2/3; free flight                                                                                                                                             | What the wing adds, in Cd on the body's cross-section (0.07–0.26 measured): 0.006, 0.007 and 0.017 at aspect ratio 2; 0.023, 0.033 and 0.031 at aspect ratio 4, where linear theory itself is low from Mach 1.2 to 1.5 on the tapered wings. Before build 342: 0.035, 0.030, 0.039, 0.046, 0.062 and 0.068.                                                                                                                                                                                                                                                                                                                                                                                       |
 | 60° delta wings, Mach 1.1–1.6 (check)                                                           | NACA TN 3650: double wedges 3% and 6% thick (ridge at 20%, 50%, 80%) and NACA 65-006, aspect ratio 2.31, on a fin-stabilized body; free flight                                                                                                | What the wing adds, on its exposed area: 3% wedge within 0.0035 (low past Mach 1.5); 6% wedge 0.002–0.004 high to Mach 1.4; ridge at 80% 0.006–0.011 high; 65-006 (entered as the app's airfoil) 0.012 high at Mach 1.1, right by 1.6. The app follows linear theory; the flights are below it at Mach 1.1–1.4 (gap 10). Added in build 354.                                                                                                                                                                                                                                                                                                                                                      |
+| Configuration 11's fin as a wing, and a 65A003 delta, Mach 1.2–2.6 (check)                      | NACA RM L52D29: 60° delta wings on the configuration 11 body; free flight                                                                                                                                                                     | On the wing's area: the bevelled plate 0.002–0.005 too much to Mach 2.2 (most at Mach 1.2 and 2.0), right by 2.6; the 65A003 within 0.0014. Model 1's total drag 16–25% high at Mach 2.2–2.6, as configuration 11 is below (gaps 10 and 15). Added in build 354.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Aerobee 150A, Mach 0.1–5 (check)                                                                | Manufacturer's data from Aerojet wind-tunnel tests                                                                                                                                                                                            | Drag on the cross-section (build 351: the source's curves are on d², 4/π times smaller; until then they were compared as read): while thrusting 8.8% (−4 to −12% from Mach 0.3 to 3, 12–21% low at Mach 3.5–5, 13% high at Mach 0.1), coasting 13.8% low (7–21%, Mach 2–5); what the exhaust removes, Mach 2–5, 0.003–0.011 in Cd too little; CP within 2.5% of length (0.5–2.5% aft below Mach 2.5 since build 351's fin position, within 1% above); CNα: 11–17% low below Mach 1, within 6% from Mach 1.2 to 5. Shrouds and lugs not entered (unsized).                                                                                                                                         |
 | Fineness-16.9 missile with 60° delta fins, Mach 1.7–2.8 (check)                                 | NACA RM L56G24, free flight                                                                                                                                                                                                                   | Drag 4.6% low (build 351: its Kármán nose and instrument fairings entered; 3.8% low before, as a tangent ogive without fairings); CP 2–3.5% of length forward (within 1–2.5% aft before build 350's carryover correction; 6% forward before the supersonic body terms).                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Slender missile with small tail fins, Mach 0.6–3.95 (check)                                     | NASA TM-2005-213541, configuration 3, wind tunnel (the report's digital data)                                                                                                                                                                 | Drag less base 8.8% high (build 351: fins at their real tapering thickness; 15.0% before): within 7% from Mach 1.7 to 2.9, 10–17% high at Mach 0.6–1.19 and 3.95 (gap 12); CP 5–12% of length forward (4–9% before build 350); CNα 10% low at Mach 1.19, 9% high at 1.7, within 11% above (19% high at 1.7 before build 350).                                                                                                                                                                                                                                                                                                                                                                     |
@@ -449,6 +453,10 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
    with square or rounded trailing edges take no fin term (NACA TN 2360 traces it to the airfoil's own pressure
    field; NACA RM L52E06 measured flat 45° fins lowering the base drag, 0.038 below Mach 1 and 0.016–0.024 at
    Mach 1.05–1.1). That relief itself is not modelled: the app gives such fins no effect on the base either way.
+   NACA RM L52J21a (read in build 354; Mach 1.62 to 2.41, 45° struts of 8% circular-arc section holding the
+   body) finds the same from the other side: once the boundary layer ahead of the base is turbulent, fins
+   change the base pressure coefficient by 0.012 at most; the large changes it measured came from the fins
+   tripping a laminar layer. Its fins sat ahead of the base, not at it, so it is not entered as a case.
 2. **The exhaust plume.** A burning motor's plume changes the pressure on the base around the nozzle. Only the
    nozzle's area is taken off now. The Aerobee data (on the cross-section, build 351) put that 0.003–0.011 too
    little from Mach 2 to 5: the jet takes away about a third more than the exit area. Below Mach 2 the
@@ -511,6 +519,15 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
    a square back, which is how the case is entered now. Until then they were entered as beveled at both ends, as a
    section thickening to the back could not be entered; with the drag reference corrected the square back is what
    brings the case within 8.8% thrusting.
+   **Their lift (NASA TN D-3182, added in build 354).** A 6 in body with four thick single-wedge fins (10° included
+   angle, 1.6 in thick at the root's blunt back), Mach 1.79 to 3.47: the app's normal-force slope is 1–9% low and
+   its CP 4–7% of the length forward, both on the cautious side, and the gap widens with Mach number. That is the
+   wedge's doing: each face of a wedge meets the flow at an angle already, so it gains more pressure per degree
+   than a flat plate, by 22% at Mach 2 and 31% at Mach 3 for this section in second-order theory; the report
+   needed that factor (NACA RM L54F21) to match its own data. The app's lift does not use the section's thickness.
+   Entered with square edges these fins would get the cautious 2.5/β and read a quarter low with the CP 9–14% of
+   the length forward, so a fin that is sharp in front and blunt behind should be entered sharp. The fins' drag
+   (a wedge with a blunt back as thick as that) cannot be scored: the app has no such section.
 7. **CP with small fins on a long body.** On NASA TM-2005-213541's configuration 3 the CP is 4–12% of length
    forward at every speed (the safe direction), 6–8% below Mach 1 where items 4 and 5 don't reach, 12% at Mach
    1.19.
@@ -560,6 +577,26 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
     below linear theory a subsonic leading edge brings the drag, by Mach number and section. Where to look next:
     NACA's other free-flight delta-wing tests (NACA TN 3081, AGARD model 2: a 60° delta with a 4% circular-arc
     section on a smaller body, total drag only) and transonic theory for such wings.
+    **Configuration 11's own fin, flown as a wing (NACA RM L52D29, added in build 354).** The same vehicle flew
+    with two of its 60° delta fins replaced by the fin scaled 1.95 times, and with a 60° delta of NACA 65A003
+    sections, to Mach 2.6. On the wing's exposed area the bevelled flat plate has 0.0132 falling to 0.0089 from Mach
+    1.2 to 2.6; the app 0.0046 too much at Mach 1.2, 0.002 to 0.003 at 1.4–1.8, 0.004 at Mach 2.0 (linear theory's
+    peak, where the Mach line reaches the leading edge: the flight shows none), 0.0005 at 2.6. The 65A003 wing is
+    within 0.0014 from Mach 1.8 to 2.6. So of configuration 11's excess (0.10 at Mach 1.2, 0.08 at 1.6, 0.07 at 2.0,
+    0.05 at 2.4, on the body's cross-section) its four fins account for 0.030, 0.015, 0.027 and 0.009; the body has
+    the rest (gap 15).
+    **A swept wing of hexagonal section to Mach 3.4, and a 60° delta to 3.6 (NACA RM L56C13, added in build
+    354).** A wing swept 56.77° at the leading edge, taper 0.2, 5% thick with wedges over the first and last
+    quarter of the chord, on a 5.8 in body: on the wing's area its drag is 0.0188 from Mach 1.4 to 2.0, level,
+    then falls to 0.0118 at Mach 3.4. The app has 0.0241 at Mach 1.4 and 2.0 (0.0265 at Mach 1.8, where the Mach
+    line lies along the leading edge) and is within 0.0005 from Mach 2.6 to 3.4. So the area rule is right once
+    the leading edge is well ahead of the Mach line, and a quarter to a third too much while the Mach line is near
+    or ahead of the leading edge, on a second wing and a second section; the flight shows no peak at all. The same
+    fins at their own size make the wingless model 21–23% high at Mach 1.4 to 2.0 and 8–13% high from Mach 2.5 to
+    4 (finish not given; scored smooth). The 60° delta of 65A003 section is right at Mach 2.4 and 0.001 to 0.0015
+    low (on the wing's area) at Mach 3.0 to 3.6, about the reading error; the report finds a round-nosed section's
+    drag holds up at high Mach number as Newtonian theory says, where the app's falls as thin-airfoil theory does.
+    Not changed: what is wanted is a sourced limit on linear theory's peak for a leading edge near the Mach line.
     Whole rockets: the app is 1–14% low on RM A53D02 (72° fins), 2–7% low on RM L56G24 and 7–21% low on the Aerobee
     from Mach 2 to 5 (on the corrected reference, build 351), and 0–9% high on Proto's flight. A plate fin with a pointed tip and bevels of constant length is
     thick for its chord near the tip, and the theory gives it more drag there than the mean-chord rule did
@@ -584,6 +621,17 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
     which the app does not assume, so it is not compared. Above Mach 1 protuberances have one check (NASA TM X-1771: box-like
     antennas and long fairings, Mach 2.3 to 4.63); nothing checks them from Mach 1 to 2.3, a fully streamlined one, or
     a round stub in a turbulent boundary layer.
+    **A cone-cylinder flown to Mach 5.18 (NACA RM E53I04, added in build 354).** A 9.25 in body, 20° cone,
+    polished steel, four plate fins, air-launched at 35,000 ft, Reynolds number about 100 million. The cone's
+    pressure drag from Mach 1.95 to 4.8 is within 0.003 of the app's (0.112 falling to 0.079). The base drag
+    coasting from Mach 3.6 to 4.7 is 0.070 falling to 0.044; the app has 0.008 to 0.010 more. The friction the
+    report worked out from a boundary-layer rake, 0.09 at Mach 1.75 and 0.038 at Mach 5.18 (Reynolds number 31 and
+    107 million), is the app's: 0.091 and 0.038. The total coasting drag,
+    0.215 at Mach 4 and 0.198 at 4.8, lies between the app's with bevelled fin edges (0.200 and 0.171) and with
+    rounded ones (0.246 and 0.220); the report does not say how the 0.125 in plate's edges were cut, so the total
+    is not scored. The same base at Mach 3.5 to 4 on NACA RM L56C13's body reads the other way (0.063 to 0.068
+    measured, the app 0.014 to 0.018 less, on a plot that can be read to about 0.01), so above Mach 3.5 the base
+    rule is within 0.02 with no clear lean.
 14. **A long body's drag above Mach 3.** On the Tomahawk model without fins (NASA TM X-1684: fineness ratio 27,
     transition fixed) the app's drag without the base is 0.02 high at Mach 2.3 and 0.03 high at Mach 3.95 to 4.6
     (6–8% and 16%; build 351's audit found the case had the body 4.5 in too long, the drawing's longest of three
@@ -656,16 +704,55 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
       the lip. None of the 23 measured flights has an attached boattail above Mach 0.88, so the apogee figures did
       not move; one flight shared by a flyer has (16° to 0.72 of the diameter, Mach 1.5), and went from 0.3% above
       its measured apogee to 4.3% below.
+      **Where configuration 11's excess is (build 354, from NACA RM L52D29 and RM L54C16).** Taking the measured
+      wing-plus-interference drag of its own fin off model 1 leaves the body with 0.284, 0.231, 0.210, 0.187 at Mach
+      1.2, 1.6, 2.0, 2.4; the app's body alone has 0.343, 0.288, 0.253, 0.220: 0.03 to 0.06 too much (16–25%), falling
+      as the Reynolds number rises (11 to 62 million on the length). It is not the afterbody: RM L54C16's 5° and 10°
+      boattails with their bases total 0.088 and 0.130 at Mach 1.59 (the app 0.086 and 0.138), which leaves about
+      0.11 to 0.12 for this nose and the body's friction together where the app has 0.17 (nose 0.08, friction 0.09).
+      A turbulent boundary layer from the nose cannot give so little; long laminar runs on polished bodies in flight
+      could (the app's natural-transition setting takes off only 0.003 here, turning turbulent far earlier). NACA RM
+      L52B26 (surface condition on fin-stabilized bodies in flight) is the report to read next. Nothing changed.
+      **RM L52B26, read (build 354): it does not support long laminar runs.** Its smooth half-scale RM-10s were
+      "naturally turbulent", so that idea stays unproven. What it does give is a roughness check in flight: 60-mesh
+      sand (0.0098 in grains) on the forward 85% of the body added 0.050 to 0.064 to the drag from Mach 1.1 to
+      1.6. The app, which can only make the whole body rough, adds 0.091 (check case `l52b26-sand`); allowing for
+      the eighth of the wetted area the flight left smooth that is about 0.080 against 0.055–0.064, a quarter to a
+      half too much. The roughness term has no allowance for compressibility; a trial that gives it one (held, not
+      applied) brings this to 0.063–0.070.
+      **Four more flight models, the same lean (NACA RM L51E18, added in build 354).** Two 8° cone-cylinders with
+      4° conical afterbodies and two parabolic bodies, fineness 17 to 25, three 45° fins each, lacquered wood,
+      Reynolds number 44 to 152 million: the app is 3–11% high at Mach 1.0–1.1 and 13–28% high at Mach 1.4–1.7,
+      the measured drag falling with Mach number where the app's stays level. At these Reynolds numbers the answer
+      turns on the finish, which is not given: scored polished (2 µm) in place of smooth (20 µm) the four are 14%,
+      6%, 8% and 6% high at Mach 1.4. The report's own estimate fits its measurements with a friction coefficient
+      of 0.0017 to 0.0020 on the wetted area, which is a hydraulically smooth skin's. So the smooth setting is too
+      rough for lacquered wood on a model this size, and these four and RM L51L03's model are scored polished
+      from build 354 (three within 8%, the shortest cone-cylinder 0–15% high; RM L51L03 within 4.3% above Mach 1.2).
+      Rescoring all fifteen whole-rocket cases that were scored smooth did not narrow the spread between them
+      (10.7 to 11.0 points): the Aerobee and RM L56G24, already low, go 14% and 9% lower, and RM L56C13's two wing
+      cases get worse, so those stay smooth. Each rocket's finish is its own unknown; no one setting fits all.
 16. **Boattails: what is still off.** (a) Short boattails of 3° to 10° that leave most of the base (0.65 to 0.94
     of the diameter): 0.01 to 0.02 too little pressure drag at Mach 1.2 to 1.3 (NASA TM X-1960, 10 boattails; the
     15° ones are within 0.01). The equation's factor for the base's size, 1 − (base radius / maximum radius)⁴,
     falls off faster than these show as the base nears full size. (b) Below Mach 0.9 the app gives a boattail no
     pressure drag. RM L56K22's cones have 0.02 to 0.04, with about that much less base drag than the app gives,
     so the two together agree within 0.03 up to 8°; TM X-1960's 15° boattails have 0.06 at Mach 0.5 rising to
-    0.15 at Mach 0.9, which the app does not have. (c) Nothing measures a conical boattail alone between Mach
-    1.4 and 2.5, where the app goes from the equation to the Mach 2.5 wind-tunnel fit; NACA TN 2972's theory covers
-    it (the equation is within 0.02 of it at Mach 1.5). David Taylor Model Basin Aero Report 857 (Patterson, 1954:
-    conical afterbodies, Mach 0.40 to 2.47) would. (d) Curved boattails get about half their pressure drag above
+    0.15 at Mach 0.9, which the app does not have. NASA TN D-4821 (added in build 354: 3°, 5° and 10° cones 1.0 and 1.5 diameters long
+    behind a cone-cylinder, turbulent, Mach 0.4 to 1.3) gives the boattail and its base together: below Mach 1 the
+    app is within 0.011 on the 3° and 5° ones (low at all but one point), as it is on the plain cylinder's base
+    there until Mach 0.9 (0.141 to 0.157 measured, the app 0.136), and on the 10° ones 0.011 to 0.020 low to Mach 0.6, 0.024 to
+    0.030 low at Mach 0.8 and 0.049 to 0.065 low at Mach 0.9, where their drag climbs steeply (0.049 to 0.097 for
+    the shorter one) and the app's does not. At Mach 1.25 and 1.3 the 10° ones are within 0.003 and the others
+    0.009 to 0.019 low. So a tail cone of 10° or more has too little drag from Mach 0.8 to 1 by up to 0.065, and
+    gentler ones are right to 0.01. The same report recessed the bases: a cavity a quarter of the base radius deep
+    or more raises the base pressure coefficient 0.01 to 0.03, less base drag than a flat base by a tenth to a
+    fifth, which the app does not model (a motor mount set forward of the tail end is such a cavity). (c) A conical boattail alone at Mach 1.59 is now measured (NACA RM L54C16, added in build 354: 5° and 10°
+    cones to 0.67 of the diameter in a free jet, Reynolds number 17.8 million): pressure drag 0.034 and 0.087, the
+    app 0.034 and 0.086; base drag behind them 0.053 and 0.041, the app 0.052 for both (it has no angle in its
+    base rule: 0.011 too much behind the 10° cone); the square-based body's base 0.195, the app 0.175. So the
+    equation holds between Mach 1.4 and 2.5 at this one Mach number; David Taylor Model Basin Aero Report 857
+    (Patterson, 1954: conical afterbodies, Mach 0.40 to 2.47) would fill in the rest. (d) Curved boattails get about half their pressure drag above
     Mach 1.5 (found in build 354, not yet modelled). NACA RM E51C06's model 1 ends in a 12 in parabolic boattail
     to 0.61 of the diameter, leaving the cylinder with no slope and steepening to 11.1° at the base: measured
     0.064 and 0.057 at Mach 1.79 and 1.99 (model 1's fore drag less model 2's, which has a cylinder there), the app
@@ -677,7 +764,14 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
     3.4%. A curved boattail's shape also doesn't survive import: a design that
     is only a nose, tubes and a tail cone is read into the quick form, which rebuilds the tail cone straight. Kept
     as segments instead (trialled, not applied) it would add 0.001–0.002 of friction on these bodies and move the
-    RM-10's CP 0.6% of the length forward (towards the measurement); the boattail term would not change. A model
+    RM-10's CP 0.6% of the length forward (towards the measurement); the boattail term would not change. A third body
+    says the same (NACA RM L51L03, free flight, added in build 354): a parabolic boattail to 0.44 of the diameter,
+    ending at 17.5°, with fins on it, has 0.184 to 0.133 of pressure drag from Mach 1.05 to 1.6 by integrated
+    pressures; the app 0.135 to 0.088, two thirds of it. Over the three bodies the measured drag is 1.4 to 1.9
+    times the cone's between the same end radii, most on the gentlest (the RM-10). That report also gives the
+    method of characteristics for its body at Mach 1.4 (0.134 against 0.157 measured, and linear theory 0.184).
+    Below Mach 1 the same boattail has 0.06 to 0.08 of pressure drag where the app has almost none, though the
+    nose's suction (−0.035) takes half of it back, and the app's whole rocket is 17–18% high there. A model
     for the shape needs a source: second-order or method-of-characteristics theory for curved afterbodies, checked
     against these two bodies.
 17. **Lift of swept fins on a tapering afterbody: still too much, and the CP too far aft.** Until build 341 every
