@@ -1059,6 +1059,12 @@ const L52D29_CASES = [
     id: `l52d29-${id}`,
     grade,
     ...(unknown ? { unknown } : {}),
+    // The report gets each wing's drag by taking off "the body and two fins", which it finds by extrapolating
+    // linearly in fin area from model 1 (four fins: TR R-100's configuration 11) and model 2 (two fins, two fins
+    // scaled 1.95 times): so the scaled fin's figure is made from configuration 11's own total drag, not measured apart.
+    ...(id === "wing2"
+      ? { watch: "derived from configuration 11's own drag (r100-11-cd) and model 2's by extrapolation" }
+      : {}),
     title: `NACA RM L52D29, 60° delta wing, ${name}, free flight, Mach ${M0} to 2.6: the drag the wing adds`,
     tier: "free flight",
     role: "check",
