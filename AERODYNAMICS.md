@@ -733,6 +733,34 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
       Rescoring all fifteen whole-rocket cases that were scored smooth did not narrow the spread between them
       (10.7 to 11.0 points): the Aerobee and RM L56G24, already low, go 14% and 9% lower, and RM L56C13's two wing
       cases get worse, so those stay smooth. Each rocket's finish is its own unknown; no one setting fits all.
+      **Laminar runs and the base behind them (build 354, read and tried; nothing changed).** RM L52E06's finless
+      standard body: drag ahead of the base 0.074 at Mach 0.75 and 0.149 to 0.155 at Mach 1.1 to 1.3 (the app 0.105
+      and 0.173 to 0.183), base drag 0.155 and 0.221 to 0.225 (the app 0.135 and 0.190 to 0.203); the report says
+      laminar flow covered much of the body. Natural transition near a Reynolds number of 6 million subsonic and 10
+      million supersonic fits its fore drag; NACA RM L52C24 found a clean RM-10 laminar to 11 million at Mach 1.6, and
+      TR R-100 says long laminar runs were seen in flight only on its carefully finished RM-10s (configurations 104 and
+      105), not on configuration 11. NACA Report 1036 (Chapman and Perkins, Mach 1.5), figure 27(b), gives the
+      turbulent base pressure against boundary-layer thickness: model 1 (l/D = 7) −0.176, −0.179, −0.182 at
+      Reynolds numbers 1.27, 2.56, 4.38 million, model 12 (l/D = 5) −0.190 to −0.191 at 1.1 to 2.75 million: about
+      0.028 more suction for each unit that ln[(l/D)·Re^−0.2] (the boundary layer's relative thickness) falls. A laminar run to 6–10 million thins the base's
+      boundary layer by about a fifth, worth about 0.006, a quarter of RM L52E06's base gap. So the laminar run
+      explains its fore drag but not its base, and modelling it alone makes that body 4–6% low; it does not explain
+      configuration 11 either. Real rockets are turbulent from the nose (TN 3819; RM L52C24 found transition moved
+      forward with any surface flaw), so the default stays. TR R-100's figure 3 band was re-read at 300 dpi: the
+      app's middle line is within 0.003 of it; measured flat bases lie above its top edge at Mach 1.2–1.3 (RM L52E06,
+      TN D-4821) and at Mach 1.59 and 1.93 (RM L54C16, TN 3708), within it at Mach 1.62 and 1.79 to 1.99 (TN 3708,
+      RM E51C06), below it at Mach 1.4 (RM L56C13). The band is for an afterbody of infinite length (TR R-100, after
+      TN 3819), which leaves the nose's pressure field ahead of the base as the open question.
+      **A fitted flat-base level, tested offline (build 354; not in the app).** Every measured flat, finless base
+      but one point sits above TR R-100's middle line: TN D-4821 +0.005 to +0.022, RM L52E06 +0.019 to +0.031, RM
+      L54C16 +0.020, Report 1036 +0.002 and +0.011, TN 3708 model 7 +0.006 and +0.014 (its Mach 1.62 and 1.93 curves
+      re-read: 0.179 and 0.167 after the drop at the highest Reynolds numbers), RM E51C06 −0.001 and +0.007. The
+      curve plus 0.015 below Mach 0.9 and 0.014 from Mach 1 to 2 (fading out by Mach 3) predicts each report left
+      out of the fit better on average (0.0148 to 0.0093 over 20 points; four of six reports better) and improves the
+      boattails with their bases, which were not in the fit (core 0.008, 0.014, 0.010 to 0.004, 0.009, 0.005). But the
+      flights, the final test, did not improve: the 24 measured flights 5.6% to 5.9% (bias +2.0% to +0.6%), the
+      seven logged hobby flights 3.5% to 3.7% on apogee and 6.7% to 7.7% on coast drag. Finless, smooth test bodies
+      are not a real rocket's base, so it stays out.
 16. **Boattails: what is still off.** (a) Short boattails of 3° to 10° that leave most of the base (0.65 to 0.94
     of the diameter): 0.01 to 0.02 too little pressure drag at Mach 1.2 to 1.3 (NASA TM X-1960, 10 boattails; the
     15° ones are within 0.01). The equation's factor for the base's size, 1 − (base radius / maximum radius)⁴,
@@ -952,6 +980,23 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
     1.1–1.3: Raven, Torrent, Rabia) are the ones the apogees put too high. Next: more measured coast drag (the same
     builder's other flights; a Blue Raven flight of an LPV2 to about Mach 1.4 is planned for December 5) and a
     transonic CFD run of the Falcon (STEP export) to see where on the airframe the drag sits.
+21. **A drag model rebuilt from the data up, and a sealed test (Dec 6, 2026; nothing changed).** Offline, two
+    alternatives were fitted to every measured drag item (154 check cases, 48 TR R-100 configurations, 7 logged
+    flights, the Proto coast) and scored by 8-fold cross-validation by source report, with a friction factor per
+    report for its unrecorded transition state: (a) the app's own terms with fitted factors (fin linear wave drag
+    ×0.65 for airfoil sections, ×0.96 double wedge, ×0.76 other; nose pressure drag ×0.94 above Mach 1.2; rounded
+    tip cap ×0.63); (b) a model written from scratch, every term in its own physical form with about 60 free
+    constants. Cross-validated, both cut the R-100 bank's error (13.4% to 10.4% and 11.0%); (b) lost on the
+    transonic totals of the standard test body and the Arcas, cases the app was itself tuned on. All three were then
+    frozen and scored once on 16 R-100 configurations no fit had seen (the bumpy and area-ruled bodies 116 to 175,
+    274 points, Mach 0.6–1.3, digitized for this test and checked against each sheet's table): mean error per
+    configuration app 25.5%, (a) 27.0%, (b) 27.5%, and the app is best in every subset tried. The two
+    configurations with NACA 64A007 fins (141, 175) refute the airfoil factor: app 7%, (a) 17%. What all three
+    miss: subsonic drag of 0.085–0.092 on 140 and 147, below their turbulent friction alone (about 0.12; laminar
+    runs on polished models, as TR R-100 reports for its finished RM-10s), with 122 at its friction level; separated
+    flow on 116 (its drag climbs from Mach 0.6); supersonic drag 14–20% under on the bumpy bodies (the bumps' wave
+    drag). These are area-rule research bodies, not rockets, but neither alternative generalized better, so the app
+    stays as it is.
 
 ## Further reading for the open gaps
 
