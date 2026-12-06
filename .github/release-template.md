@@ -8,6 +8,8 @@ Earlier changes are in the [changelog](https://github.com/dustintlee-blahblah/Po
 ### Before you install
 Rocketry is dangerous, and this app's results are computer estimates that can be wrong. Use it at your own risk: verify your rocket's stability and recovery yourself, hold the certification your motors require, and follow the safety codes and your Range Safety Officer. Users under 18 need a parent or guardian's permission and adult supervision. The app shows its full safety and liability disclaimer, which you must accept, when it first opens.
 
+Step-by-step instructions for every device: [Install_Instructions.md](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/blob/main/Install_Instructions.md)
+
 ### Install on Android
 1. On your phone, download **PocketRocketFlightLab.apk** below.
 2. Open it. The first time, Android asks you to allow installs from your browser or file manager: allow it, then tap **Install**.

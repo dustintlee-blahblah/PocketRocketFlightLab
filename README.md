@@ -45,6 +45,8 @@ data, with the scripts to rerun every check.
 
 Get the newest Android app (`PocketRocketFlightLab.apk`) and the web version from the
 [Releases page](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases/latest).
+Step-by-step instructions for Android, iPhone and computers, with the warnings your phone will show along the way,
+are in [Install_Instructions.md](Install_Instructions.md).
 
 On an iPhone or iPad, install it from Safari as below. It then opens full screen from the Home Screen and works
 with no signal.
