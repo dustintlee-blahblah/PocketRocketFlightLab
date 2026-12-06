@@ -10,14 +10,15 @@
  * models whose base pressure was corrected to free-stream pressure. The CP and slope are found the way a wind-tunnel balance finds them, from the
  * normal force and pitching moment over ±2° with the body's own lift included (as validation/arcas.js).
  *
- * The summary keeps "tuned" cases (a model constant was set while looking at them) apart from "check" cases (never
- * used to set anything): the check cases are the honest measure. Speed bands: subsonic below Mach 0.8, transonic
+ * The summary puts the core set first (check cases with every deciding input recorded, no repeats: cases.js, isCore),
+ * which is what a physics change is judged on, then the watch list (every other check case: an input assumed, or a
+ * repeat), then the tuned cases (a model constant was set while looking at them). Speed bands: subsonic below Mach 0.8, transonic
  * 0.8–1.2, supersonic 1.2–3, high supersonic 3–5.
  */
 "use strict";
 const path = require("path");
 const { chromium } = require("playwright");
-const { CASES } = require("./cases.js");
+const { CASES, isCore } = require("./cases.js");
 
 const verbose = process.argv.includes("--verbose");
 const BANDS = [
@@ -155,12 +156,13 @@ const KIND = {
       "quantity".padEnd(34) +
       BANDS.map(([n, lo, hi]) => `${n} ${lo}–${Math.min(hi, 5)}`.padEnd(21)).join(""),
   );
-  for (const role of ["check", "tuned"])
+  const tier = (c) => (c.role === "tuned" ? "tuned" : isCore(c) ? "core" : "watch");
+  for (const t of ["core", "watch", "tuned"])
     for (const q of Object.keys(KIND)) {
-      const sel = rows.filter((r) => r.c.role === role && r.c.quantity === q);
+      const sel = rows.filter((r) => tier(r.c) === t && r.c.quantity === q);
       if (!sel.length) continue;
       console.log(
-        role.padEnd(8) +
+        t.padEnd(8) +
           `${KIND[q].label} (${KIND[q].unit.trim()})`.padEnd(34) +
           BANDS.map(([, lo, hi]) =>
             fmt(
@@ -170,6 +172,9 @@ const KIND = {
           ).join(""),
       );
     }
+  console.log(
+    `\nCore set: ${CASES.filter(isCore).length} cases (decides). Watch list: ${CASES.filter((c) => tier(c) === "watch").length}. Tuned: ${CASES.filter((c) => c.role === "tuned").length}.`,
+  );
   // the check cases' drag again, by how much their sources record (grade, cases.js)
   console.log(
     "\nCheck cases, total drag and drag less base, by grade (1: every input recorded; 2: one assumed; 3: more):\n",
@@ -191,7 +196,7 @@ const KIND = {
   for (const c of CASES) {
     const e = rows.filter((r) => r.c === c).map((r) => r.e);
     console.log(
-      `  ${c.role.padEnd(6)} ${c.title} [${c.tier}; grade ${c.grade}]: ${mean(e).toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure)/.test(c.quantity) ? 3 : 1)}${KIND[c.quantity].unit} mean, ${bias(e) >= 0 ? "+" : ""}${bias(e).toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure)/.test(c.quantity) ? 3 : 1)} bias`,
+      `  ${tier(c).padEnd(6)} ${c.title} [${c.tier}; grade ${c.grade}]: ${mean(e).toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure)/.test(c.quantity) ? 3 : 1)}${KIND[c.quantity].unit} mean, ${bias(e) >= 0 ? "+" : ""}${bias(e).toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure)/.test(c.quantity) ? 3 : 1)} bias`,
     );
   }
 })();

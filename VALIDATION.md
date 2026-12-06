@@ -23,7 +23,7 @@ In short:
 | Fin drag                                                                 | NACA wind-tunnel data (RM-10), Mach 1.5–2.0                                                                                                                                 | 0.021 in drag coefficient, the app high (0.10 measured). Until build 341 this case had the fins a quarter too small on a plain cylinder and showed 0.011                                                                                                                                                                                                                                                                                                                                                         |
 | Lift and CP of a rocket with 60° swept fins, Mach 1.5–2 and 6.9          | NACA RM L54I03 and RM E50D28, the RM-10 in wind tunnels                                                                                                                     | Mach 1.5–2: normal-force slope 17–33% high and CP 4.0–4.9% of the length too far aft, the unsafe direction (AERODYNAMICS.md, gap 17): the fins' measured lift falls 22% from Mach 1.5 to 2, the app's 6%. Mach 6.9: 4% and 0.7% of the length; the body's pressure drag within 0.001; the body alone has 14% too little lift on average                                                                                                                                                                          |
 | A whole rocket in flight with its drag taken apart                       | NACA RM L55H02, the full-scale RM-10, Mach 0.92–2.8, Reynolds number 60–220 million                                                                                         | Total drag 7.2%: 4% too much at Mach 0.92, 5–8% too little at Mach 1.05–1.6, 13–15% too much at Mach 2–2.2, 3% at Mach 2.8. Base drag within 0.007 (0.023 too much at Mach 1.2); the body's pressure drag 0.010 too little; what the exhaust removes from the base 0.014 too little                                                                                                                                                                                                                              |
-| Drag, CP and CNα of a rocket never used for tuning                       | Aerobee 150A, manufacturer's data from wind-tunnel tests, Mach 0.1–5                                                                                                        | drag 8.8% thrusting, 13.8% coasting (both low; on the cross-section from build 351), CP 1.2% of length, CNα 5.8%                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Drag, CP and CNα of a rocket never used for tuning                       | Aerobee 150A, manufacturer's data from wind-tunnel tests, Mach 0.1–5                                                                                                        | drag in a wind tunnel at the Reynolds numbers tested (Barrowman 1967, Mach 2.15–7.2) 1–17% high, 8.8% mean; CP 1.2% of length, CNα 5.8%                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Drag of a rocket never used for tuning                                   | NACA RM L55G28a, two fin-stabilized cone-cylinders, free flight, Mach 2.5–3.9                                                                                               | 4.4% and 4.7%, the app low, with the models polished as their noses were; about 9% high with the app's smooth-paint finish (the report gives no finish for the steel body and fins). Until build 351 the case had the fins a tenth too small with sharp default edges and read 1.2%                                                                                                                                                                                                                              |
 | Drag that antennas add above Mach 1                                      | NASA TM X-1771, Cajun sounding rocket model, wind tunnel, Mach 2.3–4.63                                                                                                     | 0.014 in drag coefficient on four long fairings (0.045–0.09 measured, on the shroud's cross-section), 0.005 on two raked boxes (about 0.008 measured). The clean rocket's drag without its base 5.1% high, its CP within 0.8% of the length, its normal-force slope within 5.5% (added in build 351)                                                                                                                                                                                                             |
 | Drag that fins add above Mach 2                                          | NASA TM X-1684, Tomahawk sounding rocket model, wind tunnel, Mach 2.3–4.63                                                                                                  | 0.013 and 0.009 in drag coefficient on two fin sets (0.20–0.32 measured); the body alone 6–16% high. With fins the CP is 0.6–2.4% of the length ahead of the measured one and the normal-force slope 0–12% high (added in build 351); without fins the CP is 16% of the length ahead at Mach 2.3 and 11% behind at Mach 4.63 (the measured one moves forward with Mach number, the app's does not)                                                                                                               |
@@ -72,6 +72,23 @@ grade, set from what its source records and not from how well the app does on it
 - **Grade 2: one of those had to be assumed**, and the assumption moves the result by several percent.
 - **Grade 3: two or more assumed, or the measurement itself is in doubt.** A sanity check, not evidence for a few
   percent either way.
+
+**Which cases decide (from build 354).** The checks are split in two. The **core set** is the grade 1 check cases
+less any that repeats another (98 cases, almost all a single part measured alone: a boattail, a base, a nose, a fin
+set, a CP or lift slope). A change to the physics is adopted or rejected on the core set alone. Every other check
+case is on the **watch list** (78): grade 2 and 3, and three repeats (RM L56K22's boattails scored a second time with
+their bases; RM L52D29's model 1, which is TR R-100's configuration 11 again; the Arcas short model's total drag
+above Mach 1.5, the sum of its body and fin cases). They are still scored and printed, but a change that helps the
+core and hurts the watch list is something to look into, not a reason either way. A new report's cases join the
+core only if they measure something the core doesn't already cover, or cover it better. `validation/accuracy.js`
+prints the core set first.
+
+The first two changes judged this way were both held. Friction on rough surfaces made compressible (the held
+roughness trial): only three core cases move, by 0.1–0.3 points, so the core can't judge it; the one direct
+measurement, sand on an RM-10 in flight (NACA RM L52B26), is on the watch list and says yes. It waits for
+Goddard's measurements of roughness at Mach 2 to 4.5. A limit on fin wave drag while the Mach line is near a swept
+leading edge (the held fin trial): core fin drag from Mach 1.2 to 3 from 0.030 to 0.041 Cd, with all six of NACA TN
+3697's measured swept wings worse; rejected as built.
 
 **Drag against wind-tunnel and free-flight data** (check cases: total drag and drag less base; mean error, bias in
 brackets, number of points):
@@ -124,8 +141,9 @@ base). Build 342's fin wave drag (the area rule: AERODYNAMICS.md, Fins)
 moved these again: grade 1 at Mach 1.2–3 from 9.8% to 11.5% (TR R-100's configuration 11, whose fins' steep unswept
 trailing-edge bevels the earlier rule had treated as swept), grade 2 there from 9.4% to 8.9% (8.5% with the full-scale RM-10 of RM L55H02 added, whose curved afterbody was then entered as a cone). Build 341's boattail correction moved the grade 1 figures: Mach
 0.8–1.2 from 16.4% to 10.9% (the Arcas), Mach 1.2–3 from 5.1% to 9.8% (TR R-100's configuration 11 and the Arcas at
-Mach 1.5 and 1.8 now read high: AERODYNAMICS.md, gap 15). Grade 3 is the Aerobee 150A (a manufacturer's curve with neither
-finish nor Reynolds number).
+Mach 1.5 and 1.8 now read high: AERODYNAMICS.md, gap 15). Grade 3 was the Aerobee 150A (a manufacturer's curve with neither
+finish nor Reynolds number); from build 354 its drag is scored against wind-tunnel points with their Reynolds
+numbers instead (grade 2), and the manufacturer's curves only for what the exhaust removes.
 
 **Apogee against measured flights** (the 23 RASAero II files):
 
@@ -299,6 +317,17 @@ for that rocket.
 
 Every check above was used, at some point, to set or confirm a model constant, so agreeing with them is partly by
 construction. The four rockets here are kept back purely for checking.
+
+**Aerobee 150A, drag (changed in build 354).** The manufacturer's drag curves below say nothing of the Reynolds
+number they are for, and on this rocket friction is a third to two thirds of the drag. Scored at sea level, as they
+were until build 354, the app had 7–21% too little drag coasting from Mach 2 to 5; at the flight's own Reynolds
+numbers (Barrowman, NTRS 20010047838, figure 5-10: 7.3 million on the length at Mach 2.2 falling to 0.45 million at
+Mach 7, the rocket being high in thin air) it has 4–25% too much. The curves can't judge the drag model, so they are
+no longer scored as drag. In their place: the five wind-tunnel points of Aerojet's tests (Thomas, 1960) that
+Barrowman plots in his figure 5-9, each with its Reynolds number, with the four shrouds along the tank entered from
+his figure 5-8 (half-round covers 1.9 in wide, 1.27 in tall and 154 in long; they add about 0.011). The app has
+0.065, 0.067, 0.037, 0.010 and 0.003 too much at Mach 2.15, 2.98, 4.0, 4.98 and 7.19 (13%, 17%, 10%, 3%, 1%). The app
+counts no friction on a protuberance's own surface; on these shrouds that would be roughly another 0.015.
 
 **Aerobee 150A.** The sounding rocket's drag, center of pressure and normal-force slope from Mach 0.1 to 5 are the
 manufacturer's, from wind-tunnel tests of a 1/10-scale model at the Jet Propulsion Laboratory, as given in NASA TM

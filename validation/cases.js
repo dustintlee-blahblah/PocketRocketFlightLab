@@ -401,6 +401,8 @@ for (const [k, rows] of Object.entries(SILHAN)) {
     {
       ...c,
       id: `l56k22-${deg}-${h * 100}-total`,
+      // the same boattail's pressure drag is its own case; its base is checked again by TN D-4821's flat bases
+      watch: "repeats the boattail's pressure-drag case, with the base behind it",
       title: `NACA RM L56K22, ${deg}° conical boattail to ${h.toFixed(2)} of the diameter: pressure and base drag`,
       quantity: "cdAft",
       pts: rows.map(([M, , v]) => [M, v]),
@@ -1070,6 +1072,7 @@ const L52D29_CASES = [
   })),
   {
     id: "l52d29-model1-cd",
+    watch: "the same vehicle as TR R-100's configuration 11 (r100-11-cd)",
     grade: 1,
     title: "NACA RM L52D29 model 1 (TR R-100's configuration 11 again), free flight, Mach 2.2 to 2.6: total drag",
     tier: "free flight",
@@ -1782,6 +1785,34 @@ const AEROBEE_XML = partsOrk({
     },
   ],
 });
+// with the four shrouds (Barrowman figure 5-8)
+const AEROBEE_TUNNEL_XML = partsOrk({
+  name: "Aerobee 150A sustainer",
+  finish: "smooth",
+  nose: { len: 83.18, shape: "ogive", param: 1 },
+  parts: [
+    { t: "tube", len: 87.81 - 83.18, d: 15 },
+    {
+      t: "tube",
+      len: 288.97 - 87.81,
+      d: 15,
+      fins: {
+        n: 4,
+        cr: 38.96,
+        ct: 27.46,
+        s: 16.13,
+        sw: 16.13,
+        t: 1.1,
+        edge: "beveled",
+        le: 7.87,
+        te: 0,
+        teEdge: "square",
+        aft: -(38.96 - 30.57),
+      },
+      bumps: [{ shape: "faired", w: 1.9, h: 1.27, len: 154.04, end: 3, at: 9.4, n: 4 }],
+    },
+  ],
+});
 /* The aerodynamic curves are Pressly's part II figures 1–3, "the aerodynamic parameters ... generated from data
    gathered in wind tunnel tests ... in the Jet Propulsion Laboratory supersonic and hypersonic wind tunnels using a
    1/10 scale rocket model" (where the subsonic parts come from isn't said). Figures 1 and 2 put the drag and the
@@ -1849,6 +1880,26 @@ const AEROBEE_B2_CNA = [
 const AEROBEE_D2 = 4 / Math.PI;
 const AEROBEE_LEN = 288.97;
 const AEROBEE_NOZZLE_DIA = Math.sqrt((4 * 0.297) / Math.PI) * 0.3048; // m, from the exit area
+/* Drag in a wind tunnel at stated Reynolds numbers: Barrowman, "The Practical Calculation of the Aerodynamic
+   Characteristics of Slender Finned Vehicles" (Catholic University thesis, 1967; NTRS 20010047838), figure 5-9 (the
+   five wind-tunnel points of Thomas, "Windtunnel tests of the Aerobee 150A", Aerojet-General, 1960, on d², read at
+   300 dpi by the markers' centres; the Mach 4 marker sits on the theory curve, about ±0.005) and figure 5-10 (the
+   Reynolds number on the length used at each test point: 7.3 million at Mach 2.2 falling to 0.45 million at Mach 7,
+   the flight's own, high in thin air). Barrowman's figure 5-8 dimensions the four shrouds along the tank the cases
+   had left out: half-round covers 1.9 in wide and about 1.27 in tall (a 0.875 in radius 0.39 in off the body), 154.04 in
+   long from 9.4 in behind the nose's base, with short pointed ends, here taken as 3 in.
+   [Mach, Cd on the cross-section, Reynolds number on the length] */
+const AEROBEE_TUNNEL = [
+  [2.15, 0.507, 7.0e6],
+  [2.98, 0.397, 4.07e6],
+  [4.0, 0.356, 2.1e6],
+  [4.98, 0.341, 1.35e6],
+  [7.19, 0.331, 0.43e6],
+];
+/* Pressly's drag curves (below) are no longer scored as drag: neither says what Reynolds number it is for, and on
+   this rocket the friction is a third to two thirds of the drag. Scored at sea level (as until build 354) the app had
+   7–21% too little drag from Mach 2 to 5 coasting; at Barrowman's flight Reynolds numbers 4–25% too much. Only
+   their difference, what the exhaust removes, is kept: it hardly depends on the Reynolds number. */
 // Cd on d², thrusting (from Mach 0.1; the curve below Mach 2 is the sustainer flying on its own motor)
 const AEROBEE_CD_ON = [
   [0.1, 0.3374],
@@ -3190,6 +3241,13 @@ const FALCON98_CASE = {
   }),
   pts: FALCON98_COAST,
 };
+/* Which cases decide (build 354). The core set is the check cases with every input that decides the result recorded
+   (grade 1), less any that repeats another: a physics change is adopted or rejected on the core set alone. The rest
+   (grade 2 and 3, the tuned cases, and the repeats, marked with watch: and the reason) are the watch list: still
+   scored and reported, but a change that helps the core and hurts the watch list is something to look into, not a
+   reason to adopt or reject it. A new report's cases go in the core only if they measure something the core doesn't
+   already cover, or cover it better. */
+const isCore = (c) => c.role === "check" && c.grade === 1 && !c.watch;
 const CASES = [
   {
     id: "a53d02-cd",
@@ -3292,6 +3350,7 @@ const CASES = [
   {
     id: "arcas-short-cd-sup",
     grade: 1,
+    watch: "the sum of the body alone and its fins, each its own case",
     title: "NASA TN D-4014, Arcas short model, Mach 1.5–4.63: total drag",
     tier: "wind tunnel",
     role: "check",
@@ -3583,16 +3642,15 @@ const CASES = [
     pts: R100_FIN_A_PTS,
   },
   {
-    id: "aerobee-cd-on",
-    grade: 3,
-    unknown: "neither the finish nor the Reynolds number is given",
-    title: "Aerobee 150A sustainer: drag while thrusting",
-    tier: "manufacturer (from wind-tunnel tests)",
+    id: "aerobee-cd-tunnel",
+    grade: 2,
+    unknown: "the shrouds' end shape (drawn short and pointed, not dimensioned)",
+    title: "Aerobee 150A sustainer in a wind tunnel, Mach 2.15 to 7.2, at the Reynolds numbers tested: drag",
+    tier: "wind tunnel",
     role: "check",
     quantity: "cd",
-    xml: AEROBEE_XML,
-    nozzleDia: AEROBEE_NOZZLE_DIA,
-    pts: AEROBEE_CD_ON.map(([M, c]) => [M, c * AEROBEE_D2]),
+    xml: AEROBEE_TUNNEL_XML,
+    pts: AEROBEE_TUNNEL,
   },
   {
     id: "aerobee-cd-jet",
@@ -3606,17 +3664,6 @@ const CASES = [
     nozzleDia: AEROBEE_NOZZLE_DIA,
     // the two curves above, where both are drawn (Mach 2 to 5)
     pts: AEROBEE_CD_OFF.map(([M, off]) => [M, (off - AEROBEE_CD_ON.find((q) => q[0] === M)[1]) * AEROBEE_D2]),
-  },
-  {
-    id: "aerobee-cd-off",
-    grade: 3,
-    unknown: "neither the finish nor the Reynolds number is given",
-    title: "Aerobee 150A sustainer: drag coasting",
-    tier: "manufacturer (from wind-tunnel tests)",
-    role: "check",
-    quantity: "cd",
-    xml: AEROBEE_XML,
-    pts: AEROBEE_CD_OFF.map(([M, c]) => [M, c * AEROBEE_D2]),
   },
   {
     id: "aerobee-cp",
@@ -5385,6 +5432,7 @@ const PROTO_COAST = {
 };
 
 module.exports = {
+  isCore,
   PROTO_COAST,
   KATE_COASTS,
   QU8K_COAST,

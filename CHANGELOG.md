@@ -81,6 +81,15 @@ in the test rockets' apogees is 0.004%.
   much (gap 13). NACA RM L52B26: sand roughness in flight adds 0.050–0.064 where the app adds a quarter to a half
   more (gap 15). NASA TN D-3182: lift and CP with thick single-wedge fins, 1–9% low and 4–7% of the length forward,
   the cautious side (gap 6). The drag and lift models are unchanged.
+- **The Aerobee 150A's drag checked against wind-tunnel points with their Reynolds numbers.** The manufacturer's
+  curves give no Reynolds number, which on this rocket moves the drag by a quarter either way, so they are no longer
+  scored as drag. In their place, Aerojet's five tunnel points from Barrowman's 1967 thesis (Mach 2.15 to 7.2, each
+  with its Reynolds number), the four shrouds along the tank entered from his drawing: the app has 1–17% too much.
+- **Check cases split into a core set and a watch list.** The core set (98 cases: every deciding input recorded,
+  no repeats, nearly all one part measured alone) is what a physics change is judged on; the other 78 are still
+  scored and printed but don't decide. `validation/accuracy.js` prints the core set first. Two held changes judged
+  on it: rough-surface friction (the core can't judge it; held for Goddard's data) and a limit on swept fins' wave
+  drag near the Mach line (worse on the core; rejected as built).
 - **60° delta wings checked in flight (NACA TN 3650).** Five wings on one body, the drag each adds, Mach 1.1 to
   1.6, are new check cases. The app has too much drag on the 6% thick ones from Mach 1.1 to 1.4 (0.002–0.012 on
   the wing's area, most on the NACA 65-006 and the wedge thickest near its trailing edge), and is close by Mach 1.6;
