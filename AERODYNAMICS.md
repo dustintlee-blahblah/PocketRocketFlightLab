@@ -774,7 +774,14 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
     Whole models with boattails, which the app already gave too much drag (gap 15), get 1 to 4 points more: RM
     L51L03's, the one whose boattail pressures were measured in flight and now agree, goes from 0% to 18% too much
     above Mach 1.15, so its earlier agreement was the old boattail drag hiding an excess elsewhere on the body. None
-    of the measured flights has an attached boattail, so the apogee figures did not move. The earlier notes follow._
+    of the 24 measured flights has an attached boattail, so their apogee figures did not move. One flight shared by
+    a flyer has (the CT Concept 98: a 16° cone to 0.72 of the diameter, Mach 1.5): 0.9% below its measured apogee to
+    4.1% below, 0.7 points of it from the change above Mach 1 and 2.5 from the share below Mach 1. That share was
+    fitted to boattails of 3° to 10°; at 15° to 16° RM L56K22's cones have the suction but their bases read at or
+    above free-stream pressure, and the Arcas model is 12.5% high below Mach 0.8 with it (8.0% without). Fading the
+    share out between 10° and 15° (trialled, not applied) gives the Concept 98 −2.4% and the Arcas 8.0%. That flight
+    cannot settle it: with its paint taken as 20 µm in place of the 40 µm filed, it is 1.2% above. The earlier notes
+    follow._
     (a) Short boattails of 3° to 10° that leave most of the base (0.65 to 0.94
     of the diameter): 0.01 to 0.02 too little pressure drag at Mach 1.2 to 1.3 (NASA TM X-1960, 10 boattails; the
     15° ones are within 0.01). The equation's factor for the base's size, 1 − (base radius / maximum radius)⁴,
@@ -1026,6 +1033,25 @@ ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag
     the core cases and Proto's coast, and moves the flights from 5.64% to 5.75%. (b) Boattail pressure drag is low in
     six reports at every Mach number, and below Mach 0.9 the app has none, while the base behind a boattail runs high,
     so the totals mostly agree: a wrong split, which gap 16 describes.
+    **What the excess on whole models is (Dec 6, after the boattail change of build 354; nothing changed).** Mostly
+    friction: laminar runs the app's turbulent boundary layer does not have. Below Mach 0.9, where friction is
+    nearly all of the drag, RM L51L03's model measures 0.100 at Mach 0.8 and the app's turbulent friction alone is
+    0.108; with turbulent friction on every model RM L9I30's five are 36% high there, RM L53D14a's 27%, TR R-100's
+    28%, the Arcas tunnel model 23%, RM L53K17's 19%, Proto's coast 9%. A transition Reynolds number of 0.5 to 3
+    million removes each of those; above Mach 1.2 the same sources need 0.5 to 14 million (22 of 26 sources need
+    some laminar run in one band or the other). It cannot be predicted from what the reports record: one transition
+    law for all (fitted, each source left out in turn) leaves the sources no better than the cases as scored now
+    (mean source bias 9.4% now, 10.0% held out), because RM A57I09, RM L56G24 and RM A53D02 are already low with
+    turbulent flow while RM L51L03, RM L52D29 and TR R-100's flight models need 10 million. So it is each model's
+    finish, as gap 15 found for the smooth setting, and the default (turbulent from the nose) stays: the measured
+    flights do not have too much drag. Two pieces are not friction. RM L53D14a's blunted bodies would need
+    laminar flow to 100 million above Mach 1.2, more than friction can give (about 0.03 of drag is left). And the standard test body's four swept flat fins (rounded leading edge,
+    square trailing edge, 1.6% thick): the body without fins is within 0.015 from Mach 0.75 to 1.4 (RM L52E06), but
+    what the fins add falls from 0.117 at Mach 1.05 to 0.062 at 1.35 where the app's rises from 0.114 to 0.135
+    (friction 0.046, leading edge 0.035, trailing edge 0.055). A boundary layer thick beside the trailing edge is
+    not the reason: NACA Report 1109 (Chapman, Wimbrow and Kester) covers that ratio for these fins and found the
+    base pressure of a blunt trailing edge insensitive to it below Mach 3.1. That leaves the fins' friction and the
+    rounded leading edge (gap 19).
 
 ## Further reading for the open gaps
 

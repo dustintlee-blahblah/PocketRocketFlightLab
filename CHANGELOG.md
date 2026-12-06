@@ -4,7 +4,7 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
-## Build 354 (not yet released)
+## Build 354 (2026-12-06)
 
 **Membership cards**
 
@@ -30,7 +30,9 @@ version.
   for cones. Short tail cones that leave most of the base get 0.01 to 0.025 more drag coefficient above Mach 1 (as
   measured), a curved tail cone is no longer treated as a straight one (it had half to two thirds of its measured
   drag), and a tail cone has a small pressure drag below Mach 0.9, where it had none. Against every boattail
-  measured by itself the error is about a third less. Rockets without a tail cone are unchanged.
+  measured by itself the error is about a third less. Rockets without a tail cone are unchanged; one with a tail
+  cone will show a little more drag and a lower apogee than before (the one shared flight with a steep tail cone, a
+  CT Concept 98, went from 0.9% under its measured apogee to 4.1% under).
 
 **Opening other programs' files**
 

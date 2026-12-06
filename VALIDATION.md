@@ -502,7 +502,7 @@ acceleration and top speed read low.
 
 | Flight                                        | Mach | Measured                                                                 | App              |           |
 | --------------------------------------------- | ---- | ------------------------------------------------------------------------ | ---------------- | --------- |
-| CT Concept 98, Cesaroni 6251M1400, Black Rock | 1.5  | GPS apogee about 17,400 ft                                               | 17,243 ft        | −0.9%     |
+| CT Concept 98, Cesaroni 6251M1400, Black Rock | 1.5  | GPS apogee about 17,400 ft                                               | 16,683 ft        | −4.1%     |
 | Estes Partizon, AeroTech I205W                | 0.97 | apogee 4,263 ft (ejection 0.9 s before it, at 4,213 ft)                  | 4,246 ft         | −0.4%     |
 | Estes Ascender, AeroTech H135W                | 0.77 | top speed 880 ft/s, peak 22.9 g, ejection at 3,943 ft, 2 s before apogee | 866 ft/s, 22.0 g | see below |
 
@@ -512,7 +512,11 @@ acceleration and top speed read low.
   rocket's tail cone is a 16° boattail to 0.72 of the diameter, the flow counted as attached to it, and build 341's
   boattail correction (AERODYNAMICS.md, Boattails) roughly doubles its drag above Mach 0.9. Direct measurements of
   15° boattails at Mach 1.2 to 1.3 (NASA TM X-1960) agree with the corrected value within 0.01, so the earlier
-  match rested on too little boattail drag; what offsets it on this rocket is not known (gap 15).
+  match rested on too little boattail drag; what offsets it on this rocket is not known (gap 15). Build 354's
+  boattail drag (worked from the tail cone's own outline, with a share below Mach 1) took it from 17,243 ft (−0.9%)
+  to 16,683 ft: 0.7 points from the change above Mach 1 and 2.5 from the drag below Mach 1, which was fitted to
+  boattails of 3° to 10° and is less sure on a 16° cone (AERODYNAMICS.md, gap 16). The finish decides more than
+  either: every part is filed as glossy paint (40 µm), and at 20 µm (smooth) the app gives 17,614 ft (+1.2%).
 - **Partizon**: flown at the launch conditions saved with the file, on a 10 s delay, which puts the charge 0.6 s before
   apogee as on the flight; the app's coast from burnout to apogee, 10.6 s, matches the altimeter's 10.8 s. The
   altimeter's peak of 23.0 g is its limit (the app gives 47 g), so its 905 ft/s top speed reads low (the app
@@ -779,7 +783,7 @@ but the predicted apogee itself isn't moved. The flights were weighed and not ca
 (root-sum-square) by judgment: an estimated weight widens the range 10% down and 3.6% up (at 90%), and a drag
 calibrated to one of your own flights replaces the band's figures with 3%. The dispersion run's spread is added the same
 way. Mach 0.8–1.2 is wide on both sides because of one flight (Raven, 22% under its prediction); the shared flights
-(Partizon −0.4%, Concept 98 −0.9%) aren't in it, because their design files aren't in this repository.
+(Partizon −0.4%, Concept 98 −4.1%) aren't in it, because their design files aren't in this repository.
 
 ## Running the checks
 
