@@ -516,7 +516,7 @@ export function parseRkt(xml) {
     r.notes.push(
       ej != null
         ? `The chute opens at the motor’s ejection charge, ${ej.toFixed(1)} s after burnout, as in the RockSim file.`
-        : "The motor is plugged in the RockSim file, so the chute, which RockSim opens at the motor’s ejection charge, stays packed. Choose a delay under Motor Delay on the Motor tab.",
+        : "The motor is plugged in the RockSim file, so the chute, which RockSim opens at the motor’s ejection charge, stays packed. Choose a delay under Motor Settings on the Motor tab.",
     );
   }
   // site conditions saved with RockSim's simulation

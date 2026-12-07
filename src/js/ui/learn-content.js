@@ -376,7 +376,7 @@ export function learnChapters() {
         `<p>Motors also add weight. A loaded motor can be a large share of a small rocket's weight, and it burns off as the flight goes, so the rocket gets lighter as it climbs.</p>` +
         `<p>Letters through G are model rockets. H and above are high power and need certification: Level 1 for H and I, Level 2 for J to L, Level 3 for M and up. A few F and G motors need Level 1 too: any with more than 80 N of average thrust.</p>` +
         tryIt(
-          "on the Motor tab, open Compare motors to fly the same rocket on several motors side by side. After a run, Motor Delay shows the best delay for that flight next to the delays the motor comes with.",
+          "on the Motor tab, open Compare motors to fly the same rocket on several motors side by side. After a run, Motor Delay (under Motor Settings) shows the best delay for that flight next to the delays the motor comes with.",
         ),
     },
     {
@@ -612,7 +612,7 @@ export function learnChapters() {
         `<ul><li><b>Below Mach 2,</b> the base pressure comes from flight measurements in NASA TR R-100. It is about the same up to Mach 0.9 and peaks just past Mach 1.</li>` +
         `<li><b>Above Mach 2,</b> it comes from NACA TN 3819 (Love, 1957), which also gives the extra suction from fins near the base and from blunt fin trailing edges.</li>` +
         `<li><b>A boattail</b> shrinks the base, and the drag falls with it.</li>` +
-        `<li><b>While the motor burns,</b> its exhaust fills the nozzle's share of the base, and that share has no base drag. This is why the app asks for the nozzle exit diameter, or estimates it from the motor's thrust. The exhaust plume's effect on the pressure around it isn't modeled.</li></ul>` +
+        `<li><b>While the motor burns,</b> its exhaust fills the nozzle's share of the base, and that share has no base drag. This is why Motor Settings on the Motor tab has a nozzle exit diameter; left blank, the app estimates it from the motor's thrust. The exhaust plume's effect on the pressure around it isn't modeled.</li></ul>` +
         `<h3>Fins</h3><p>Fins add friction on both faces, pressure drag on their edges, and wave drag above the speed of sound. Their edge shape matters a lot.</p>` +
         `<ul><li><b>Square leading edge:</b> the air stops against the flat front. Below the drag rise it costs 0.4 of the stagnation pressure on the edge's face, rising to 0.8 through Mach 1 (Hoerner).</li>` +
         `<li><b>Rounded leading edge:</b> the measured pressure drag of the front half of a cylinder across the flow, at the Mach number normal to the edge: about 0.11 of the dynamic pressure at low speed (NACA TN 2960), rising to 0.65 at Mach 1 and 0.83 at 1.2 (NASA CR-149372), and ⅔ of the stagnation pressure by modified Newtonian theory from Mach 1.5.</li>` +

@@ -386,7 +386,7 @@ export function rsoChecks(st, S, m, D, LL) {
         "bad",
         "Motor ejection delay",
         "Plugged",
-        `${st.single ? "The parachute" : "The drogue"} is set to open at the motor ejection charge, but the motor is plugged, so it never opens and the rocket comes down ballistic${!st.single && st.tMain != null ? " until the main opens" : ""}. Choose a delay under Motor Delay on the Motor tab, or choose an altimeter in the builder (Recovery, in the Design Tree).`,
+        `${st.single ? "The parachute" : "The drogue"} is set to open at the motor ejection charge, but the motor is plugged, so it never opens and the rocket comes down ballistic${!st.single && st.tMain != null ? " until the main opens" : ""}. Choose a delay under Motor Settings on the Motor tab, or choose an altimeter in the builder (Recovery, in the Design Tree).`,
       );
     // a dropped stage's chute that never opens: set to open at its motor's charge, and that motor is plugged
     for (const [b, nm] of [
@@ -842,13 +842,14 @@ function rsoSetOpen(o) {
   if (m) m.textContent = o ? "Hide checks" : "Show checks";
 }
 /**
- * Shows the motor temperature beside its folded title.
+ * Shows the motor temperature beside Motor Settings' folded title.
  */
 export function mtSummary() {
   const e = document.getElementById("mtsum");
   if (e) {
     const v = L.motorDT || 0;
-    e.textContent = Math.abs(v) < 1e-9 ? "" : `${v > 0 ? "+" : "−"}${fmt(Math.abs(v), "dtemp")} ${uname("dtemp")}`;
+    e.textContent =
+      Math.abs(v) < 1e-9 ? "" : `motor ${v > 0 ? "+" : "−"}${fmt(Math.abs(v), "dtemp")} ${uname("dtemp")}`;
   }
 }
 /**
@@ -1041,7 +1042,7 @@ export function resultFlags(st, S, m, D) {
       flags.push([
         "bad",
         st.plugSkip
-          ? "The chute is set to open at the motor ejection charge, but the motor is plugged (Motor tab, Motor Delay): nothing opens and the rocket comes down ballistic."
+          ? "The chute is set to open at the motor ejection charge, but the motor is plugged (Motor tab, Motor Settings): nothing opens and the rocket comes down ballistic."
           : st.depMode === "motor" && st.ignAfterApogee
             ? "The sustainer never lights, so its ejection charge never fires and the chute stays packed."
             : "The rocket hits the ground before the chute opens.",
@@ -1049,7 +1050,7 @@ export function resultFlags(st, S, m, D) {
     else if (st.plugSkip)
       flags.push([
         "bad",
-        `The drogue is set to open at the motor ejection charge, but the motor is plugged (Motor tab, Motor Delay): it stays packed and the rocket falls ballistic from apogee until the main opens at ${fmt(st.altDeploy ?? 0, "alt")} ${uname("alt")}, at ${fmt(st.vDeploy ?? 0, "speed")} ${uname("speed")}.`,
+        `The drogue is set to open at the motor ejection charge, but the motor is plugged (Motor tab, Motor Settings): it stays packed and the rocket falls ballistic from apogee until the main opens at ${fmt(st.altDeploy ?? 0, "alt")} ${uname("alt")}, at ${fmt(st.vDeploy ?? 0, "speed")} ${uname("speed")}.`,
       ]);
     else if (st.tDeploy != null && st.tApo != null && (st.depMode !== "apogee" || st.depDelay > 0)) {
       const dt = st.tDeploy - (st.tApoFree ?? st.tApo),
@@ -1334,14 +1335,7 @@ export function start() {
   document.getElementById("imperfpanel").addEventListener("input", () => setTimeout(imperfSum, 0));
   document.getElementById("imperfpanel").addEventListener("change", () => setTimeout(imperfSum, 0));
   imperfSum();
-  document.getElementById("mttog").onclick = () => {
-    const t = document.getElementById("mttog"),
-      o = t.getAttribute("aria-expanded") !== "true";
-    t.setAttribute("aria-expanded", String(o));
-    document.getElementById("mtbody").hidden = !o;
-    t.textContent = o ? "Hide" : "Show";
-  };
-  document.getElementById("motortemppanel").addEventListener("input", () => setTimeout(mtSummary, 0));
+  document.getElementById("g-motortemp").addEventListener("input", () => setTimeout(mtSummary, 0));
   mtSummary();
   // the drift table starts folded up too
   document.getElementById("windtog").onclick = () => {

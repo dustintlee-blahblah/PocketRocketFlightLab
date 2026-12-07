@@ -960,6 +960,25 @@ h2 + .subh {
   color: var(--muted);
   margin-left: 6px;
 }
+/* Motor Settings' folded header lists each setting that is set, with a dot between them */
+#mssum {
+  display: inline; /* breaks between its settings, never inside one */
+}
+#mssum span {
+  display: inline-block;
+  white-space: pre;
+}
+#mssum span:not(:empty):has(~ span:not(:empty))::after {
+  content: " · ";
+}
+/* its three settings, each under its own small heading */
+#msbody .bldh {
+  margin-top: 18px;
+}
+.bldh .ib {
+  margin-left: 6px;
+  top: -1px;
+}
 .foldbtn[aria-expanded="true"]::after {
   transform: translateY(1px) rotate(-135deg);
 }

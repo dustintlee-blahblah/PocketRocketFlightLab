@@ -3,7 +3,7 @@ import { L, units } from "../design/defaults.js";
 import { aero, finOutline, radiusAt } from "../physics/aerodynamics.js";
 import { atmosphere } from "../physics/atmosphere.js";
 import { flightLoads } from "../physics/loads.js";
-import { nozzleEstimate } from "../physics/simulate.js";
+import { nozzleArea } from "../physics/simulate.js";
 import { lastSim } from "./results.js";
 import { fmt, uname } from "./units.js";
 /*
@@ -221,7 +221,7 @@ export function renderLoads() {
   sel.querySelector('[value="flown"]').textContent = `As it flew (${c.flown.toFixed(1)}°)`;
   const aoa = loadsAngle(c),
     A = aero(D),
-    An = D.nozzleDia > 0 ? Math.PI * (D.nozzleDia / 2) ** 2 : nozzleEstimate(lastSim.m),
+    An = nozzleArea(lastSim.m, D.nozzleDia),
     R = flightLoads(D, A, lastSim.m, { ...c, aoa, nozzleArea: An });
   loadsLast = { R, c, aoa };
   const f1 = (v, dim) => `${fmt(v, dim)} ${uname(dim)}`;

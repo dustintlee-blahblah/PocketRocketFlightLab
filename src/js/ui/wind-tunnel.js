@@ -22,7 +22,7 @@ import { bodyPressures, obliqueShock } from "../physics/flow-picture.js";
 import { flowScene } from "../physics/flow-streams.js";
 import { noseRTip, noseTip } from "../physics/geometry.js";
 import { flightLoads } from "../physics/loads.js";
-import { nozzleEstimate } from "../physics/simulate.js";
+import { nozzleArea } from "../physics/simulate.js";
 import { fullStack, isThree, stackStability } from "../physics/staging.js";
 import { downloadsNS } from "../report/pdf-report.js";
 import { css, setupCanvas } from "./charts.js";
@@ -82,10 +82,11 @@ function wtSetup() {
   // the motor that burns at liftoff: its nozzle takes away part of the base
   let An = 0;
   try {
-    An =
-      D.nozzleDia > 0
-        ? Math.PI * (D.nozzleDia / 2) ** 2
-        : nozzleEstimate(isThree(D) ? flightFirst() : D.twoStage ? flightBoost() : flightMotor());
+    An = isThree(D)
+      ? nozzleArea(flightFirst(), D.s1 && D.s1.bNozzleDia)
+      : D.twoStage
+        ? nozzleArea(flightBoost(), D.bNozzleDia)
+        : nozzleArea(flightMotor(), D.nozzleDia);
   } catch (e) {
     An = 0;
   }

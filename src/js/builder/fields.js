@@ -442,11 +442,11 @@ function bldRecFields() {
   const motorNote =
     cfg === "motor"
       ? ej == null
-        ? "The motor is plugged, so no charge fires. Choose a delay under Motor Delay on the Motor tab."
-        : `The motor’s ejection charge fires ${+ej.toFixed(1)} s after burnout (Motor Delay, on the Motor tab).`
+        ? "The motor is plugged, so no charge fires. Choose a delay under Motor Settings on the Motor tab."
+        : `The motor’s ejection charge fires ${+ej.toFixed(1)} s after burnout (Motor Settings, on the Motor tab).`
       : ej == null
-        ? `Motor ejection charge: plugged, so nothing backs the altimeter${cfg === "two" ? "s" : ""} up (Motor Delay, on the Motor tab).`
-        : `Motor ejection charge: kept as a backup, ${+ej.toFixed(1)} s after burnout (Motor Delay, on the Motor tab).`;
+        ? `Motor ejection charge: plugged, so nothing backs the altimeter${cfg === "two" ? "s" : ""} up (Motor Settings, on the Motor tab).`
+        : `Motor ejection charge: kept as a backup, ${+ej.toFixed(1)} s after burnout (Motor Settings, on the Motor tab).`;
   return [
     ["recCfg", "Deployment", "sel", null, S, REC_CONFIGS],
     ...(cfg === "custom"

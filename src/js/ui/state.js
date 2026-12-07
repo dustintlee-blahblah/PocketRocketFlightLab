@@ -51,8 +51,8 @@ export function renderRecNote() {
     const when =
       mode === "motor"
         ? D.ejDelay != null
-          ? `opens when the motor’s ejection charge fires, ${(+D.ejDelay).toFixed(1)} s after ${D.twoStage ? "sustainer " : ""}burnout (Motor tab, Motor Delay)`
-          : "is set to open at the motor ejection charge, but the motor is plugged (Motor tab, Motor Delay)"
+          ? `opens when the motor’s ejection charge fires, ${(+D.ejDelay).toFixed(1)} s after ${D.twoStage ? "sustainer " : ""}burnout (Motor tab, Motor Settings)`
+          : "is set to open at the motor ejection charge, but the motor is plugged (Motor tab, Motor Settings)"
         : mode === "timer"
           ? `opens ${delay.toFixed(1)} s after liftoff`
           : delay > 0

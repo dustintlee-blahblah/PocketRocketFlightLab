@@ -211,6 +211,7 @@ export function orkFirstStage(rd, nd, C1, SRC) {
     bDryMass: C1.mass,
     bCg: C1.cg,
     bOverhang: rd.sOverhang[2] ?? 0,
+    bNozzleDia: (rd.sMotor[2] && rd.sMotor[2].nozzle) || 0,
     bMountAft:
       rd.sMountAft[2] != null && Math.abs(rd.sMountAft[2] - rd.sX0[2] - C1.length) > 0.002
         ? rd.sMountAft[2] - rd.sX0[2]
@@ -355,7 +356,7 @@ export function orkRecovery(rd, nd, S, SRC, twoStage, motor) {
         nd.ejChuteDelay = dd;
         if (!(mo && mo.ej != null))
           rd.notes.push(
-            "The chute is set to open at the motor ejection charge, but the motor is plugged, so that chute never opens. Choose a delay under Motor Delay on the Motor tab, or choose an altimeter in the builder (Recovery, in the Design Tree).",
+            "The chute is set to open at the motor ejection charge, but the motor is plugged, so that chute never opens. Choose a delay under Motor Settings on the Motor tab, or choose an altimeter in the builder (Recovery, in the Design Tree).",
           );
       } else if (first.ev === "launch") {
         nd.deployMode = "timer";

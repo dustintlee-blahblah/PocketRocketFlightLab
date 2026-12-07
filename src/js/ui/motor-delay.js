@@ -5,16 +5,18 @@
 import { BLD, bldChanged } from "../builder/builder-ui.js";
 import { bldMounts } from "../builder/model.js";
 import { esc } from "../core/helpers.js";
-import { allMotors, curBoost, curFirst, curMotor, D, motorTarget, setMotorTarget } from "../design/defaults.js";
+import { allMotors, curBoost, curFirst, curMotor, D, motorTarget, setMotorTarget, units } from "../design/defaults.js";
 import { loadDesignXml } from "../files/open-file.js";
 import { SOURCE } from "../files/save.js";
 import { findMotor } from "../motors/clusters.js";
 import { aero, finOutline, radiusAt, segR } from "../physics/aerodynamics.js";
+import { nozzleEstimate } from "../physics/simulate.js";
 import { fullStack, isThree } from "../physics/staging.js";
 import { setupCanvas } from "./charts.js";
 import { mountFilter, renderMotors, setPickSlot, TGT_NAME, tgtFirst } from "./motor-tab.js";
 import { lastSim } from "./results.js";
 import { changed } from "./state.js";
+import { DIMS, fmt, fromDisp, toDisp, uname } from "./units.js";
 /* ---------- motor configurations of an OpenRocket file (Motor tab) ---------- */
 /**
  * The motor configurations in an OpenRocket file, with a label from their motors and delays.
@@ -213,7 +215,72 @@ export function mdRender() {
   })();
   document.getElementById("mdnote").textContent =
     `${v == null ? "Plugged: no ejection charge fires." : `The charge fires ${v} s after ${two && tg === "sustainer" ? "sustainer " : ""}burnout.`} ${stock}${ideal != null ? ` Ideal for the last simulated flight: ${ideal.toFixed(1)} s.` : ""}`;
+  document.getElementById("mdsum").textContent = v == null ? "plugged" : `${v} s delay`;
   mdRenderExtra(tg);
+  nozRender();
+}
+/* ---------- nozzle exit diameter (Motor Settings) ---------- */
+/* The inside diameter of the nozzle's exit, which sets how much of the base the exhaust fills while the motor burns
+   (see nozzleArea in physics/simulate.js). It belongs to the motor in its mount: the design file carries it
+   (nozzleexitdiameter), and another motor goes back to the estimate. */
+/**
+ * The exit diameter entered for a target's motor (0 = none, the estimate is used).
+ * @param {string} tg
+ * @returns {number} m
+ */
+function nozGet(tg) {
+  const h = mdHost(tg);
+  if (h) return h.motor && h.motor.noz > 0 ? h.motor.noz : 0;
+  return (tg === "first" ? D.s1 && D.s1.bNozzleDia : tg === "booster" ? D.bNozzleDia : D.nozzleDia) || 0;
+}
+/**
+ * Sets the exit diameter of a target's motor (0 or blank: back to the estimate) and refreshes.
+ * @param {string} tg
+ * @param {number} v m
+ */
+function nozSet(tg, v) {
+  v = v > 0 && isFinite(v) ? v : 0;
+  if (Math.abs(nozGet(tg) - v) < 1e-9) return;
+  const h = mdHost(tg);
+  if (h) {
+    if (!h.motor) return;
+    if (v > 0) h.motor.noz = v;
+    else delete h.motor.noz;
+    bldChanged(true);
+  } else {
+    if (tg === "first") {
+      if (D.s1) D.s1.bNozzleDia = v;
+    } else if (tg === "booster") D.bNozzleDia = v;
+    else D.nozzleDia = v;
+    changed();
+  }
+  nozRender();
+}
+/**
+ * Draws the nozzle exit diameter: the entered size, or blank with the estimate greyed in the box.
+ */
+function nozRender() {
+  const inp = document.getElementById("nozin");
+  if (!inp) return;
+  const tg = mdTarget(),
+    m = mdMotor(tg),
+    v = nozGet(tg),
+    h = mdHost(tg),
+    est = m ? 2 * Math.sqrt(nozzleEstimate(m) / Math.PI) : 0,
+    u = uname("small"),
+    nm = m ? m.cn || m.name : "motor";
+  document.getElementById("nozlab").textContent = D.twoStage
+    ? `${TGT_NAME[tg]} motor nozzle exit diameter`
+    : "Nozzle exit diameter";
+  document.getElementById("nozu").textContent = u;
+  inp.disabled = !!h && !h.motor;
+  inp.placeholder = est > 0 ? fmt(est, "small") : "";
+  if (document.activeElement !== inp) inp.value = v > 0 ? +toDisp(v, "small").toFixed(DIMS[units].small[2]) : "";
+  document.getElementById("noznote").textContent =
+    v > 0
+      ? `Entered for the ${nm}. The estimate from its thrust is ${fmt(est, "small")} ${u}. Clear the box to use the estimate.`
+      : `Blank: estimated from the ${nm}’s thrust, ${fmt(est, "small")} ${u}. Enter the measured inside diameter of the nozzle’s exit if you have it. It only changes the drag while the motor burns.`;
+  document.getElementById("nozsum").textContent = v > 0 ? `nozzle ${fmt(v, "small")} ${u}` : "";
 }
 /* separately mounted motors in the same stage (outboard or pod motors, each in its own mount): each has its own delay,
    fired after its own burnout. The main mount's cluster shares the main delay. */
@@ -422,4 +489,10 @@ export function start() {
       mdSet(mdTarget(), x);
     });
   }
+  document.getElementById("nozin").addEventListener("change", (e) => {
+    const x = parseFloat(e.target.value);
+    nozSet(mdTarget(), isFinite(x) && x > 0 ? fromDisp(x, "small") : 0);
+    e.target.blur();
+    nozRender();
+  });
 }

@@ -129,6 +129,21 @@ export function nozzleEstimate(mm) {
   return mm ? (mm.members ? mm.members.reduce((a, e) => a + e.n * nozOne(e.m), 0) : nozOne(mm)) : 0;
 }
 /**
+ * The nozzle exit area of a stage's motor with the exit diameter entered for it (Motor Settings, or the design's
+ * file), or the estimate when none is entered. The entered diameter is one motor's: in a cluster each motor of the
+ * same kind as the main mount's has it, and motors of another kind keep their estimate.
+ * @param {object|null} mm motor, or a cluster with members
+ * @param {number} [dia] entered exit diameter, m (0 or missing: estimate)
+ * @returns {number} m²
+ */
+export function nozzleArea(mm, dia) {
+  if (!(dia > 0)) return nozzleEstimate(mm);
+  const one = Math.PI * (dia / 2) ** 2;
+  if (!mm || !mm.members) return one;
+  const main = mm.members[0].m;
+  return mm.members.reduce((a, e) => a + e.n * (e.m === main || e.m.id === main.id ? one : nozOne(e.m)), 0);
+}
+/**
  * Fly a design from the pad to landing.
  *
  * @param {object} D design
@@ -196,10 +211,9 @@ export function simulate(D, L, m, mb, opts = {}) {
   const Gs = aero(D),
     Gst = staged ? aero(stackDesign(D)) : Gs,
     Gst3 = three ? aero(stackDesign3(D)) : Gst;
-  const nozEst = nozzleEstimate;
-  const An = D.nozzleDia > 0 ? Math.PI * (D.nozzleDia / 2) ** 2 : nozEst(m),
-    AnB = staged ? (D.bNozzleDia > 0 ? Math.PI * (D.bNozzleDia / 2) ** 2 : nozEst(mb)) : 0,
-    An1 = three ? nozEst(mb1) : 0;
+  const An = nozzleArea(m, D.nozzleDia),
+    AnB = staged ? nozzleArea(mb, D.bNozzleDia) : 0,
+    An1 = three ? nozzleArea(mb1, S1.bNozzleDia) : 0;
   const tBurnB = staged ? tOff + MB.tb : -1,
     tIgn = staged ? tBurnB + Math.max(0, D.stageDelay || 0) : 0,
     tSep = staged ? Math.min(tBurnB + Math.max(0, D.sepDelay || 0), tIgn) : -1;

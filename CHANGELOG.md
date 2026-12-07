@@ -4,6 +4,17 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
+## Build 355 (not yet released)
+
+- **Motor tab:** Motor Delay and Motor temperature are now together in one panel, Motor Settings, which starts
+  folded and shows what is set beside its title. Messages that pointed to Motor Delay point to Motor Settings.
+- **Motor tab:** Motor Settings has a new Nozzle exit diameter box. Left blank, the app estimates the size from the
+  motor's thrust as before and shows the estimate greyed in the box; a measured size replaces it. It only changes the
+  drag while the motor burns. The size stays with the motor, is saved in the design file, and each stage of a staged
+  rocket has its own (a three-stage rocket's first stage could not take one from a file before). In a cluster the
+  size is one motor's and is used for each motor of that kind; before, a size from a file counted as one nozzle for
+  the whole cluster.
+
 ## Build 354 (2026-12-06)
 
 **Membership cards**
