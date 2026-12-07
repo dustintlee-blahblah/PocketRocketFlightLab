@@ -13,7 +13,7 @@
  *
  * The app's CP at each Mach number is found the way a wind-tunnel balance finds it: the slope of the pitching moment
  * against the slope of the normal force over angles of attack from -2 to +2 degrees, with the body's own lift
- * (CROSS_K) included. Printed: each Mach number's measured and predicted CP, and the root-mean-square error.
+ * (crossK) included. Printed: each Mach number's measured and predicted CP, and the root-mean-square error.
  */
 "use strict";
 const path = require("path");
@@ -41,7 +41,7 @@ const { ARCAS: MEASURED } = require("./cases.js");
           for (let i = -20; i <= 20; i++) {
             const a = ((i / 10) * Math.PI) / 180,
               lin = C.cn * Math.sin(a) * Math.cos(a),
-              cross = ((CROSS_K * A.sideArea) / A.Aref) * Math.sin(a) * Math.abs(Math.sin(a));
+              cross = ((crossK(A, M, Math.sin(a)) * A.sideArea) / A.Aref) * Math.sin(a) * Math.abs(Math.sin(a));
             sN += (lin + cross) * a;
             sM += (lin * C.cp + cross * A.xPlan) * a;
           }

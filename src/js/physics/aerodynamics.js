@@ -2743,7 +2743,8 @@ function rollParts(A, M = 0) {
    leaves it out. Against the Arcas sounding rocket's measured center of pressure (NASA TN D-4013, Mach 0.6–0.9, two body
    lengths, and TN D-4014, Mach 1.5–4.6), including it brought the error (when it was added) from 3.0% to 2.3% of body length overall (below
    Mach 1, where Barrowman sits aft of the measurements, from 3.6% to 2.5%; above, from 1.5% to 1.8%). It matters most on
-   long, thin rockets, and moves their CP forward: the margins it gives are a little lower and safer. */
+   long, thin rockets, and moves their CP forward: the margins it gives are a little lower and safer. K is the
+   low-speed value of crossK() below (0.8–1.0 on most rockets; 1.1 until build 355). */
 const STATIC_AOA = (2 * Math.PI) / 180;
 /* how far off the static CP estimate may be, as one standard deviation in body lengths: the RMS error of the center of
    pressure against every finned rocket measured in validation/cases.js (Arcas short and long, NASA TM X-653, Tomahawk
@@ -2759,7 +2760,7 @@ export const CP_UNC = 0.038;
  * @returns {number} the center of pressure with it, m from the nose tip
  */
 export function cpWithBodyLift(A, cn, cp) {
-  const add = ((CROSS_K * (A.sideArea || 0)) / A.Aref) * 0.75 * STATIC_AOA;
+  const add = ((crossK(A) * (A.sideArea || 0)) / A.Aref) * 0.75 * STATIC_AOA;
   return cn + add > 0 && A.xPlan != null ? (cn * cp + add * A.xPlan) / (cn + add) : cp;
 }
 /**
@@ -2800,9 +2801,88 @@ export function cpOf(A) {
   }
   return CN > 0 ? cpWithBodyLift(A, CN, CNx / CN) : A.L / 2;
 }
-/** body lift across the flow: CN = K·(planform area / reference area)·sin²α, with Galejs's K = 1.1 (as OpenRocket
-    uses; the Allen–Perkins cylinder value η·Cdc ≈ 0.78 moves the CP forward less as the rocket tilts) */
-export const CROSS_K = 1.1;
+/* ---------- body lift across the flow ----------
+   CN = K·(planform area / reference area)·sin²α, K = η·Cdn (Allen and Perkins, NACA Report 1048; Jorgensen, NASA
+   TR R-474, 1977): Cdn is the drag of a circular cylinder broadside to a flow at the crossflow Mach number
+   Mn = M·sin α (R-474 figure 1: 1.2 to Mn 0.35, rising to 2.0 at Mn 1.0, back to 1.47 at 2 and 1.3 at 4), and η the
+   share of it a body of finite length gets, which depends on the crossflow Mach number (figure 6, for bodies 10 to 12
+   diameters long: 0.70 at low Mn, 1.0 near Mn 0.85, 0.77 at 1.0, 1.0 from 1.4) and, below Mn 1.4, on the length
+   (figure 4: 0.58 at 2 diameters to 0.82 at 40, the difference from 11 diameters added). Until build 355 K was Galejs's
+   1.1 at every speed (as OpenRocket has it). Measured body-alone normal force to 22° (NASA TM-2005-213541's digital
+   data, Mach 0.6–3.95, and R-474's figures 19–20, Mach 0.6–2) puts K at 0.4–1.0 at low crossflow Mach (wide scatter:
+   repeat runs differ by 30%) and 1.3–1.5 at Mn 0.6–0.8, about R-474's curve. */
+const CDN_MN = [
+    [0, 1.2],
+    [0.35, 1.2],
+    [0.4, 1.24],
+    [0.45, 1.28],
+    [0.5, 1.33],
+    [0.55, 1.4],
+    [0.6, 1.47],
+    [0.65, 1.55],
+    [0.7, 1.57],
+    [0.75, 1.55],
+    [0.8, 1.55],
+    [0.85, 1.6],
+    [0.9, 1.75],
+    [0.95, 1.9],
+    [1.0, 2.0],
+    [1.1, 1.85],
+    [1.2, 1.75],
+    [1.3, 1.68],
+    [1.4, 1.62],
+    [1.6, 1.57],
+    [2.0, 1.47],
+    [2.4, 1.4],
+    [2.8, 1.35],
+    [3.2, 1.33],
+    [4.0, 1.3],
+  ],
+  ETA_MN = [
+    [0, 0.7],
+    [0.2, 0.71],
+    [0.4, 0.73],
+    [0.5, 0.77],
+    [0.6, 0.81],
+    [0.7, 0.87],
+    [0.8, 0.98],
+    [0.85, 1.0],
+    [0.9, 0.98],
+    [1.0, 0.77],
+    [1.1, 0.92],
+    [1.2, 0.96],
+    [1.4, 1.0],
+  ],
+  ETA_LD = [
+    [2, 0.58],
+    [5, 0.61],
+    [8, 0.64],
+    [12, 0.68],
+    [16, 0.71],
+    [20, 0.74],
+    [30, 0.79],
+    [40, 0.82],
+  ];
+const tableAt = (T, x) => {
+  if (!(x > T[0][0])) return T[0][1];
+  for (let i = 1; i < T.length; i++)
+    if (x <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (x - T[i - 1][0])) / (T[i][0] - T[i - 1][0]);
+  return T[T.length - 1][1];
+};
+/**
+ * The body's crossflow lift factor K = η·Cdn (see above).
+ * @param {object} A aerodynamic model (its length and largest radius set η)
+ * @param {number} [M] Mach number (0 for the low-speed value)
+ * @param {number} [sa] sine of the angle of attack
+ * @returns {number} K
+ */
+export function crossK(A, M = 0, sa = 0) {
+  const Mn = Math.abs((M || 0) * (sa || 0)),
+    Ld = A && A.R > 0 ? A.L / (2 * A.R) : 11,
+    w = Mn <= 0.5 ? 1 : Mn >= 1.4 ? 0 : (1.4 - Mn) / 0.9,
+    eta = Math.min(1, tableAt(ETA_MN, Mn) + (tableAt(ETA_LD, Ld) - tableAt(ETA_LD, 11)) * w);
+  return eta * tableAt(CDN_MN, Mn);
+}
 /**
  * The center of pressure at an angle of attack, as the flight works it out: Barrowman's normal force (sin α·cos α)
  * plus the body's crossflow lift (sin²α), which acts at the middle of the body's side outline. On a long rocket that's
@@ -2816,7 +2896,7 @@ export function cpAtAoA(A, deg, M = 0) {
   const C = cnaPartsM(A, M),
     a = (deg * Math.PI) / 180,
     lin = C.cn * Math.sin(a) * Math.cos(a),
-    x = ((CROSS_K * A.sideArea) / A.Aref) * Math.sin(a) ** 2;
+    x = ((crossK(A, M, Math.sin(a)) * A.sideArea) / A.Aref) * Math.sin(a) ** 2;
   return lin + x > 0 ? (lin * C.cp + x * A.xPlan) / (lin + x) : C.cp;
 }
 /**
@@ -2838,7 +2918,7 @@ export function normalForceAt(A, M, deg) {
     cnB = C.cn - C.cnFin,
     linB = cnB * sa * Math.abs(ca),
     linF = ks * C.cnFin * sa * Math.abs(ca),
-    cnX = ((CROSS_K * A.sideArea) / A.Aref) * sa * sa,
+    cnX = ((crossK(A, M, sa) * A.sideArea) / A.Aref) * sa * sa,
     cnXf =
       deg <= 18
         ? 0

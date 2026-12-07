@@ -357,8 +357,32 @@ function flCoast(f, c) {
   C.bt.forEach((_, i) => {
     tot += (C.ba[i] - off + k * X(C.bv[i], C.bh[i])[0]) * C.bdt;
   });
-  const I = motorStats(c.m).I,
-    mass = tot > 0 ? (I / tot + (c.m.propMass || 0) / 2) / lift - 1 : NaN,
+  const I = motorStats(c.m).I;
+  /* the motor still burning where the accelerometer first read below zero: on a fast rocket the drag can outweigh a
+     tailing-off thrust before burnout, so that "coast" still has thrust in it and the boost stops short. Neither can
+     be read then (and the boost says nothing about the weight or the motor). */
+  {
+    const t = c.m.t || [],
+      F = c.m.F || c.m.f || [];
+    let J = 0,
+      t95 = null;
+    for (let i = 1; i < t.length && t95 == null; i++) {
+      J += ((t[i] - t[i - 1]) * (F[i] + F[i - 1])) / 2;
+      if (J >= 0.95 * I) t95 = t[i];
+    }
+    if (t95 != null && C.tb < t95 - 0.15)
+      return {
+        k,
+        n: use.length,
+        m0: 0,
+        m1: 0,
+        mass: NaN,
+        apo: NaN,
+        ok: false,
+        why: "the drag outweighed the motor's thrust before it burned out, so the boost and the coast can't be told apart",
+      };
+  }
+  const mass = tot > 0 ? (I / tot + (c.m.propMass || 0) / 2) / lift - 1 : NaN,
     apo = C.hIn / tru(a.apo) - 1,
     ms = use.map((p) => p[1]);
   const why = !(k > 0.3 && k < 3)
@@ -606,8 +630,8 @@ export async function flFit() {
     flFitAgain = true;
     return;
   }
-  const picked = flList().filter((f) => f.cal && f.apo > 0),
-    use = picked.map((f) => ({ f, c: flCtx(f) })).filter((x) => x.c),
+  const picked = flList().filter((f) => f.cal && f.apo > 0);
+  let use = picked.map((f) => ({ f, c: flCtx(f) })).filter((x) => x.c),
     skip = picked.length - use.length;
   const old = calGet();
   if (!picked.length) {
@@ -650,12 +674,24 @@ export async function flFit() {
         return null;
       }
     });
+    /* a flight whose own accelerometer says the motor or the weight was off (the boost check in flCoast) can't calibrate
+       the drag from its apogee: that difference isn't drag. Left out of an apogee fit, with a note. Only when the
+       accelerometer agrees with the barometer over the climb: if it doesn't, the sensor is what's off, and the apogee
+       still calibrates. */
+    const off = co.map((r) => !!r && isFinite(r.mass) && Math.abs(r.mass) > 0.12 && Math.abs(r.apo) <= 0.08),
+      nOff = off.filter(Boolean).length;
     if (co.every((r) => r && r.ok)) {
       const lg = co.map((r) => Math.log(r.k)),
         mu = lg.reduce((a, b) => a + b, 0) / lg.length;
       k = Math.exp(mu);
       spread = Math.sqrt(lg.reduce((a, b) => a + (b - mu) ** 2, 0) / lg.length) * 100;
       how = "coast";
+    } else if (nOff === use.length) {
+      flFitMsg = `The ticked flight${use.length > 1 ? "s’ accelerometers say" : "’s accelerometer says"} the motor or the weight was off (see ${use.length > 1 ? "each flight" : "the flight"} below), so the difference from the prediction isn’t the drag. Check the weight and motor entered.`;
+      return;
+    } else if (nOff) use = use.filter((_, i) => !off[i]);
+    if (how) {
+      // fitted from the coast above
     } else if (use.length === 1) {
       await tick();
       const sol = solveDragScale(use[0].f.apo, use[0].c);
@@ -711,6 +747,7 @@ export async function flFit() {
       rms,
       ...(how ? { how } : {}),
       skipped: skip,
+      ...(nOff && how !== "coast" ? { off: nOff } : {}),
       date: flToday(),
       dm: "test", // fitted with the current drag model (see calStale); the name is the one saved since build 288
     });
@@ -729,7 +766,10 @@ export async function flFit() {
       };
       box.hidden = false;
       document.getElementById("calwarnok").focus();
-    } else prToast(`Calibrated: drag ×${k.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%)`);
+    } else
+      prToast(
+        `Calibrated: drag ×${k.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%)${nOff && how !== "coast" ? `, leaving out ${nOff} flight${nOff > 1 ? "s" : ""} whose accelerometer says the motor or the weight was off` : ""}`,
+      );
   } finally {
     flFitBusy = false;
     renderFlightLog();
@@ -774,7 +814,7 @@ function renderFlCal(list) {
       `<button class="btn ghost" type="button" id="flcalrm">Remove</button>`;
   else if (k && c.flights)
     h =
-      `<span id="flcalst">Drag calibrated <b>×${k.toFixed(2)}</b> (${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%) from ${c.how === "coast" ? `the drag ${c.n > 1 ? `${c.n} flights' accelerometers measured in the coast, which agree within ±${(c.rms || 0).toFixed(1)}%` : "1 flight's accelerometer measured in the coast"}` : c.n > 1 ? `${c.n} flights, which fit within ±${(c.rms || 0).toFixed(1)}%` : "1 flight"}${c.skipped ? ` (${c.skipped} ticked flight${c.skipped > 1 ? "s" : ""} skipped: motor not on this device)` : ""}.</span>` +
+      `<span id="flcalst">Drag calibrated <b>×${k.toFixed(2)}</b> (${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%) from ${c.how === "coast" ? `the drag ${c.n > 1 ? `${c.n} flights' accelerometers measured in the coast, which agree within ±${(c.rms || 0).toFixed(1)}%` : "1 flight's accelerometer measured in the coast"}` : c.n > 1 ? `${c.n} flights, which fit within ±${(c.rms || 0).toFixed(1)}%` : "1 flight"}${c.skipped ? ` (${c.skipped} ticked flight${c.skipped > 1 ? "s" : ""} skipped: motor not on this device)` : ""}${c.off ? ` (${c.off} ticked flight${c.off > 1 ? "s" : ""} left out: ${c.off > 1 ? "their accelerometers say" : "its accelerometer says"} the motor or the weight was off)` : ""}.</span>` +
       `<button class="btn ghost" type="button" id="flrefit">Refit</button><button class="btn ghost" type="button" id="flcalrm">Remove</button>`;
   else if (k)
     h =

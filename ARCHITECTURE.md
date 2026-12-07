@@ -112,8 +112,9 @@ computed. In outline (AERODYNAMICS.md has every term, its source at each speed, 
 - Fin lift above Mach 1 from supersonic (Ackeret) theory, blended across Mach 0.9–1.5, with the fin's center moving
   toward Barrowman's supersonic location. Checked against the Arcas sounding rocket's measured center of pressure
   (NASA TN D-4013 below Mach 1, TN D-4014 at Mach 1.5–4.6).
-- Body lift across the flow: CN = K·(planform area / reference area)·sin²α, with Galejs's K = 1.1. It moves the CP
-  forward as the rocket tilts; the static CP includes it at a typical 2°.
+- Body lift across the flow: CN = K·(planform area / reference area)·sin²α, K = η·Cdn from NASA TR R-474
+  (`crossK`: by crossflow Mach number and length; 1.1 until build 355). It moves the CP forward as the rocket tilts;
+  the static CP includes it at a typical 2°.
 - Five or more fins at one station shield each other (factors as OpenRocket uses: 5 fins 0.948 ... more than 8, 0.75).
 - `CP_UNC` (2.3% of body length) is the model's measured error against the Arcas data; it gives the margin's
   uncertainty range.

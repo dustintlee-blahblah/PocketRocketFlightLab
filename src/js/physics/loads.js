@@ -1,4 +1,4 @@
-import { cdParts, cnaPartsM, CROSS_K, radiusAt, smooth01 } from "./aerodynamics.js";
+import { cdParts, cnaPartsM, crossK, radiusAt, smooth01 } from "./aerodynamics.js";
 /*
  * Flight loads: the side force, shear force and bending moment along the airframe at one moment of the flight, and the
  * axial compression at the motor.
@@ -101,7 +101,7 @@ function sideForceParts(A, M, deg) {
     ca = Math.abs(Math.cos(al)),
     ks = deg <= 18 ? 1 : deg >= 35 ? 0.6 : 1 - 0.4 * smooth01((deg - 18) / 17),
     out = C.parts.map((p) => ({ cn: p.cn * sa * ca * (p.fin ? ks : 1), x: p.x, fin: !!p.fin }));
-  const cnX = ((CROSS_K * A.sideArea) / A.Aref) * sa * sa;
+  const cnX = ((crossK(A, M, sa) * A.sideArea) / A.Aref) * sa * sa;
   if (cnX > 0) out.push({ cn: cnX, x: A.xPlan, spread: true });
   if (deg > 18 && C.cnFin > 0) {
     const cnXf =

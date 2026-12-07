@@ -41,6 +41,8 @@ const KIND = {
   cdBodyPressure: { label: "body pressure drag", unit: " Cd", err: (a, m) => a - m },
   cp: { label: "CP", unit: "% of length", err: (a, m) => 100 * (a - m) },
   cna: { label: "CNα", unit: "%", err: (a, m) => (100 * (a - m)) / m },
+  cnAt: { label: "CN at angle", unit: "%", err: (a, m) => (100 * (a - m)) / m },
+  cpAt: { label: "CP at angle", unit: "% of length", err: (a, m) => 100 * (a - m) },
 };
 
 (async () => {
@@ -80,7 +82,7 @@ const KIND = {
         for (let i = -20; i <= 20; i++) {
           const a = ((i / 10) * Math.PI) / 180,
             lin = C.cn * Math.sin(a) * Math.cos(a),
-            cross = ((CROSS_K * A.sideArea) / A.Aref) * Math.sin(a) * Math.abs(Math.sin(a));
+            cross = ((crossK(A, M, Math.sin(a)) * A.sideArea) / A.Aref) * Math.sin(a) * Math.abs(Math.sin(a));
           sN += (lin + cross) * a;
           sM += (lin * C.cp + cross * A.xPlan) * a;
           sA += a * a;
@@ -92,6 +94,11 @@ const KIND = {
           b = c.xmlBody ? build(c.xmlBody) : null;
         skinT = coldSkin && c.tier === "free flight" ? air.T : 0;
         const app = c.pts.map(([M, , Re]) => {
+          // at an angle of attack (the third entry, degrees), as the flight works it out
+          if (c.quantity === "cnAt" || c.quantity === "cpAt") {
+            const r = normalForceAt(m.A, M, Re);
+            return c.quantity === "cnAt" ? r.cn : r.cp / m.A.L;
+          }
           if (c.quantity === "cd") return cd(m, M, Re, m.D.length, c.nozzleDia);
           if (c.quantity === "cdFore") return cd(m, M, Re, m.D.length, 0, true);
           // a Reynolds number per metre: the case's, or each point's own (the third entry) where it changes with Mach
@@ -136,7 +143,7 @@ const KIND = {
       const e = K.err(app[i], meas);
       rows.push({ c, M, e });
       if (verbose) {
-        const f = (v) => (c.quantity === "cp" ? (v * 100).toFixed(1) : v.toFixed(3));
+        const f = (v) => (/^cp/.test(c.quantity) ? (v * 100).toFixed(1) : v.toFixed(3));
         console.log(
           `  ${M.toFixed(2).padStart(5)}  ${f(meas).padStart(8)}  ${f(app[i]).padStart(6)}  ${(e >= 0 ? "+" : "") + e.toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure)/.test(c.quantity) ? 3 : 1)}`,
         );

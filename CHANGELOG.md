@@ -14,6 +14,24 @@ version.
   rocket has its own (a three-stage rocket's first stage could not take one from a file before). In a cluster the
   size is one motor's and is used for each motor of that kind; before, a size from a file counted as one nozzle for
   the whole cluster.
+- **Flight Log:** calibrating to the apogee leaves out a flight whose own accelerometer says the motor or the weight
+  was off (its boost doesn't match the motor's impulse and the weight entered by more than 12%), and says so: that
+  difference isn't drag. Before, it went into the drag calibration.
+- **Flight Log:** on a fast rocket the drag can outweigh the motor's tailing-off thrust before burnout. The
+  accelerometer check now recognizes that (the motor's own burn time is later than the first negative reading) and
+  says the boost and coast can't be told apart, instead of saying the rocket weighed 20% more than entered.
+- **Range tab:** the rail angle's help says that a rail tilted into the wind costs height and should be entered as
+  set; the Rail leans help no longer says the rocket weathercocks downwind (it turns upwind).
+- **Stability at an angle:** the body's lift across the flow as the rocket tilts now follows NASA TR R-474
+  (Jorgensen): a cylinder's crossflow drag at the crossflow Mach number times the share a body of that length gets.
+  At low speed that is about 0.8 on a hobby rocket instead of 1.1; when the flow across the body is near or above the
+  speed of sound it rises to 1.3–1.6. Measured normal force at 3.5–22° (NASA TM-2005-213541, new check cases) is now
+  9% off with fins (14% before) and 16% off for the body alone (27%). Apogees move by 0.5% or less, the static
+  stability margin by 0.3% of the length or less; the margin at rail exit in wind rises by about 0.1–0.2 calibers, and
+  fewer landing-dispersion flights tumble (34 against 45 of 780 runs on the validation rockets with 0.2° of motor
+  misalignment).
+- **Validation:** new check cases for normal force and CP at angles of attack (TM-2005-213541 body alone and with
+  fins, digital data, Mach 0.6–3.95; TR R-474's ogive-cylinder N2C1, Mach 0.6 and 2, as a tuned case).
 
 ## Build 354 (2026-12-06)
 

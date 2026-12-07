@@ -17,7 +17,7 @@ import {
   cpAtAoA,
   cpOf,
   cpWithBodyLift,
-  CROSS_K,
+  crossK,
   finLiftRatio,
   finSetsOf,
   flyaway,
@@ -378,7 +378,7 @@ export function simulate(D, L, m, mb, opts = {}) {
         ? CdAdrogue * fill(openD, t) + 0.5 * Gs.Aref
         : Gs.tumbleCdA) + xcda(t);
   let phase = "rail";
-  /* pitch motion after rail exit: Barrowman normal force acting at the CP, body lift across the flow (Galejs) at larger angles,
+  /* pitch motion after rail exit: Barrowman normal force acting at the CP, body lift across the flow (Jorgensen, NASA TR R-474) at larger angles,
      aerodynamic damping and jet damping (Mandell, Caporaso & Bengen, Topics in Advanced Model Rocketry, 1973).
      Moment of inertia: each airframe as a uniform rod, each motor as a uniform rod at its own position. */
   const GUIDES = railGuides(staged ? fullStack(D) : D); // where the rail guides are (on the whole stack), for the friction on the rail
@@ -514,7 +514,7 @@ export function simulate(D, L, m, mb, opts = {}) {
             ca = Math.abs(Math.cos(al)),
             C = cnaPartsM(G, vrel / atm.a);
           const cL = C.cn * sa * ca,
-            cX = ((CROSS_K * G.sideArea) / G.Aref) * sa * sa,
+            cX = ((crossK(G, vrel / atm.a, sa) * G.sideArea) / G.Aref) * sa * sa,
             Nf = 0.5 * atm.rho * vrel * vrel * G.Aref * (cL + cX);
           fw = [(Nf * cx) / cm, (Nf * cy) / cm, (Nf * cz) / cm];
           xN = cL + cX > 0 ? (cL * C.cp + cX * G.xPlan) / (cL + cX) : cg;
@@ -589,7 +589,7 @@ export function simulate(D, L, m, mb, opts = {}) {
       const sb = ca >= 0 ? 1 : -1,
         cnB = C.cn - C.cnFin,
         cnLin = (sb * cnB + ks * C.cnFin) * sa * Math.abs(ca),
-        cnX = ((CROSS_K * G.sideArea) / G.Aref) * sa * sa,
+        cnX = ((crossK(G, vr / atm.a, sa) * G.sideArea) / G.Aref) * sa * sa,
         cnXf =
           ald <= 18
             ? 0
