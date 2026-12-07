@@ -445,6 +445,46 @@ lengths). A Mach-altitude table was entered to match each case's Reynolds number
 numbers follow it within 10% on the TR R-100 cases, partly on the Arcas and A53D02, and not at all on L55G28a, which
 ran at sea-level Reynolds numbers (1.8 times the flight's: a few percent of drag).
 
+**How RASAero II handles Mach 0.9 to 1.05 (Dec 7, 2026).** RASAero II's Run Test (Tools menu) prints its drag
+build-up at every Mach number from 0.01 to 25. It was run on 14 check cases written out by the app's own RASAero II
+export, at its own conditions (its Reynolds numbers are within 30% of most NACA free-flight tests' and 1.4 to 13
+times the Arcas, Falcon 98 and TM-2005-213541 tests'). From Mach 0.91 to
+1.04, the band its manual calls transonic, it prints only the total. That band is a bridge between two computed ends,
+Mach 0.90 and 1.05:
+
+- the normal-force slope and the CP are straight lines in Mach number between the two ends;
+- the drag has one shape on every rocket, within 0.05 of its rise: level to Mach 0.90, a bend to about 0.93, then a
+  straight line to the supersonic value at Mach 1.05, which is also its peak. The line points back to about Mach 0.92
+  on every rocket run, long nose or short, finned or not.
+
+So a nose's shape and a fin's sweep and section reach the band only through its two ends; nothing in it moves the
+start of the rise. Its flight simulation reads the same table (a Qu8k flight's drag is a straight line in Mach number
+from 0.92 to 1.05, climbing and coasting).
+
+Against the measured points of the 12 drag cases that exported whole (the export drops fins on a boattail or a
+transition, so those cases were not run), mean error and bias. A higher Reynolds number means less friction, so the
+second pair of columns keeps only the points where RASAero II's is within 30% of the test's:
+
+| Band            | All points | App              | RASAero II   | Matched points | App          | RASAero II    |
+| --------------- | ---------- | ---------------- | ------------ | -------------- | ------------ | ------------- |
+| Below Mach 0.8  | 11         | 9.7% (bias +0.8) | 16.5% (−7.3) | 4              | 10.8% (−8.4) | 13.5% (−13.5) |
+| Mach 0.8 to 1.2 | 45         | 9.1% (−4.8)      | 14.1% (−8.2) | 29             | 4.5% (−2.6)  | 10.8% (−4.4)  |
+| Mach 1.2 to 3   | 46         | 12.0% (+4.2)     | 13.1% (+2.7) | 31             | 10.3% (+7.2) | 11.3% (+9.8)  |
+
+On the standard test body (NACA TN 3697, RM L50E19a) the measured drag rises slowly to Mach 0.95 and steeply to 1:
+by Mach 1.00 it has 84–94% of its rise from Mach 0.90 to 1.05, the app 76%, RASAero II's line 62%. RASAero II also
+makes that rise 60% too big (0.26 against 0.16–0.18; the app 0.16), from too little drag at Mach 0.90 (a plain base
+of 0.088, where RM L52E06 measured 0.155 at Mach 0.75–0.85) and too much at 1.05 (its nose wave drag 0.115, the app's
+0.081). At Mach 0.9 it has too little drag on 8 of the 10 cases measured there, by 3.5% to 31%. Where RASAero II is
+the closer: TR R-100 configuration 11
+(gap 15; its boattail's pressure drag is 0.035 at Mach 1.2, the app's 0.099, though the app's boattail method agrees
+with 76 boattail measurements), TM-2005-213541's drag without the base at Mach 0.9–1.2, and RM A53D02 at Mach 0.9.
+Where both are off together: the rounded-edge flat fins of RM L52E06, 0.06 too much at Mach 1.2–1.35 in each (gap
+19); Falcon 98, too little from Mach 0.8 (the app 12–26%, RASAero II 19–26%; gap 20); the Arcas at Mach 0.95, about
+20% too little. A lead, not a finding: on the Arcas's normal-force slope, read as gap 4 describes, the app is 20–34%
+low at Mach 0.95–1.2 and RASAero II's straight line 14–25% low; on TM-2005-213541's at Mach 1.19, 11% and 7% low.
+Nothing in RASAero II's transonic band is a method to adopt.
+
 ## Known gaps, in the order they're worth fixing
 
 1. **Base drag with fins between Mach 1 and 2.** The fin term is TN 3819's increment over its own body curve,
