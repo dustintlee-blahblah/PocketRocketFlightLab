@@ -24,7 +24,7 @@ version.
   set; the Rail leans help no longer says the rocket weathercocks downwind (it turns upwind).
 - **Stability at an angle:** the body's lift across the flow as the rocket tilts now follows NASA TR R-474
   (Jorgensen): a cylinder's crossflow drag at the crossflow Mach number times the share a body of that length gets.
-  At low speed that is about 0.8 on a hobby rocket instead of 1.1; when the flow across the body is near or above the
+  At low speed that is about 0.8 on a typical rocket instead of 1.1; when the flow across the body is near or above the
   speed of sound it rises to 1.3–1.6. Measured normal force at 3.5–22° (NASA TM-2005-213541, new check cases) is now
   9% off with fins (14% before) and 16% off for the body alone (27%). Apogees move by 0.5% or less, the static
   stability margin by 0.3% of the length or less; the margin at rail exit in wind rises by about 0.1–0.2 calibers, and
