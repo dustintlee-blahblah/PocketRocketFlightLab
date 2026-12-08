@@ -1,7 +1,8 @@
-; Thrust curves for the measured flights in validation/cases.js (FLIGHTS), copied unchanged from
+; Thrust curves for the measured flights in validation/cases.js (FLIGHTS), copied from
 ; data/RASAero/RASAero_Motors.eng in OpenRocket's motor database (https://github.com/openrocket/motor-database,
 ; GPLv3), which is the motor list RASAero II ships with. Using RASAero's own curves keeps the comparison with
-; RASAero's predictions about the aerodynamics, not the motor data.
+; RASAero's predictions about the aerodynamics, not the motor data. One change: the historical Aerotech J125's
+; weights, which that list gives as a few grams (noted at the motor).
 I284W 38 298 10 0.3136 0.55552 AT 
 0.033 370.682
 0.103 483.606
@@ -436,4 +437,70 @@ N1000W 98 1046 1000 7.925 12.777 AT
 13.5895 106.05
 14.6754 12.6091
 16.1354 0
+;
+J350W-L 38 337 0 0.361 0.651 AT 
+0.041 841.443
+0.051 767.077
+0.088 698.219
+0.173 644.51
+0.256 621.098
+0.298 564.635
+0.547 543.977
+0.783 487.514
+0.989 418.656
+1.16 359.438
+1.192 340.158
+1.213 320.878
+1.287 216.214
+1.319 179.031
+1.342 126.699
+1.386 84.007
+1.427 53.709
+1.48 45.446
+1.591 20.657
+1.695 0
+;
+;Aerotech J100 (Historical)
+;Old single-use Aerotech J100
+;delays: 5/10/15
+J100 54 251 0 0.445 0.8 Hist 
+0 187.804
+0.11 160.981
+0.3 144.879
+0.6 136.783
+2.2 128.776
+4 109.96
+8.2 29.492
+10.8 0
+;
+;Aerotech J125 (Historical)
+;Old single-use Aerotech J125
+;Weights: RASAero's list gives 0.001644 and 0.002425 kg; here those of its other Aerotech J125 record (54 x 368 mm)
+J125 54 334 0 0.63392 1.288 Hist
+0.02 212.091
+0.07 238.87
+0.24 224.546
+0.49 221.655
+0.71 224.546
+0.98 228.372
+1.17 235.044
+1.95 233.131
+2.25 223.568
+2.68 212.091
+3.19 193.943
+3.59 178.641
+4.03 162.405
+4.46 142.388
+5.25 110.85
+5.8 87.897
+6.34 66.857
+6.88 52.578
+7.56 37.276
+8 33.451
+8.44 24.866
+8.98 18.149
+9.31 11.476
+9.46 5.738
+9.61 5.738
+9.8 0
 ;

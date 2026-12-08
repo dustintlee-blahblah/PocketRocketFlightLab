@@ -13,9 +13,9 @@
  * top speed. --html flies another build of the app (to compare before and after a change). --zero-finish flies the
  * rockets whose files say "Smooth (Zero Roughness)" (read as polished, 2 µm) with another OpenRocket finish instead:
  * smooth (smooth paint, 20 µm) or normal (regular paint, 60 µm), for VALIDATION.md's table of finishes.
- * --accuracy writes the app's apogee accuracy by speed band (where the measured apogee landed against the app's: the
- * mean and standard deviation, and Student's t multipliers for 1σ and 90% prediction intervals with that many flights)
- * to the data file the Results tab's ± and the waiver check use.
+ * --accuracy writes the app's apogee accuracy by speed band, from every flight but those marked noRange (where the
+ * measured apogee landed against the app's: the mean and standard deviation, and Student's t multipliers for 1σ and
+ * 90% prediction intervals with that many flights) to the data file the Results tab's ± and the waiver check use.
  */
 "use strict";
 const fs = require("fs");
@@ -142,7 +142,9 @@ const eng = fs.readFileSync(path.join(__dirname, "flight-motors.eng"), "utf8");
   if (accOut) {
     if (zeroFinish || geometric)
       throw new Error("--accuracy is written from the flights as they are, without --zero-finish or --geometric");
-    fs.writeFileSync(accOut, accuracyModule(rows));
+    // flights marked noRange (cases.js) are compared above but left out of the app's ± (their measurement or motor is
+    // too uncertain to set the width of a range on their own)
+    fs.writeFileSync(accOut, accuracyModule(rows.filter((r) => !r.f.noRange)));
     console.log(`\nwrote ${accOut}`);
   }
   if (csvOut) {

@@ -632,9 +632,9 @@ export function learnChapters() {
         `<div class="tblwrap"><table><thead><tr><th>What</th><th>Measured against</th><th>Mean error</th></tr></thead><tbody>` +
         [
           [
-            "Apogee, 24 flights, Mach 0.55 to 3.5 (check)",
+            "Apogee, 30 flights, Mach 0.55 to 3.6 (check)",
             "Altimeters, GPS, accelerometers and tracking",
-            "5.6% (RASAero II: 5.0%)",
+            "6.4% (RASAero II: 5.6%)",
           ],
           ["Drag, Arcas sounding rocket, Mach 1.5 to 4.6 (check)", "NASA TN D-4014, wind tunnel", "5.5%"],
           [
@@ -735,7 +735,7 @@ export function learnChapters() {
             `<tr><td>${b.lo === 0 ? "below Mach 0.8" : b.hi > 9 ? "above Mach " + b.lo : "Mach " + b.lo + "–" + b.hi}</td><td>${b.n}</td><td>${pctTxt(b.mean)}</td><td>${(b.sd * 100).toFixed(1)}%</td><td>${pctTxt(b.mean - b.k68 * b.sd)} to ${pctTxt(b.mean + b.k68 * b.sd)}</td><td>${pctTxt(b.mean - b.k90 * b.sd)} to ${pctTxt(b.mean + b.k90 * b.sd)}</td></tr>`,
         ).join("") +
         `</tbody></table></div>` +
-        `<p>The table is where real apogees landed against the app's prediction (negative: lower), over ${APO_ACCURACY.flights} flights from Mach 0.55 to 3.6 measured by altimeters, GPS, accelerometers and optical tracking. With this few flights the ranges are prediction intervals for one more flight: Student's t for that many flights, widened by √(1 + 1/n). They are the ranges behind the ± on Results and the waiver check, and they are worked out again from the flights whenever flights are added.</p>` +
+        `<p>The table is where real apogees landed against the app's prediction (negative: lower), over ${APO_ACCURACY.flights} flights from Mach 0.55 to 3.6 measured by altimeters, GPS, accelerometers and optical tracking. With this few flights the ranges are prediction intervals for one more flight: Student's t for that many flights, widened by √(1 + 1/n). They are the ranges behind the ± on Results and the waiver check, and they are worked out again from the flights whenever flights are added (four 1988–89 optical-tracking flights on old motors are compared but left out: two of them, one design on one motor, were measured 18% apart).</p>` +
         `<ul><li><b>Below Mach 0.8</b> the app is closest: drag here is mostly friction and base drag, both well measured.</li>` +
         `<li><b>Mach 0.8 to 1.2</b> is the hardest band for every simulator: shocks come and go, and only measurements cover it. One flight (Raven, 22% under its prediction) sets much of this band's spread.</li>` +
         `<li><b>Above Mach 1.2</b> the app has tended to predict high. The cause is being looked for in the drag model itself, rather than covered with a correction factor.</li></ul>` +

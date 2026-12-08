@@ -4015,9 +4015,9 @@ for (const id of GRIT_ABOVE_M3) {
 /* ---------- measured flights (apogee) ----------
    Rockets whose apogee was measured (barometric altimeters, GPS, integrated accelerometers or optical tracking), as
    RASAero II's author published them in the example design files that come with RASAero II (rasaero.com). Each entry
-   is copied from one file: geometry, launch weight and CG, launch site, rail guides (rail) or launch shoes (shoe: the
-   frontal area of each, in²), wind, motor, RASAero II's prediction, and the measured apogee from the file's notes
-   (where two instruments are given, the file's own average or final value).
+   is copied from one file: geometry, launch weight and CG, launch site, rail guides (rail), launch shoes (shoe: the
+   frontal area of each, in²) or launch lugs (lug: diameter and length), wind, motor, RASAero II's prediction, and the
+   measured apogee from the file's notes (where two instruments are given, the file's own average or final value).
    The files themselves aren't in this repository. Sizes in inches, weights in lb, temperatures in °F, wind in mph, site
    altitude and apogees in ft, as in the files.
    Parts after the nose, front to back: "tube" (a body tube, with its fins if it has them; RASAero's fin location is
@@ -5227,6 +5227,320 @@ const FLIGHTS = [
     how: "barometric altimeter",
     ras: 13717.0,
   },
+  /* Six flights whose RASAero files came only in RASAero I's format (.alx1, in RASAero II's Examples folder), opened
+     in RASAero II (which reads them), saved as .CDX1 and flown there for its prediction. The measured apogee is from
+     each file's notes. Four of the files give no CG (RASAero I's flights don't use one, but RASAero II won't fly
+     without one): there the CG is set 1.5 calibers ahead of the CP RASAero II draws (Mach 0). Neither RASAero II's
+     apogee nor the app's moves with it (all four flew in still air: a caliber either way changes the app's by under
+     0.1%). Launch lugs are 1 in long, RASAero II's default. The Aerotech J125
+     ("Historical", single-use) in RASAero's motor list carries 1.6 g of propellant, so RASAero (I and II) flew those
+     rockets with almost no loss of weight: its predictions for them are low for that reason. The app flies them on
+     the same thrust curve with the propellant and loaded weight of the other J125 record in that list (Aerotech,
+     same size): see validation/flight-motors.eng. The four 1988–89 flights (optical tracking, the old single-use
+     motors) are compared but left out of the app's ± (noRange: validation/flights.js --accuracy): the two
+     Laser/LOC-2.1 flights, one design on one motor, were measured 18% apart. */
+  {
+    // Ray Kinsel, 13 June 2008 (the day and site of "Rabia, short fin can"); data from the builder. The file puts the
+    // fins' leading edge 88 in from the tip, 17.75 in ahead of its 8.25 in fin can (whose length is the fins' root
+    // chord); RASAero II reads it so, and so it is flown here (with them on the can instead, the app's apogee is 0.2%
+    // lower). Its CG (48.38 in) is the file's.
+    title: "Hubbub, short fin can",
+    grade: 2,
+    unknown: "the finish",
+    file: "Hubbub.alx1",
+    nose: {
+      len: 16.75,
+      shape: "ogive",
+      tip: 0.063,
+    },
+    parts: [
+      {
+        t: "tube",
+        len: 89.0,
+        d: 4.024,
+        fins: {
+          n: 3,
+          cr: 8.25,
+          ct: 3.25,
+          s: 5.0,
+          sw: 5.0,
+          t: 0.125,
+          loc: 17.75,
+          edge: "rounded",
+        },
+      },
+      {
+        t: "tail",
+        len: 0.125,
+        d0: 4.024,
+        d1: 4.149,
+      },
+      {
+        t: "tube",
+        len: 8.125,
+        d: 4.149,
+      },
+    ],
+    rail: {
+      d: 0.375,
+      h: 0.5,
+    },
+    finish: "polished",
+    noz: 1.25,
+    motor: "L1080BB",
+    mfr: "AMW",
+    w: 22.61,
+    cg: 48.38,
+    site: 3400.0,
+    tF: 85.0,
+    rod: 10.0,
+    angle: 0.0,
+    wind: 14.0,
+    meas: 10750,
+    how: "barometric altimeter",
+    ras: 10646.0,
+  },
+  {
+    // Tim Brown, Lucerne Dry Lake, Octoberfest 1988
+    title: "LOC/Precision Laser/LOC-2.1 (J125), Tim Brown",
+    grade: 3,
+    noRange: true,
+    unknown: "the finish; a 1980s single-use motor's thrust curve, and its weights (RASAero's are wrong)",
+    file: "LOC2P1-1.alx1",
+    nose: {
+      len: 10.0,
+      shape: "ogive",
+      tip: 0.0,
+    },
+    parts: [
+      {
+        t: "tube",
+        len: 34.0,
+        d: 2.26,
+        fins: {
+          n: 3,
+          cr: 8.8175,
+          ct: 0.0,
+          s: 3.109,
+          sw: 6.6875,
+          t: 0.0938,
+          loc: 9.3175,
+          edge: "beveled",
+        },
+      },
+    ],
+    rail: null,
+    lug: {
+      d: 0.375,
+      len: 1.0,
+    },
+    finish: "polished",
+    noz: 0.5,
+    motor: "J125",
+    mfr: "Hist",
+    w: 4.5,
+    cg: 30.29,
+    site: 2848.0,
+    tF: 80.0,
+    rod: 8.0,
+    angle: 0.0,
+    wind: 0.0,
+    meas: 15818,
+    how: "optical tracking",
+    ras: 14916.0,
+  },
+  {
+    // Bill Barber, the same launch and rocket design as Tim Brown's, half a pound heavier
+    title: "LOC/Precision Laser/LOC-2.1 (J125), Bill Barber",
+    grade: 3,
+    noRange: true,
+    unknown: "the finish; a 1980s single-use motor's thrust curve, and its weights (RASAero's are wrong)",
+    file: "LOC2P1-2.alx1",
+    nose: {
+      len: 10.0,
+      shape: "ogive",
+      tip: 0.0,
+    },
+    parts: [
+      {
+        t: "tube",
+        len: 34.0,
+        d: 2.26,
+        fins: {
+          n: 3,
+          cr: 8.8175,
+          ct: 0.0,
+          s: 3.109,
+          sw: 6.6875,
+          t: 0.0938,
+          loc: 9.3175,
+          edge: "beveled",
+        },
+      },
+    ],
+    rail: null,
+    lug: {
+      d: 0.375,
+      len: 1.0,
+    },
+    finish: "polished",
+    noz: 0.5,
+    motor: "J125",
+    mfr: "Hist",
+    w: 5.0,
+    cg: 30.29,
+    site: 2848.0,
+    tF: 80.0,
+    rod: 8.0,
+    angle: 0.0,
+    wind: 0.0,
+    meas: 13219,
+    how: "optical tracking",
+    ras: 14627.0,
+  },
+  {
+    // Brad McGarvey, LDRS-26, Jean Dry Lake (the day and site of Raven and Gary Byrum's flight)
+    title: "Brad McGarvey, LDRS-26",
+    grade: 2,
+    unknown: "the finish",
+    file: "McGarvey.alx1",
+    nose: {
+      len: 13.0,
+      shape: "ogive",
+      tip: 0.0,
+    },
+    parts: [
+      {
+        t: "tube",
+        len: 54.5,
+        d: 3.0,
+        fins: {
+          n: 3,
+          cr: 8.75,
+          ct: 2.0,
+          s: 4.0,
+          sw: 6.25,
+          t: 0.0625,
+          loc: 10.5,
+          edge: "square",
+        },
+      },
+    ],
+    rail: null,
+    shoe: 0.075,
+    finish: "polished",
+    noz: 0.0,
+    motor: "J350W-L",
+    mfr: "AT",
+    w: 6.53,
+    cg: 48.37,
+    site: 2750.0,
+    tF: 100.0,
+    rod: 10.0,
+    angle: 0.0,
+    wind: 0.0,
+    meas: 4246,
+    how: "barometric altimeter",
+    ras: 4737.0,
+  },
+  {
+    // Kelly Badger; a different EZI-65 from the LDRS-26 one (a longer nose, a shorter tube)
+    title: "LOC/Precision EZI-65 (J100), Kelly Badger",
+    grade: 3,
+    noRange: true,
+    unknown: "the finish; a 1980s single-use motor's thrust curve",
+    file: "EZI65Hist-1.alx1",
+    nose: {
+      len: 16.5,
+      shape: "ogive",
+      tip: 0.0,
+    },
+    parts: [
+      {
+        t: "tube",
+        len: 42.5,
+        d: 3.998,
+        fins: {
+          n: 3,
+          cr: 5.5625,
+          ct: 3.75,
+          s: 5.0,
+          sw: 0.5938,
+          t: 0.125,
+          loc: 5.5625,
+          edge: "beveled",
+        },
+      },
+    ],
+    rail: null,
+    lug: {
+      d: 0.6,
+      len: 1.0,
+    },
+    finish: "polished",
+    noz: 0.4,
+    motor: "J100",
+    mfr: "Hist",
+    w: 4.9,
+    cg: 40.88,
+    site: 2848.0,
+    tF: 70.0,
+    rod: 8.0,
+    angle: 0.0,
+    wind: 0.0,
+    meas: 5671,
+    how: "optical tracking",
+    ras: 6474.0,
+  },
+  {
+    // Mike Keller, Lucerne Dry Lake, 1989; the same rocket design as Kelly Badger's
+    title: "LOC/Precision EZI-65 (J125), Mike Keller",
+    grade: 3,
+    noRange: true,
+    unknown: "the finish; a 1980s single-use motor's thrust curve, and its weights (RASAero's are wrong)",
+    file: "EZI65Hist-2.alx1",
+    nose: {
+      len: 16.5,
+      shape: "ogive",
+      tip: 0.0,
+    },
+    parts: [
+      {
+        t: "tube",
+        len: 42.5,
+        d: 3.998,
+        fins: {
+          n: 3,
+          cr: 5.5625,
+          ct: 3.75,
+          s: 5.0,
+          sw: 0.5938,
+          t: 0.125,
+          loc: 5.5625,
+          edge: "beveled",
+        },
+      },
+    ],
+    rail: null,
+    lug: {
+      d: 0.6,
+      len: 1.0,
+    },
+    finish: "polished",
+    noz: 0.4,
+    motor: "J125",
+    mfr: "Hist",
+    w: 7.5,
+    cg: 40.88,
+    site: 2848.0,
+    tF: 80.0,
+    rod: 8.0,
+    angle: 0.0,
+    wind: 0.0,
+    meas: 8068,
+    how: "optical tracking",
+    ras: 7437.0,
+  },
   /* Falcon 98 (Colleen Sweeny), Black Rock, 19 September 2026: a 4.01 in minimum-diameter rocket on an AeroTech
      N1000W, flown from a tower (no rail guides). From the builder's flight report (absurdrealities.com, "Falcon 98 —
      September 19, 2026", Rocket Flight Log 1.51.4) and her posts in the Rocketry Forum thread "Blue Raven Data and
@@ -5452,11 +5766,16 @@ function flightOrk(f, motor) {
         return `<masscomponent><name>Launch shoe</name><axialoffset method="top">${at * p.len * IN}</axialoffset><packedlength>${a}</packedlength><packedradius>${a / 2}</packedradius><radialposition>0</radialposition><radialdirection>0</radialdirection><mass>0</mass><masscomponenttype>masscomponent</masscomponenttype><prflbump>long</prflbump><prflbumpw>${a}</prflbumpw><prflbumph>${a}</prflbumph></masscomponent>`;
       },
       shoes = f.shoe > 0 && p === railOn ? shoeAt(0.25) + shoeAt(0.75) : "",
+      // RASAero's launch lug (two of them, as it models every guide), placed as the app's reader of its files puts them
+      lugs =
+        f.lug && p === railOn
+          ? `<launchlug><name>Launch lugs</name><axialoffset method="bottom">${-Math.min(0.05, 0.25 * p.len * IN)}</axialoffset>${fin}<radius>${(f.lug.d / 2) * IN}</radius><thickness>0.0005</thickness><length>${f.lug.len * IN}</length><instancecount>2</instancecount><instanceseparation>${0.5 * p.len * IN}</instanceseparation></launchlug>`
+          : "",
       mount =
         p === lastTube
           ? `<motormount><ignitionevent>automatic</ignitionevent><ignitiondelay>0</ignitiondelay><overhang>${tailAfter * IN}</overhang></motormount>`
           : "";
-    return `<bodytube><name>b${i}</name>${fin}<length>${p.len * IN}</length><thickness>0.002</thickness><radius>${(p.d / 2) * IN}</radius>${mount}<subcomponents>${fins}${rail}${shoes}</subcomponents></bodytube>`;
+    return `<bodytube><name>b${i}</name>${fin}<length>${p.len * IN}</length><thickness>0.002</thickness><radius>${(p.d / 2) * IN}</radius>${mount}<subcomponents>${fins}${rail}${shoes}${lugs}</subcomponents></bodytube>`;
   };
   return `<?xml version='1.0' encoding='utf-8'?>
 <openrocket version="1.9" creator="validation"><rocket><name>${f.title}</name>
