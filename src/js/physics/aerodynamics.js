@@ -11,6 +11,7 @@ import { FIN_SWEEP_N, finSweepRatio, finWaveK } from "../core/units-and-fin-edge
 import { finWave3D, heatCoef, vanDriestRatio, VD_R, wallThermal } from "./drag-model.js";
 import { bodyPressures } from "./flow-picture.js";
 import { noseR, noseSpec, noseTip } from "./geometry.js";
+import { cdPartsSU2, physicsEngine } from "./su2-drag.js";
 /* ---------- aerodynamics: component drag buildup from the published aerospace literature (zero angle of attack) ----------
    Skin friction: Prandtl–Schlichting turbulent flat-plate law, boundary layer turbulent from the tip (Schlichting, Boundary-Layer Theory),
      fully rough plate law (White, Viscous Fluid Flow) blended in by roughness Reynolds number between Nikuradse's smooth (k+≈5)
@@ -1835,7 +1836,7 @@ export function skinHeating(A, v, atm, skinT) {
  * @param {{T:number, rho:number}} atm the air, from atmosphere()
  * @returns {number} m²/s
  */
-function kinVisc(atm) {
+export function kinVisc(atm) {
   const mu = (1.458e-6 * Math.pow(atm.T, 1.5)) / (atm.T + 110.4);
   return mu / atm.rho;
 }
@@ -1977,6 +1978,8 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
   }
   // a fixed Cd for the whole rocket (from the design file): used as it is, scaled by any calibration to a real flight
   if (A.override > 0) return { cd: A.override * (A.scale || 1), friction: 0, pressure: 0, base: 0, override: true };
+  // optional SU2-calibrated component drag engine (selected in Settings)
+  if (physicsEngine === "su2") return cdPartsSU2(A, v, atm, nozzleArea, skinT);
   v = Math.max(v, 0.01);
   const M = v / atm.a,
     nu = kinVisc(atm),
