@@ -6,12 +6,13 @@ import { BLD, bldRender } from "../builder/builder-ui.js";
 import { store } from "../core/storage.js";
 import { PROFILE, units } from "../design/defaults.js";
 import { drawMC } from "../physics/monte-carlo.js";
+import { physicsEngine, setPhysicsEngine } from "../physics/su2-drag.js";
 import { drawChart, drawProfile } from "./charts.js";
 import { profNoteRender } from "./donate.js";
 import { lenWeightShow, setLenWeight, setUnits } from "./events.js";
 import { learnOpen } from "./learn.js";
 import { renderMotors } from "./motor-tab.js";
-import { renderResults } from "./results.js";
+import { lastSim, renderResults, runAll } from "./results.js";
 import { renderRSO } from "./rso-checklist.js";
 let rt = null;
 /**
@@ -52,6 +53,24 @@ export function start() {
     document.getElementById("s-met").onclick = () => setUnits("met");
     document.getElementById("s-lw1").onclick = () => setLenWeight(0);
     document.getElementById("s-lw2").onclick = () => setLenWeight(1);
+    const applyEngine = (mode) => {
+      const m = setPhysicsEngine(mode);
+      store.set("rfs-physics-engine", m);
+      sync();
+      try {
+        if (lastSim) runAll();
+        else renderResults();
+        drawChart();
+        drawProfile();
+      } catch (_) {}
+      if (typeof prToast === "function") {
+        prToast(m === "su2" ? "Physics engine: SU2 CFD (BETA)" : "Physics engine: Default (NASA / MIL-Spec)");
+      }
+    };
+    const bNasa = document.getElementById("s-eng-nasa"),
+      bSu2 = document.getElementById("s-eng-su2");
+    if (bNasa) bNasa.onclick = () => applyEngine("nasa");
+    if (bSu2) bSu2.onclick = () => applyEngine("su2");
     /**
      * Follows the phone's light or dark setting, or always uses one.
      */
@@ -222,11 +241,14 @@ export function start() {
         .forEach((b) => b.setAttribute("aria-pressed", b.dataset.themeSet === t));
       document.getElementById("s-imp").setAttribute("aria-pressed", units === "imp");
       document.getElementById("s-met").setAttribute("aria-pressed", units === "met");
+      if (bNasa) bNasa.setAttribute("aria-pressed", physicsEngine !== "su2");
+      if (bSu2) bSu2.setAttribute("aria-pressed", physicsEngine === "su2");
       lenWeightShow();
       sw.checked = store.get("rfs-swipe", true) !== false;
     }
+    setPhysicsEngine(store.get("rfs-physics-engine", "nasa"));
     applyTheme(store.get("rfs-theme", "auto"));
-    // the Drag model switch is gone (the app flies the current model): a choice saved by an earlier build is dropped
+    // drop legacy drag-model key from builds 288-302
     try {
       localStorage.removeItem("rfs-dragmodel");
     } catch (_) {}
