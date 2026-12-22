@@ -100,7 +100,7 @@ Everything is deterministic for a given design and conditions; the dispersion ru
 
 ## The aerodynamics and where it comes from
 
-`physics/aerodynamics.js` holds the aerodynamic model. `aero(D)` turns a design into geometry (body sections, fin
+`physics/aerodynamics.js` holds the aerodynamic model (the CFD tables of nose drag are in `physics/nose-tables.js`). `aero(D)` turns a design into geometry (body sections, fin
 sets, protuberances, reference area); the functions below use that geometry. Each term's source is cited where it's
 computed. In outline (AERODYNAMICS.md has every term, its source at each speed, and how well it's checked):
 

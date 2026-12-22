@@ -17,6 +17,7 @@
  *      the fin correction and fin trailing edges, TN 3819.
  *   3. Nose wave drag above Mach 2: second-order shock-expansion (NACA Report 1328) from the exact cone solution
  *      (noseCdSE in aerodynamics.js), in place of the measured curves' extension and Newtonian blend.
+ *      From build 355 noses 2 to 6 diameters long take their drag from CFD tables up to Mach 3 (nose-tables.js).
  *   4. Boattails: TR R-100's equation 1, a wave drag term above Mach 1 and its base-diameter-ratio rule for the
  *      base pressure (at every speed), in place of TN 3819's boattail correction. The flow stays on boattails up
  *      to 15°, and the wave drag fades in from Mach 0.88 to 1 (NASA TN D-4013). From Mach 2.5 the wave drag is from

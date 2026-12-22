@@ -11,6 +11,7 @@ import { FIN_SWEEP_N, finSweepRatio, finWaveK } from "../core/units-and-fin-edge
 import { finWave3D, heatCoef, vanDriestRatio, VD_R, wallThermal } from "./drag-model.js";
 import { bodyPressures } from "./flow-picture.js";
 import { noseR, noseSpec, noseTip } from "./geometry.js";
+import { noseTableCd } from "./nose-tables.js";
 /* ---------- aerodynamics: component drag buildup from the published aerospace literature (zero angle of attack) ----------
    Skin friction: Prandtl–Schlichting turbulent flat-plate law, boundary layer turbulent from the tip (Schlichting, Boundary-Layer Theory),
      fully rough plate law (White, Viscous Fluid Flow) blended in by roughness Reynolds number between Nikuradse's smooth (k+≈5)
@@ -873,6 +874,62 @@ function noseCdSE(nose, M) {
     a = tab[i],
     b = tab[i + 1];
   return a == null || b == null ? null : a + (b - a) * (x - i);
+}
+/**
+ * Which CFD nose tables (nose-tables.js) make up a nose shape, as [table, weight]. Weights that add up to less than 1
+ * leave the rest to the measured curves: a Haack nose between C = 0 and 1/3, a parabolic one below K = 1 (0.95), a power-series
+ * one between ¼ and ½, each on its way to a shape that wasn't run.
+ * @param {string} shape nose shape (see noseR)
+ * @param {number} param shape parameter
+ * @returns {(string|number)[][]}
+ */
+function noseTables(shape, param) {
+  const q = Math.min(Math.max(+param || 0, 0), 1);
+  switch (shape) {
+    case "conical":
+      return [["cone", 1]];
+    case "ogive":
+      return [
+        ["ogive", q],
+        ["cone", 1 - q],
+      ];
+    case "parabolic":
+      return [["parabola", Math.max((q - 0.95) / 0.05, 0)]];
+    case "haack":
+      return [["vk", 1 - Math.min(3 * q, 1)]];
+    case "ellipsoid":
+      return [["ell", 1]];
+    case "power":
+      return q >= 0.75
+        ? [
+            ["x34", (1 - q) / 0.25],
+            ["cone", (q - 0.75) / 0.25],
+          ]
+        : q >= 0.5
+          ? [
+              ["x12", (0.75 - q) / 0.25],
+              ["x34", (q - 0.5) / 0.25],
+            ]
+          : [["x12", Math.max((q - 0.25) / 0.25, 0)]];
+  }
+  return [];
+}
+/**
+ * A nose's pressure drag with the CFD tables in place of the measured curves and shock-expansion where the tables
+ * reach: noses 2 to 6 diameters long up to Mach 3. It hands back over to them by 1.5 and 8 diameters and by Mach 4.
+ * @param {{shape:string, param:number, fin:number}} nose
+ * @param {number} M Mach number
+ * @param {number} cd its drag coefficient without the tables, on its base area
+ * @returns {number}
+ */
+function noseCdCfd(nose, M, cd) {
+  const reach =
+    smooth01((nose.fin - 1.5) / 0.5) * (1 - smooth01((nose.fin - 6) / 2)) * (M > 3 ? 1 - smooth01(M - 3) : 1);
+  if (!(reach > 0)) return cd;
+  let out = cd;
+  for (const [k, w] of noseTables(nose.shape, nose.param))
+    if (w > 0) out += w * reach * (noseTableCd(k, nose.fin, M) - cd);
+  return out;
 }
 /**
  * Flat-plate skin-friction coefficient, with surface roughness and compressibility.
@@ -2042,10 +2099,11 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
         const se = noseCdSE(it.nose, M);
         if (se != null) cdn = mix(cdn, se, smooth01((M - NOSE_SE_M0) / 0.5));
       }
+      cdn = Math.max(it.sub, noseCdCfd(it.nose, M, cdn)); // CFD tables, where they reach
       if (it.nose.tipF > 0) cdn = (1 - it.nose.tipF) * cdn + it.nose.tipF * tipCapCd(M);
       pressure += (cdn * it.area) / S;
       continue;
-    } // measured nose drag (NASA TR R-100)
+    }
     pressure += (Math.min(M < 1 ? (1 - tr) * it.sub + tr * wave(1) : wave(M), stepped) * it.area) / S;
   }
   for (const it of A.aft) {
@@ -2165,6 +2223,7 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
       else if (it.nose) {
         cd = Math.max(it.sub, noseCdTR100(it.nose.shape, it.nose.param, mEq(M, it.nose.fin), it.nose.scale, M));
         if (M > 4) cd = mix(cd, stagCp(M) * it.kN, smooth01((M - 4) / 2));
+        cd = Math.max(it.sub, noseCdCfd(it.nose, M, cd));
       } else {
         const wave = (m) => (it.blunt ? stagCp(m) * it.kN : bonneyCd(m, it.sig));
         cd = M < 1 ? (1 - trP) * it.sub + trP * wave(1) : wave(M);

@@ -30,14 +30,22 @@ version.
   stability margin by 0.3% of the length or less; the margin at rail exit in wind rises by about 0.1–0.2 calibers, and
   fewer landing-dispersion flights tumble (34 against 45 of 780 runs on the validation rockets with 0.2° of motor
   misalignment).
+- **Drag, noses:** the pressure drag of noses 2 to 6 diameters long now comes from CFD, up to Mach 3: 35 noses (cones,
+  ogives, Von Kármán, parabolic, ½ and ¾ power, ellipsoids) at eleven Mach numbers, solved in SU2 and checked against
+  exact cone theory. The scripts are in `tools/su2-nose-tables`. Against noses measured alone (NACA Report 1386) the
+  app is 0.005 in drag coefficient off on average, from 0.007. On the wind-tunnel and free-flight checks, 21 cases
+  come closer and 12 move away, none by more than 0.8 points. The 30 measured flights stay at 6.4%, with single flights
+  moving by 0.6% or less. Longer, shorter and other noses keep the earlier methods.
+- **Accuracy figures corrected:** the Arcas model with fins at Mach 1.5–4.6 is about 12% too much drag. The app and
+  the documents still showed 5.5%, a figure from an earlier build.
 - **Validation:** new check cases for normal force and CP at angles of attack (TM-2005-213541 body alone and with
   fins, digital data, Mach 0.6–3.95; TR R-474's ogive-cylinder N2C1, Mach 0.6 and 2, as a tuned case). Six more
   measured flights from RASAero II's example folder, whose files were only in RASAero I's format: Hubbub (L1080,
   Mach 0.97), two Laser/LOC-2.1 flights on the old J125 (Mach 1.1), two EZI-65 flights on the old J100 and J125, and
-  Brad McGarvey's J350 flight at LDRS-26. The apogee check now has 30 flights: the app 6.4% (bias +3.2%), RASAero II
+  Brad McGarvey's J350 flight at LDRS-26. The apogee check now has 30 flights: the app 6.4% (bias +3.3%), RASAero II
   5.6% (−2.1%). The apogee ± in Results now comes from 26 of them (the four 1988–89 optical-tracking flights on
   old motors are compared but left out): below Mach 0.8 it is about as before (a G80 example: +110/−200 ft from
-  +120/−200), and from Mach 0.8 to 1.2 a little narrower (−17.5%/+17.9% at 90%, from −20.3%/+19.3%).
+  +120/−200), and from Mach 0.8 to 1.2 a little narrower (−17.4%/+17.8% at 90%, from −20.3%/+19.3%).
 
 ## Build 354 (2026-12-06)
 
