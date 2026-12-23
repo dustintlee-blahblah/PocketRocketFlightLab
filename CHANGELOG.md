@@ -36,16 +36,25 @@ version.
   app is 0.005 in drag coefficient off on average, from 0.007. On the wind-tunnel and free-flight checks, 21 cases
   come closer and 12 move away, none by more than 0.8 points. The 30 measured flights stay at 6.4%, with single flights
   moving by 0.6% or less. Longer, shorter and other noses keep the earlier methods.
+- **Drag, fins:** a square or rounded trailing edge now has its full measured suction from Mach 1 (NACA TN 3819's
+  curve), instead of easing into it until Mach 1.2. Square edges measured in flight (NACA RM L50E19a and TN 3550) are
+  there by Mach 1; the app had about half of it. Rockets with square or rounded fins that pass Mach 1 come out a little
+  lower: Raven 0.6%, Rabia 0.5%, Falcon 98 0.2%. Slower rockets, and fins with sharp trailing edges, don't change. The 30
+  flights are at 6.35%, from 6.41%.
 - **Accuracy figures corrected:** the Arcas model with fins at Mach 1.5–4.6 is about 12% too much drag. The app and
   the documents still showed 5.5%, a figure from an earlier build.
+- **Validation, charts re-read:** the check cases were laid over the original charts again. Corrected: the diamond and
+  circular-arc wings of NACA RM L50E19a (by up to 0.004 on the wing's area, and the wing's place on the body, 9.6 in too far
+  forward), the two cone-cylinders of RM L51E18 (up to 0.010 too high: the app is 7.7% and 6.6% off, not 7.0% and 4.1%),
+  and single points of Report 1386 and RM L53I01.
 - **Validation:** new check cases for normal force and CP at angles of attack (TM-2005-213541 body alone and with
   fins, digital data, Mach 0.6–3.95; TR R-474's ogive-cylinder N2C1, Mach 0.6 and 2, as a tuned case). Six more
   measured flights from RASAero II's example folder, whose files were only in RASAero I's format: Hubbub (L1080,
   Mach 0.97), two Laser/LOC-2.1 flights on the old J125 (Mach 1.1), two EZI-65 flights on the old J100 and J125, and
-  Brad McGarvey's J350 flight at LDRS-26. The apogee check now has 30 flights: the app 6.4% (bias +3.3%), RASAero II
+  Brad McGarvey's J350 flight at LDRS-26. The apogee check now has 30 flights: the app 6.4% (bias +3.2%), RASAero II
   5.6% (−2.1%). The apogee ± in Results now comes from 26 of them (the four 1988–89 optical-tracking flights on
   old motors are compared but left out): below Mach 0.8 it is about as before (a G80 example: +110/−200 ft from
-  +120/−200), and from Mach 0.8 to 1.2 a little narrower (−17.4%/+17.8% at 90%, from −20.3%/+19.3%).
+  +120/−200), and from Mach 0.8 to 1.2 a little narrower (−16.9%/+17.5% at 90%, from −20.3%/+19.3%).
 
 ## Build 354 (2026-12-06)
 

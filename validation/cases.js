@@ -1431,7 +1431,8 @@ const D4821_CASES = [
    d = D·[1 − 0.5627·(x/L − K)²/(1 − K)²] behind, which are a parabolic nose and a shrinking parabolic transition of
    shape parameter 1. Three fins on each, swept 45°, 9 in chord along the stream, 0.25 in thick with 3 in wedges at
    both edges, 1.69 sq ft exposed in all (9.01 in span each), trailing edge meeting the body at 90.53% of the length.
-   Total drag from figure 8 (and figure 5 for the parabolic bodies); the report gives ±0.01 at Mach 1 and ±0.005 at
+   Total drag from figure 8 (and figure 5 for the parabolic bodies; the cone-cylinders read again against the grid for
+   build 355, 0.001 to 0.010 lower than before); the report gives ±0.01 at Mach 1 and ±0.005 at
    Mach 1.4. The base pressure of the parabolic bodies (figure 5) makes their base drag 0.007 and 0.018.
    At these Reynolds numbers the finish decides a tenth of the answer. First scored smooth (20 µm), the four read
    12–28% high at Mach 1.2 to 1.7; polished (2 µm) they read 3–9% high on average, and the report's own estimate
@@ -1463,12 +1464,12 @@ const L51E18_CASES = [
     129.1,
     true,
     [
-      [1.0, 0.254, 44e6],
-      [1.1, 0.248, 51e6],
-      [1.2, 0.238, 60e6],
-      [1.3, 0.223, 70e6],
-      [1.4, 0.211, 81e6],
-      [1.5, 0.202, 92e6],
+      [1.0, 0.244, 44e6],
+      [1.1, 0.241, 51e6],
+      [1.2, 0.233, 60e6],
+      [1.3, 0.222, 70e6],
+      [1.4, 0.209, 81e6],
+      [1.5, 0.2, 92e6],
     ],
   ],
   [
@@ -1477,11 +1478,11 @@ const L51E18_CASES = [
     159.1,
     true,
     [
-      [1.3, 0.264, 76e6],
-      [1.4, 0.256, 87e6],
-      [1.5, 0.245, 100e6],
-      [1.6, 0.233, 118e6],
-      [1.7, 0.225, 135e6],
+      [1.3, 0.256, 76e6],
+      [1.4, 0.25, 87e6],
+      [1.5, 0.239, 100e6],
+      [1.6, 0.228, 118e6],
+      [1.7, 0.221, 135e6],
     ],
   ],
   [
@@ -2494,11 +2495,11 @@ const R1386 = [
     3,
     "½ power (paraboloid)",
     [
-      [1.24, 0.073],
+      [1.24, 0.0745],
       [1.44, 0.093],
       [1.96, 0.093],
-      [3.06, 0.092],
-      [3.67, 0.088],
+      [3.06, 0.09],
+      [3.67, 0.086],
     ],
   ],
   [
@@ -2520,7 +2521,7 @@ const R1386 = [
     3,
     "ellipsoid",
     [
-      [1.24, 0.121],
+      [1.24, 0.118],
       [1.44, 0.145],
       [1.96, 0.155],
       [3.06, 0.155],
@@ -2601,7 +2602,7 @@ const L53I01 = {
     [1.25, 0.255],
   ],
   "1.78,0.438": [
-    [0.9, 0.13],
+    [0.9, 0.136],
     [1.05, 0.28],
     [1.15, 0.279],
     [1.25, 0.275],
@@ -3017,22 +3018,26 @@ const TN3697_BODY_CASE = {
    Mach Numbers From 0.6 to 1.7 To Determine Drag and Base Pressures on a Blunt-Trailing-Edge Airfoil and Drag of
    Diamond and Circular-Arc Airfoils at Zero Lift, NACA RM L50E19a, 1950; also NACA TN 3548). Figure 4 gives the
    body (the same ogive and fins as TN 3697's) and the wings: two rectangular panels at zero lift, chord 9.582 in,
-   10.44 in of exposed span each (200 in², aspect ratio 2.7), trailing edge at station 32.104, all 6% thick (0.575
+   10.44 in of exposed span each (200 in², aspect ratio 2.7), leading edge at station 32.104, all 6% thick (0.575
    in): a diamond, a circular arc, and a "slab", a plate with a wedge over its first 40% of chord (3.833 in) and a
    square back. Read off figure 7 (four wingless models, total drag on 200 in²) and figure 10 (what each wing adds,
    the winged model less the wingless curve, interference included, ±0.002 on the wing area as the report gives
-   it), about ±0.001 more for the reading. Reynolds number from figure 5: 2.8 million on the wing chord at Mach 0.62
+   it), about ±0.0005 more for the reading (figure 10 read again at 400 dpi for build 355: the diamond had been up to
+   0.004 low, and the wing was entered with its trailing edge at station 32.104). Reynolds number from figure 5: 2.8 million on the wing chord at Mach 0.62
    rising to 9.7 million at Mach 1.72, here 5 million at Mach 1 rising 6.7 million per unit of Mach number, times
    5.75 on the body's length. The slab's base pressure, figure 6, is not a drag case here: see AERODYNAMICS.md, gap
    19, for how the app's trailing-edge rule compares with it. */
 const MK_M = [0.75, 0.8, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.2, 1.3, 1.4, 1.5];
-const MK_BODY = [0.035, 0.0355, 0.036, 0.0375, 0.041, 0.051, 0.0535, 0.052, 0.048, 0.044, 0.041, 0.0395];
+const MK_BODY = [0.035, 0.0355, 0.036, 0.0375, 0.041, 0.0525, 0.0535, 0.052, 0.048, 0.044, 0.041, 0.0395];
 const MK_WINGS = {
   slab: ["beveled", [0.033, 0.032, 0.0325, 0.0327, 0.039, 0.044, 0.046, 0.045, 0.042, 0.038, 0.038, 0.036]],
-  diamond: ["doublewedge", [0.009, 0.009, 0.013, 0.019, 0.025, 0.03, 0.028, 0.026, 0.0205, 0.019, 0.0187, 0.0178]],
+  diamond: [
+    "doublewedge",
+    [0.0084, 0.0085, 0.0125, 0.0184, 0.0294, 0.0315, 0.0291, 0.0271, 0.0225, 0.0207, 0.0189, 0.0184],
+  ],
   "circular-arc": [
     "airfoil",
-    [0.0056, 0.0056, 0.0058, 0.0065, 0.0178, 0.025, 0.0256, 0.0256, 0.025, 0.024, 0.023, 0.0224],
+    [0.004, 0.0042, 0.0048, 0.0071, 0.0174, 0.0251, 0.026, 0.0262, 0.0263, 0.0243, 0.0229, 0.0238],
   ],
 };
 const mkRe = (M) => (5e6 + 6.7e6 * (M - 1)) * 5.75;
@@ -3046,7 +3051,7 @@ const mkOrk = (kind) => {
     t: 0.575,
     edge: MK_WINGS[kind][0],
     ...(kind === "slab" ? { le: 3.833, teEdge: "square" } : {}),
-    aft: 46.44 - 32.104,
+    aft: 46.44 - (32.104 + 9.582),
   };
   return partsOrk({
     name: `RM L50E19a ${kind || "wingless body"}`,

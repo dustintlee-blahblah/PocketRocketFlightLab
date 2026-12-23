@@ -325,13 +325,24 @@ function baseCpBody(M) {
   return Math.min(tblAt(R100_BODY, M), 0.95 / (0.7 * Math.max(M, 1) ** 2));
 }
 /**
- * −Cp at a blunt two-dimensional base (a square or rounded fin trailing edge), on its frontal area.
- * @param {number} M Mach number
+ * Weight of TN 3819's two-dimensional base pressure at a fin's square or rounded trailing edge: 0 below Mach 0.95, 1 from
+ * Mach 1, where that curve starts. Square edges measured in flight are there by Mach 1: NACA RM L50E19a (figure 6) has
+ * −0.6 at Mach 0.95, −0.82 at 0.98, −0.78 at 1.0 and −0.48 at 1.2, and the four wings of NACA TN 3550, their edges
+ * compared with the sharp one's, about −0.4 to −0.5 at Mach 1 to 1.1. Until build 355 it came in as slowly as the body's
+ * (1 at Mach 1.2), which left 0.28 at Mach 1.
+ * @param {number} M
  * @returns {number}
  */
-function baseCp2D(M) {
+const edge2DW = (M) => smooth01((M - 0.95) / 0.05);
+/**
+ * −Cp at a blunt two-dimensional base (a square or rounded fin trailing edge), on its frontal area.
+ * @param {number} M Mach number
+ * @param {function(number): number} [weight] how much of TN 3819's curve counts at M: edge2DW for a trailing edge
+ * @returns {number}
+ */
+function baseCp2D(M, weight = tn3819W) {
   const sub = 0.12 + 0.13 * Math.min(M, 1) * Math.min(M, 1),
-    w = tn3819W(M);
+    w = weight(M);
   if (w <= 0) return sub;
   const m = Math.max(M, 1),
     vac = 1 / (0.7 * m * m),
@@ -1901,7 +1912,7 @@ function kinVisc(atm) {
    three-dimensional base. Hoerner (Fluid-Dynamic Drag, ch. 3) correlates both against the friction drag of what lies
    ahead of the base, referred to the base area: 3-D C_Db = 0.029/√C_f, 2-D C_Db = 0.135/∛C_f. For a fin, the friction
    ahead of its trailing edge on that edge's area is C_f·2·chord/thickness (both faces). Below Mach 1 the edge takes the
-   larger of the 2-D value and the two-dimensional base coefficient; across Mach 0.95–1.2 that is blended into NACA
+   larger of the 2-D value and the two-dimensional base coefficient; across Mach 0.95–1 that is blended into NACA
    TN 3819's measured two-dimensional base pressure (fig. 5), which governs above. (Until build 354 Hoerner's value
    was scaled down across that range and the larger of the two taken, which let the drag dip by up to a fifth
    between Mach 0.95 and 1.05 before rising again.) */
@@ -1925,7 +1936,7 @@ const FIN_ROUND_TE = 0.7;
  * @returns {number}
  */
 function finTeCp(M, cb, cf, f) {
-  const w = tn3819W(M);
+  const w = edge2DW(M);
   if (!FIN_TE_2D || w >= 1 || !(cf > 0) || !(f.t > 0)) return cb;
   const cfx = (cf * 2 * f.mac) / f.t;
   return mix(Math.max(cb, 0.135 / Math.cbrt(cfx)), cb, w);
@@ -2040,6 +2051,7 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
     q0 = stagCp(M),
     cb = baseCpBody(M),
     cb2 = baseCp2D(M),
+    cbTe = baseCp2D(M, edge2DW),
     cbBase = baseCpRocket(A.baseB, M),
     S = A.Aref,
     // the friction (drag-model.js) takes the wall's temperature over the air's: the skin's own, or the adiabatic wall's
@@ -2154,8 +2166,8 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
       const lr = finLeRound(f);
       pressure += lr.add * stagCp(Mn) * trF * c2 * ((f.n * f.s * 2 * lr.r) / S);
     }
-    if (te === "square") base += finTeCp(M, cb2, finCf.get(f), f) * edge;
-    else if (te === "rounded") base += FIN_ROUND_TE * finTeCp(M, cb2, finCf.get(f), f) * edge;
+    if (te === "square") base += finTeCp(M, cbTe, finCf.get(f), f) * edge;
+    else if (te === "rounded") base += FIN_ROUND_TE * finTeCp(M, cbTe, finCf.get(f), f) * edge;
     if (!leBlunt || te === "sharp") {
       /* Wave drag of sharp-edged fins: linear (thin-wing) theory for the fin's own outline and section, by the
          supersonic area rule (finWave3D in drag-model.js, where its sources and checks are). It gives a swept fin

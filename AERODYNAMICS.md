@@ -104,7 +104,7 @@ A boattail that ends before the base (more body behind it) has only the separati
 | Behind a boattail                       | all        | The body curve's pressure times base radius / maximum radius, for the attached share of the boattail: TR R-100's rule (the cylinder's base drag times the cube of that ratio, on the maximum cross-section). On the RM-10 (base 0.6 of the maximum) it gives 0.12 at Mach 1.2, where NACA TN 3320 measured about 0.11 in flight. Below Mach 1 it is also the form of Hoerner's base drag rule.                                                                                                         |
 | Fins near the base                      | above 0.95 | TN 3819's fin term (fig. 35): added suction that grows with the fins' thickness, number and span and fades as their trailing edges sit further ahead of the base. Blended in from Mach 0.95 to 1.2. Only for fins whose sections close toward the trailing edge (airfoil, double wedge, beveled): from build 350 none for flat fins with square or rounded trailing edges (NACA TN 2360 traces the suction to the airfoil's pressure field; NACA RM L52E06 measured flat fins lowering the base drag). |
 | Fin trailing edges (square and rounded) | below 0.95 | The larger of Hoerner's two-dimensional base rule, 0.135/∛(the friction ahead of the edge on the edge's area), and 0.12 + 0.13 M². Checked against NACA TN 2074 (cut-off NACA 0012 sections).                                                                                                                                                                                                                                                                                                          |
-| Fin trailing edges                      | above 1.2  | TN 3819's two-dimensional curve (fig. 5), to Mach 4; past it, the body curve or 0.73 of a vacuum if less. Blended from the subsonic value between Mach 0.95 and 1.2.                                                                                                                                                                                                                                                                                                                                   |
+| Fin trailing edges                      | above 1    | TN 3819's two-dimensional curve (fig. 5), to Mach 4; past it, the body curve or 0.73 of a vacuum if less. Eased in from the subsonic value between Mach 0.95 and 1, as square edges measured in flight do (NACA RM L50E19a, TN 3550).                                                                                                                                                                                                                                                                  |
 | Pods, lugs and tube fins                | all        | The body curve.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Motor burning                           | all        | The nozzle exit area is taken off the base (entered, or estimated from the motor's average thrust). The exhaust plume's effect on the pressure around it isn't modeled.                                                                                                                                                                                                                                                                                                                                |
 
@@ -779,7 +779,7 @@ Nothing in RASAero II's transonic band is a method to adopt.
       6%, 8% and 6% high at Mach 1.4. The report's own estimate fits its measurements with a friction coefficient
       of 0.0017 to 0.0020 on the wetted area, which is a hydraulically smooth skin's. So the smooth setting is too
       rough for lacquered wood on a model this size, and these four and RM L51L03's model are scored polished
-      from build 354 (three within 8%, the shortest cone-cylinder 0–15% high; RM L51L03 within 4.3% above Mach 1.2).
+      from build 354 (three within 8%, the shortest cone-cylinder 0–14% high; RM L51L03 within 4.3% above Mach 1.2).
       Rescoring all fifteen whole-rocket cases that were scored smooth did not narrow the spread between them
       (10.7 to 11.0 points): the Aerobee and RM L56G24, already low, go 14% and 9% lower, and RM L56C13's two wing
       cases get worse, so those stay smooth. Each rocket's finish is its own unknown; no one setting fits all.
@@ -1013,7 +1013,32 @@ Nothing in RASAero II's transonic band is a method to adopt.
         factor is not justified. What the data do support is the rise from Mach 0.95 to 1.1 (−0.6 to −0.8),
         which the app's blend into the 2-D base (TN 3819, from Mach 0.95 over 0.25) reaches too slowly, and a base
         that depends on edge thickness against boundary-layer thickness (Nash's 2-D data) in place of a single
-        formula. Neither is changed yet.
+        formula. **Done for build 355 (Dec 23):** the trailing edge takes TN 3819's two-dimensional curve from Mach 1,
+        eased in from Mach 0.95 instead of until 1.2 (`edge2DW`): −0.50, −0.49, −0.47, −0.45 at Mach 1, 1.05, 1.1, 1.2 from
+        −0.28, −0.34, −0.40, −0.45, against −0.78, −0.67, −0.59, −0.48 at the slab's slits. NACA TN 3550's three blunt
+        edges less its sharp one give 0.37–0.46 at Mach 1 and 0.40–0.54 at 1.05 (±0.07 to ±0.21). The 30 flights 6.41% to
+        6.35%, the logged hobby flights unchanged; Falcon 98 16.0% to 15.3%, the standard body 10.0% to 9.1%, TN 3550's square
+        back 0.067 to 0.058 Cd; the slab's total goes the other way, 0.051 to 0.069, but the report says its parts add to more
+        than it below Mach 1.35. Tried and not kept: a base that depends on the friction layer over the edge's thickness, from
+        SU2 above Mach 1 (flights 6.36%, four cases better and six worse) and from the measurements below it (flights 6.24%, but
+        the logged hobby apogees 3.5% to 4.0% and their coast drag 6.7% to 8.8%).
+        _What each case can and can't say about it._ (1) TN 3550's square back less its sharp one is the cleanest: same body,
+        wing and program, so the wing's effect on the base cancels. Measured 0.271, 0.279, 0.256 at Mach 1, 1.05, 1.1; the app was
+        0.177, 0.193, 0.155 short and is 0.041, 0.100, 0.107 short. (2) The slab's total scores worse (+0.018 to +0.112 at Mach
+        1.05), but it is a winged rocket less a wingless one; with the base relief RM L51A15 measured on another body (next
+        note) the errors would be about −0.08, −0.07, −0.05 before and +0.06, +0.03, 0 after. (3) RM L52E06's fins score worse at
+        Mach 1.05–1.15 (−0.003 to +0.017 at 1.05). They stand at the base, as hobby fins do, and take 0.016–0.024 off its drag,
+        which the app doesn't model; allowing for that, the fins themselves are within 0.01 at 1.05. The whole rocket, which holds both,
+        is closer in both programs together: mean error −0.054, −0.025, −0.004 at Mach 1, 1.05, 1.1 before, −0.025, −0.005,
+        +0.006 after. (4) A53D02 is a 0.25 in model with one point in the range (−0.006 to +0.026) and its transition setting
+        was chosen to fit: weak, but against. (5) The flights are not evidence here: the three that moved were already
+        predicted too high, so any added drag helps them, and all three have rounded edges. **No measurement here covers a rounded
+        trailing edge near Mach 1:** its 0.7 of a square edge comes from turbine blades below Mach 0.8.
+      - _What a wing adds may hide a change at the base (Dec 23)._ These reports take a wing's drag as the winged rocket's
+        less the wingless one's. NACA RM L51A15 measured the base pressure on both: its wing took 0.08–0.10 off the base's
+        suction at Mach 1.05–1.18 and 0.02–0.03 at 1.3–1.5. On this body's full-diameter base that would be 0.08–0.10 of
+        the drag the diamond, the circular arc and TN 3550's sharp wing seem to lack at Mach 1.0–1.2. A different body, so
+        not proof; the app's wave drag there isn't to be lowered on these cases until it is settled.
       - _Linear theory takes over too early on thicker sharp fins._ The app gives the diamond 0.15 and the
         circular arc 0.30 too much drag at Mach 1.05 (about twice the measured pressure drag of each from Mach 1.0
         to 1.2), and both match by Mach 1.5. The cause is `max(lin, peak)`: at the β floor of 0.4 linear theory
