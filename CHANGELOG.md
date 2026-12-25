@@ -46,7 +46,8 @@ version.
 - **Validation, charts re-read:** the check cases were laid over the original charts again. Corrected: the diamond and
   circular-arc wings of NACA RM L50E19a (by up to 0.004 on the wing's area, and the wing's place on the body, 9.6 in too far
   forward), the two cone-cylinders of RM L51E18 (up to 0.010 too high: the app is 7.7% and 6.6% off, not 7.0% and 4.1%),
-  and single points of Report 1386 and RM L53I01.
+  single points of Report 1386 and RM L53I01, and what RM L52E06's fins add (up to 7% too high at Mach 1.05–1.25, 7%
+  too low below Mach 0.9: the app is 0.049 off on average, not 0.044). No physics changed with these.
 - **Validation:** new check cases for normal force and CP at angles of attack (TM-2005-213541 body alone and with
   fins, digital data, Mach 0.6–3.95; TR R-474's ogive-cylinder N2C1, Mach 0.6 and 2, as a tuned case). Six more
   measured flights from RASAero II's example folder, whose files were only in RASAero I's format: Hubbub (L1080,

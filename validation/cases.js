@@ -2915,7 +2915,8 @@ const TN3697_BODY = [
    finless bodies: A plain, D with a tail nut, which reads up to 0.01 higher transonically; A to Mach 1.26, D after),
    figure 11 (the fins' drag with interference, E less D and G less F, on the fins' 136.6 in²: × 6.96 to the body's
    cross-section; the two pairs disagree from Mach 0.9 to 1.0, left out) and figure 8 (the base drag of the plain
-   body, A, from rim and centre pressures over their areas), about ±0.005. Reynolds number on the body's length from
+   body, A, from rim and centre pressures over their areas), about ±0.005. Measured again from the
+   scan's pixels on Dec 25, 2026 (the fins' drag is the mean of the two pairs; figure 10 less figure 9 agrees). Reynolds number on the body's length from
    figure 5: 17.5 million at Mach 0.65 rising to 43.5 million at 1.35. The report says the finless body's low
    subsonic fore drag shows laminar flow over much of it, and that these fins reduce the body's base drag (figure 8:
    0.038 less subsonic, 0.024 at Mach 1.05, 0.016 at 1.1, with the fin-stabilized base model C of NACA RM L50I28a);
@@ -2960,7 +2961,7 @@ const L52E06_CASES = [
       [1.25, 0.371],
       [1.3, 0.372],
       [1.35, 0.368],
-      [1.4, 0.362],
+      [1.4, 0.366],
     ].map(([M, v]) => [M, v, l52e06Re(M)]),
   },
   {
@@ -2975,15 +2976,15 @@ const L52E06_CASES = [
     xmlBody: l52e06Ork(false),
     rePerM: l52e06Re(1.15) / (55.06 * 0.0254),
     pts: [
-      [0.75, 0.0153],
-      [0.85, 0.0153],
-      [1.05, 0.0168],
-      [1.1, 0.0151],
-      [1.15, 0.0132],
-      [1.2, 0.0113],
-      [1.25, 0.0099],
-      [1.3, 0.009],
-      [1.35, 0.0089],
+      [0.75, 0.0165],
+      [0.85, 0.0166],
+      [1.05, 0.0163],
+      [1.1, 0.0143],
+      [1.15, 0.0123],
+      [1.2, 0.0106],
+      [1.25, 0.0095],
+      [1.3, 0.0089],
+      [1.35, 0.009],
     ].map(([M, v]) => [M, +(v * 6.96).toFixed(4)]),
   },
   {
