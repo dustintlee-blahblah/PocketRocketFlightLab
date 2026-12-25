@@ -1,5 +1,6 @@
 import { FIN_EDGES, finTeEdge } from "../core/units-and-fin-edges.js";
 import { elKid } from "./ork-xml.js";
+import { segR } from "../physics/aerodynamics.js";
 /*
  * From what was read of an OpenRocket design's parts (ork-parts.js) to the airframes that fly: how its stages are
  * flown, and each airframe's size, weight, balance, inertia, body sections, fins and attached parts.
@@ -136,7 +137,7 @@ function airframeFins(rd, fl, pre, x0) {
 }
 /**
  * How an airframe's body is flown: as a nose, a tube and perhaps a boattail (given by the tail's length and diameter),
- * or, when its diameter changes along the way or a section has a Cd override, section by section.
+ * or, when its diameter changes along the way, its tail is curved or a section has a Cd override, section by section.
  * @param {object} rd the reading (for its notes)
  * @param {object[]} segs the body's sections, front to back
  * @param {number} diameter its largest diameter, m
@@ -168,6 +169,8 @@ function airframeBody(rd, segs, diameter, pre) {
       if (last.kind === "trans") {
         tailLen = last.len;
         tailDia = 2 * last.r2;
+        // a curved tail keeps its own outline: given only by a length and a diameter it would fly as a straight cone
+        if (Math.abs(segR(last, last.len / 2) - (last.r1 + last.r2) / 2) > 0.01 * last.r1) useSegs = true;
       }
     } else if (!plainTube && sg.length) {
       useSegs = true;

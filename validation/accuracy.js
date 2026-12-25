@@ -58,6 +58,8 @@ const KIND = {
         mu = (1.458e-6 * Math.pow(air.T, 1.5)) / (air.T + 110.4);
       const build = (xml, over) => {
         const D = Object.assign(defaultDesign(), parseOrk(xml).design, over || {});
+        // a case's own body finish covers every section of a body flown section by section
+        if (over && over.finish != null && D.segments) for (const g of D.segments) g.rs = over.finish;
         return { D, A: aero(D) };
       };
       // drag at a Mach number; with a Reynolds number given (on a length), the air's density is set to give it

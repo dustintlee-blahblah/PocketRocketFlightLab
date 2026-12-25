@@ -361,7 +361,7 @@ function baseCp2D(M, weight = tn3819W) {
 /**
  * −Cp over the rocket's own base: the body curve (TR R-100), corrected for a boattail ending at the base, plus the
  * fins' added suction above Mach 1 (TN 3819), limited to 95% of vacuum.
- * @param {{attT:number, hD:number, rF:number, fins:{g:number, xc:number}[]}} B base geometry from aero(): the attached share of
+ * @param {{attT:number, hD:number, btN:number, rF:number, fins:{g:number, xc:number}[]}} B base geometry from aero(): the attached share of
  *   a boattail ending at the base, base over the diameter the boattail starts from, and each fin set's base-influence terms
  *   (tn3819FinTerm)
  * @param {number} M Mach number
@@ -377,7 +377,13 @@ function baseCpRocket(B, M) {
      the maximum) it gives 0.12 at Mach 1.2, where TN 3320 measured about 0.11 in flight. Below Mach 1 that is also
      the form of Hoerner's base drag rule, (base diameter / diameter)³; TR R-100 warns it can still be too high there
      (boattailed bases can read above free-stream pressure). Only the attached share of a steep tail cone counts. */
-  const btK = B && B.attT > 0 ? 1 - B.attT * (1 - Math.min(Math.max(B.hD, 0), 1)) : 1;
+  /* A curved tail turns the flow in more steeply at the base than a cone between the same ends, and its base pressure is
+     higher: NACA RM L51F29 (Katz and Stoney, 1951) flew five parabolic tails that all close to 0.437 of the diameter, and
+     the base pressure coefficient at Mach 1.2 went from −0.096 to 0 as the slope at the base went from 3.3° to 8.8°. The
+     diameter ratio is raised to the slope at the base over the tail's mean slope (btN: 1 for a cone, 2 for a parabola). No
+     constant is fitted, but the form was chosen with that report in view. The base drag of its bodies is 0.001 to 0.011
+     off (0.002 to 0.017 without), RM E51C06's 0.004 (0.010), the RM-10's 0.011 (0.008: too little above Mach 1.8). */
+  const btK = B && B.attT > 0 ? 1 - B.attT * (1 - Math.min(Math.max(B.hD, 0), 1) ** B.btN) : 1;
   if (w <= 0 || !B) return w <= 0 ? sub * btK : baseCpBody(M);
   const m = Math.max(M, 1),
     q = 0.7 * m * m;
@@ -439,8 +445,7 @@ export const boattailSeparated = (deg) => smooth01((deg - 15) / 10);
    0.096) and with 76 measurements from seven reports (mean error 0.009 on the body's cross-section, equation 1's
    0.018, all of it too little): NASA TM X-1960's 3° to 15° cones at Mach 1.22 and 1.32 (0.005), NACA RM
    L56K22's 3° to 8° cones (0.010), RM L54C16 (0.009), MIL-HDBK-762 figure 5-144 at Mach 2.5 and 3.5 (0.003), and
-   two curved boattails, given their real outline here (on import a design that is only a nose, tubes and a tail
-   still has its tail straightened: AERODYNAMICS.md, gap 16e): RM E51C06's at Mach 1.79 and 1.99 (0.062 and
+   two curved boattails: RM E51C06's at Mach 1.79 and 1.99 (0.062 and
    0.057; measured 0.064 and 0.057; equation 1 0.038 and 0.034) and RM L51L03's from Mach 1.2 to 1.6 (within 0.011).
    A short boattail keeps nearly the two-dimensional suction of its corner, which equation 1's factor for the base's
    size missed; a long one recovers towards the free stream. One report disagrees: RM A57I09's 6° boattail two
@@ -1695,6 +1700,8 @@ export function aero(D) {
         hD: ls ? (bt > 0 ? ls.r2 / ls.r1 : ls.r2 / R) : 1,
         rF: bt > 0 ? ls.r1 : R,
         btDeg: bt * (180 / Math.PI),
+        // the slope at the base over the tail's mean slope, 1 (a cone) to 2 (a parabola): baseCpRocket's exponent
+        btN: bt > 0 ? Math.min(Math.max((segR(ls, 0.98 * ls.len) - ls.r2) / (0.02 * (ls.r1 - ls.r2)), 1), 2) : 1,
         /* The attached share: full up to 15°, none past 25°. TR R-100 checked its afterbody
            equation against flight data for slopes up to 15°, and the Arcas model's 15° boattail (NASA TN D-4013)
            keeps its base at or above free-stream pressure below Mach 0.95, which a separated tail cone could not. */

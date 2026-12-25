@@ -571,9 +571,8 @@ const RM10 = (fins, scale = 0.5, finish = "smooth") =>
     // a parabolic arc with its greatest diameter 90 in back, cut off at a base 7.272 in across (NACA RM L55H02,
     // figure 1). The arc behind its greatest diameter, r = 6·[1 − ((x − 90)/90)²], is exactly a shrinking
     // parabolic transition with shape parameter 1 (r − r_base = Δr·(2u/L − (u/L)²), u from the base), so the last
-    // 56.45 in is entered as that. Until build 354 it was entered as a cone; the drag model doesn't yet use the
-    // shape of a tail cone, and the importer flattens a plain nose-tube-tail body to a conical tail anyway
-    // (AERODYNAMICS.md, gap 16d), so no result moved.
+    // 56.45 in is entered as that. Until build 354 it was entered as a cone, and until build 355
+    // the app flew it as one (AERODYNAMICS.md, gap 16e).
     nose: { len: 90 * scale, shape: "parabolic", param: 1 },
     parts: [
       { t: "tube", len: 0.05 * scale, d: 12 * scale },
@@ -977,8 +976,8 @@ const L51L03_RE = [
    (0.437 of the diameter, area 0.191) over tails 3.62 to 9.8 diameters long, so that only the slope they end at differs
    (8.8° to 3.3°). 7.5 in across, lacquered wood, three of RM L51L03's fins ending at 90.53% of the length. Figure 6(a),
    traced on the chart's own grid (75 crossings, mean error 0.8 px, about 0.0004); the base pressure times 0.191. Stated
-   accuracy of the pressure ±0.015 at Mach 1.1 and ±0.005 at 1.4 (±0.003 and ±0.001 of drag here). The app flies these
-   tails as straight cones (AERODYNAMICS.md, gap 16e). */
+   accuracy of the pressure ±0.015 at Mach 1.1 and ±0.005 at 1.4 (±0.003 and ±0.001 of drag here). The app's
+   base rule for curved tails was chosen with these in view (AERODYNAMICS.md, gap 16e). */
 const L51F29 = [
   // [forebody, tail (diameters), slope at the base, [Mach, base pressure coefficient]]
   [
@@ -2881,9 +2880,8 @@ const TN3697_CASES = TN3697.map((w, i) => ({
    r = (x/7.5)·(1 − 0.8133·x/L), cut off at a base 7.272 in across. Its last 56.45 in (leaving the greatest
    diameter with no slope and steepening to 4.8° at the base) is exactly a shrinking parabolic transition with
    shape parameter 1 and is entered as one from build 354, so these cases moved from grade 2 to grade 1 (until then
-   it was entered as one cone to the same base, 2.4° a side, the one assumption). The app's drag model still uses
-   only the tail cone's end radii, and its importer flattens a plain nose-tube-tail body to a conical tail
-   (AERODYNAMICS.md, gap 16d), so the results did not move. Four 60° fins of constant chord, 18.14 in along the
+   it was entered as one cone to the same base, 2.4° a side, the one assumption). The app flew it
+   as a cone until build 355 (AERODYNAMICS.md, gap 16e). Four 60° fins of constant chord, 18.14 in along the
    flow, circular-arc sections 5% thick along the flow, tips 17.94 in from the axis, the root's leading edge 129 in
    back: about 13.6 in of exposed span. The motor's nozzle exit was 6.25 in across.
    Figure 15's total drag also runs down through Mach 1 (0.167 at Mach 0.92, 0.270 at Mach 1.05), added to the

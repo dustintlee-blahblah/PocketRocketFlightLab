@@ -46,7 +46,11 @@ version.
   further). The 30 flights stay at 6.35%.
 - **Validation:** six check cases corrected after their reports were read again (the Aerobee's and Tomahawk's fin positions among
   them), and seven added: a rocket with thick flat fins, three thin fins in a wind tunnel, and the bases of five curved tails.
-  VALIDATION.md has the figures. Known and not yet fixed: a curved tail on a simple rocket is flown as a straight cone.
+  VALIDATION.md has the figures.
+- **Drag, curved tails:** a rocket that is only a nose, tubes and a curved tail is now flown with the tail's own curve; before,
+  the tail was turned into a straight cone when the design was read. The tail's pressure drag on three measured bodies is 0.001
+  to 0.011 off, from 0.016 to 0.050. The base drag behind a curved tail now follows how steeply it ends (NACA RM L51F29): 0.001
+  to 0.011 off on five bodies, from 0.002 to 0.016. Straight tail cones, and all 30 measured flights, don't change.
 - **Accuracy figures corrected:** the Arcas model with fins at Mach 1.5–4.6 is about 12% too much drag. The app and
   the documents still showed 5.5%, a figure from an earlier build.
 - **Validation, charts re-read:** the check cases were laid over the original charts again. Corrected: the diamond and
