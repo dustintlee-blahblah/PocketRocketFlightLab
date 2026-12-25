@@ -902,8 +902,8 @@ function noseCdSE(nose, M) {
 }
 /**
  * Which CFD nose tables (nose-tables.js) make up a nose shape, as [table, weight]. Weights that add up to less than 1
- * leave the rest to the measured curves: a Haack nose between C = 0 and 1/3, a parabolic one below K = 1 (0.95), a power-series
- * one between ¼ and ½, each on its way to a shape that wasn't run.
+ * leave the rest to the measured curves: a Haack nose from C = 1/3 to 2/3, a parabolic one from K = 0.775 to 0.5, a
+ * power-series one between ½ and ¼, each on its way to a shape that wasn't run.
  * @param {string} shape nose shape (see noseR)
  * @param {number} param shape parameter
  * @returns {(string|number)[][]}
@@ -919,9 +919,24 @@ function noseTables(shape, param) {
         ["cone", 1 - q],
       ];
     case "parabolic":
-      return [["parabola", Math.max((q - 0.95) / 0.05, 0)]];
+      return q >= 0.91
+        ? [
+            ["parabola", (q - 0.91) / 0.09],
+            ["par91", (1 - q) / 0.09],
+          ]
+        : q >= 0.775
+          ? [
+              ["par91", (q - 0.775) / 0.135],
+              ["par78", (0.91 - q) / 0.135],
+            ]
+          : [["par78", Math.max((q - 0.5) / 0.275, 0)]];
     case "haack":
-      return [["vk", 1 - Math.min(3 * q, 1)]];
+      return q <= 1 / 3
+        ? [
+            ["vk", 1 - 3 * q],
+            ["lvh", 3 * q],
+          ]
+        : [["lvh", Math.max(2 - 3 * q, 0)]];
     case "ellipsoid":
       return [["ell", 1]];
     case "power":
@@ -941,15 +956,17 @@ function noseTables(shape, param) {
 }
 /**
  * A nose's pressure drag with the CFD tables in place of the measured curves and shock-expansion where the tables
- * reach: noses 2 to 6 diameters long up to Mach 3. It hands back over to them by 1.5 and 8 diameters and by Mach 4.
+ * reach: noses 2 to 10 diameters long (parabolic ones to 15) up to Mach 3. It hands back over to them by 1.5 and 13
+ * diameters (20) and by Mach 4.
  * @param {{shape:string, param:number, fin:number}} nose
  * @param {number} M Mach number
  * @param {number} cd its drag coefficient without the tables, on its base area
  * @returns {number}
  */
 function noseCdCfd(nose, M, cd) {
+  const [last, fade] = nose.shape === "parabolic" ? [15, 5] : [10, 3];
   const reach =
-    smooth01((nose.fin - 1.5) / 0.5) * (1 - smooth01((nose.fin - 6) / 2)) * (M > 3 ? 1 - smooth01(M - 3) : 1);
+    smooth01((nose.fin - 1.5) / 0.5) * (1 - smooth01((nose.fin - last) / fade)) * (M > 3 ? 1 - smooth01(M - 3) : 1);
   if (!(reach > 0)) return cd;
   let out = cd;
   for (const [k, w] of noseTables(nose.shape, nose.param))

@@ -29,3 +29,6 @@ How it is set up:
 report.txt has the tables and checks, results.csv every run, work\ the meshes, settings and histories.
 To use less of the computer, edit the JOBS line in run_tables.bat.
 These are pressure drag only. They say nothing about base drag or friction.
+
+longer\ is the second set, December 22, 2026: noses 8, 10 and 15 diameters long, and shapes between those above.
+It has its own README, scripts and results.

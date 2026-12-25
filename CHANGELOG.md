@@ -30,12 +30,13 @@ version.
   stability margin by 0.3% of the length or less; the margin at rail exit in wind rises by about 0.1–0.2 calibers, and
   fewer landing-dispersion flights tumble (34 against 45 of 780 runs on the validation rockets with 0.2° of motor
   misalignment).
-- **Drag, noses:** the pressure drag of noses 2 to 6 diameters long now comes from CFD, up to Mach 3: 35 noses (cones,
-  ogives, Von Kármán, parabolic, ½ and ¾ power, ellipsoids) at eleven Mach numbers, solved in SU2 and checked against
-  exact cone theory. The scripts are in `tools/su2-nose-tables`. Against noses measured alone (NACA Report 1386) the
-  app is 0.005 in drag coefficient off on average, from 0.007. On the wind-tunnel and free-flight checks, 21 cases
-  come closer and 12 move away, none by more than 0.8 points. The 30 measured flights stay at 6.4%, with single flights
-  moving by 0.6% or less. Longer, shorter and other noses keep the earlier methods.
+- **Drag, noses:** the pressure drag of noses 2 to 10 diameters long now comes from CFD, up to Mach 3: 71 noses (cones,
+  ogives, Von Kármán, LV-Haack, parabolic, ½ and ¾ power, ellipsoids; parabolic ones to 15 diameters) at eleven Mach
+  numbers, solved in SU2 and checked against exact cone theory. The scripts are in `tools/su2-nose-tables`. Against noses
+  measured alone (NACA Report 1386) the app is 0.005 in drag coefficient off on average, from 0.007. The noses to 6
+  diameters brought 21 checks closer and moved 12 away; the longer ones and the shapes between bring 16 closer and move 8
+  away. The 30 measured flights stay at 6.4%; Falcon 98 (LV-Haack nose) moves most in the second step, by 0.9%. Other
+  noses keep the earlier methods.
 - **Drag, fins:** a square or rounded trailing edge now has its full measured suction from Mach 1 (NACA TN 3819's
   curve), instead of easing into it until Mach 1.2. Square edges measured in flight (NACA RM L50E19a and TN 3550) are
   there by Mach 1; the app had about half of it. Rockets with square or rounded fins that pass Mach 1 come out a little
