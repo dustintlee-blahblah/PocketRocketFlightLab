@@ -195,7 +195,7 @@ const CAJUN_RE_PER_M = 2.0e6 / 0.3048,
    2.25 in body, 55.52 in long (fineness 24.7). Figure 1(a) is drawn and dimensioned, 152.454 cm (60.02 in), with the
    longest of three body extensions, E3 (8 diameters); every curve used here was measured with E2 (6 diameters,
    11.43 cm shorter), and the case had the drawing's length until build 351. Basic fins F1: root 5.475 in, tip 2.025, span 3.45, leading edge swept 45°, trailing
-   edge unswept and left blunt, 0.274 in ahead of the base; a slab tapering from 0.125 in thick at the root to 0.0625 at
+   edge unswept and left blunt, 0.274 in behind the base (figure 1(a)'s 0.695 cm; entered as ahead of it until build 355); a slab tapering from 0.125 in thick at the root to 0.0625 at
    the tip (entered at its mean, 0.094), its leading edge a wedge of 3.5° running back 0.94 in at the root and 0.22 at
    the tip (0.58 at the mean) with a 0.023 in nose radius. Large fins F5: the same root and edges, tip 2.91 in, span
    4.03 (31% more area), the trailing edge at 70° to the root so the tip's is 1.47 in behind the root's. The small
@@ -230,7 +230,7 @@ const TOMA_RE_PER_M = 2.5e6 / 0.3048,
     [3.95, 0.23, 0.254, 0.063],
     [4.63, 0.21, 0.219, 0.055],
   ],
-  TOMA_FIN = { n: 4, t: 0.094, edge: "beveled", teEdge: "square", le: 0.58, ler: 0.023, aft: 0.274 },
+  TOMA_FIN = { n: 4, t: 0.094, edge: "beveled", teEdge: "square", le: 0.58, ler: 0.023, aft: -0.274 },
   tomahawkOrk = (fins) =>
     partsOrk({
       name: "Tomahawk, TM X-1684",
@@ -525,7 +525,8 @@ const A53 = {
         t: 0.04 * 0.5625, // 4% of the mean chord (the sections taper in thickness to keep 4%)
         edge: "beveled",
         teEdge: "square",
-        le: (0.04 * 0.5625) / Math.tan((20 * Math.PI) / 180),
+        // the 20° bevel is cut square to the 71.6° swept leading edge: 0.195 in along the flow (0.062 until build 355)
+        le: (0.04 * 0.5625) / Math.tan((20 * Math.PI) / 180) / Math.cos(Math.atan(0.375 / 0.125)),
         aft: 0,
       },
     },
@@ -972,6 +973,118 @@ const L51L03_RE = [
   [1.5, 51e6],
   [1.6, 56e6],
 ];
+/* NACA RM L51F29 (Katz and Stoney, 1951): base pressure in flight on five parabolic bodies, all closing to the same base
+   (0.437 of the diameter, area 0.191) over tails 3.62 to 9.8 diameters long, so that only the slope they end at differs
+   (8.8° to 3.3°). 7.5 in across, lacquered wood, three of RM L51L03's fins ending at 90.53% of the length. Figure 6(a),
+   traced on the chart's own grid (75 crossings, mean error 0.8 px, about 0.0004); the base pressure times 0.191. Stated
+   accuracy of the pressure ±0.015 at Mach 1.1 and ±0.005 at 1.4 (±0.003 and ±0.001 of drag here). The app flies these
+   tails as straight cones (AERODYNAMICS.md, gap 16e). */
+const L51F29 = [
+  // [forebody, tail (diameters), slope at the base, [Mach, base pressure coefficient]]
+  [
+    1,
+    2.42,
+    3.62,
+    8.8,
+    [
+      [0.9, 0.022],
+      [1.05, 0.007],
+      [1.1, 0.0055],
+      [1.2, -0.0005],
+      [1.3, -0.0105],
+      [1.4, -0.022],
+    ],
+  ],
+  [
+    2,
+    3.56,
+    5.35,
+    6,
+    [
+      [0.9, 0.001],
+      [1.05, -0.0282],
+      [1.1, -0.024],
+      [1.2, -0.017],
+      [1.3, -0.0128],
+      [1.4, -0.013],
+    ],
+  ],
+  [
+    3,
+    10.67,
+    7.11,
+    4.5,
+    [
+      [1.05, -0.0367],
+      [1.1, -0.0385],
+      [1.2, -0.0406],
+      [1.3, -0.0415],
+      [1.4, -0.032],
+    ],
+  ],
+  [
+    4,
+    5,
+    7.5,
+    4.3,
+    [
+      [0.9, -0.051],
+      [1.05, -0.062],
+      [1.1, -0.0779],
+      [1.2, -0.06],
+      [1.3, -0.046],
+      [1.4, -0.0392],
+    ],
+  ],
+  [
+    5,
+    14.7,
+    9.8,
+    3.3,
+    [
+      [1.15, -0.0983],
+      [1.2, -0.096],
+      [1.3, -0.0946],
+      [1.4, -0.0943],
+    ],
+  ],
+];
+const L51F29_CASES = L51F29.map(([k, fore, aft, deg, pts]) => ({
+  id: `l51f29-${k}`,
+  grade: 1,
+  title: `NACA RM L51F29 body ${k}, parabolic tail ${aft} diameters long ending at ${deg}°, free flight, Mach ${pts[0][0]} to 1.4: base drag`,
+  tier: "free flight",
+  role: "check",
+  quantity: "cdBase",
+  xml: partsOrk({
+    name: `RM L51F29 ${k}`,
+    finish: "polished",
+    nose: { len: 7.5 * fore, shape: "parabolic", param: 1 },
+    parts: [
+      {
+        t: "tail",
+        len: 7.5 * aft,
+        d0: 7.5,
+        d1: 3.28,
+        shape: "parabolic",
+        param: 1,
+        fins: {
+          n: 3,
+          cr: 9,
+          ct: 9,
+          s: 9,
+          sw: 9,
+          t: 0.25,
+          edge: "beveled",
+          le: 3,
+          te: 3,
+          aft: 0.0947 * 7.5 * (fore + aft),
+        },
+      },
+    ],
+  }),
+  pts: pts.map(([M, cp]) => [M, -cp * 0.191]),
+}));
 const L51L03_CASES = [
   {
     id: "l51l03-boattail-pressure",
@@ -1759,10 +1872,10 @@ const ARCAS_CA_SUP = [
    of cylinder); body to 288.97. Fins (Pressly figure 12 and p. 24): four, root chord 38.96, span 16.13, leading
    edge swept 45°, 1.10 thick, "a modified single wedge": a slab with the leading edge tapered at 4° a side (7.87 in
    chordwise) and a square trailing edge; total area 14.88 sq ft (3.72 a fin, so a tip chord of 27.46). They are
-   bolted to the 31 in aft skirt, the leading edge at station 258.4 (Vought figure 1), 30.57 in ahead of the base,
-   so with a 38.96 in root they stand 8.39 in past the base (both figures and Pressly's photograph, figure 2, show
-   it). Until build 351 the case had them ending at the base (8.39 in forward), a 28 in tip chord, a 87.8 in tangent
-   ogive and beveled (sharp) trailing edges (the open-aerospace project's reconstruction,
+   bolted to the 31 in aft skirt, the root's trailing edge at the base and the swept tip's 4.6 in past it (Vought figure
+   1: station 258.4 is the skirt's joint, where the fin's bevel line meets the body, not its leading edge; builds 351 to
+   354 took it for that and had the fins 8.39 in too far back). Until build 351 the case had a 28 in tip chord, a 87.8 in
+   tangent ogive and beveled (sharp) trailing edges (the open-aerospace project's reconstruction,
    github.com/open-aerospace/aerobee-150). Not entered: the four shrouds along the tank (lines and cabling) and the
    two sets of riding lugs, which neither source sizes. The sustainer's nozzle exit area is 0.297 ft² (Pressly,
    trajectory inputs). */
@@ -1787,7 +1900,7 @@ const AEROBEE_XML = partsOrk({
         le: 7.87,
         te: 0,
         teEdge: "square",
-        aft: -(38.96 - 30.57),
+        aft: 0,
       },
     },
   ],
@@ -1814,7 +1927,7 @@ const AEROBEE_TUNNEL_XML = partsOrk({
         le: 7.87,
         te: 0,
         teEdge: "square",
-        aft: -(38.96 - 30.57),
+        aft: 0,
       },
       bumps: [{ shape: "faired", w: 1.9, h: 1.27, len: 154.04, end: 3, at: 9.4, n: 4 }],
     },
@@ -1867,7 +1980,7 @@ const AEROBEE_B2_XML = partsOrk({
         le: 7.87,
         te: 0,
         teEdge: "square",
-        aft: -(38.96 - 30.57),
+        aft: 0,
       },
     },
   ],
@@ -2779,7 +2892,7 @@ const TN3697_CASES = TN3697.map((w, i) => ({
 const L55H02 = [
   [1.2, 0.268, 0.0275, -0.024, 0.059],
   [1.4, 0.261, 0.033, -0.02, 0.0575],
-  [1.6, 0.254, 0.039, -0.014, 0.055],
+  [1.6, 0.254, 0.034, -0.014, 0.055], // base: the two models read 0.032 and 0.0345 (0.039 until build 355)
   [1.8, 0.237, 0.036, -0.008, 0.053],
   [2.0, 0.225, 0.036, -0.004, 0.051],
   [2.2, 0.214, 0.036, -0.002, 0.049],
@@ -2827,20 +2940,22 @@ const L54I03 = {
     [2.41, 0.041, 3.1e6],
     [6.9, 0.0218, 4e6],
   ],
+  /* Figure 10 is the lift-curve slope. The normal-force slope is that plus the drag at zero lift (per radian), added here
+     from build 355: RM E50D28's 0.255 with fins and 0.157 to 0.149 without, and at Mach 6.9 this report's own 0.054 without. */
   cnaDeg: [
-    [1.49, 0.188],
-    [1.59, 0.172],
-    [1.78, 0.165],
-    [1.98, 0.158],
+    [1.49, 0.188 + 0.255 / 57.3],
+    [1.59, 0.172 + 0.255 / 57.3],
+    [1.78, 0.165 + 0.255 / 57.3],
+    [1.98, 0.158 + 0.255 / 57.3],
     [6.9, 0.078],
   ],
   // the body alone, figure 10's lower line (added in build 351)
   bodyCnaDeg: [
-    [1.49, 0.021],
-    [1.59, 0.0255],
-    [1.78, 0.0265],
-    [1.98, 0.028],
-    [6.9, 0.038],
+    [1.49, 0.021 + 0.157 / 57.3],
+    [1.59, 0.0255 + 0.155 / 57.3],
+    [1.78, 0.0265 + 0.151 / 57.3],
+    [1.98, 0.028 + 0.149 / 57.3],
+    [6.9, 0.038 + 0.054 / 57.3],
   ],
   cp: [
     [1.49, 0.855],
@@ -2882,8 +2997,9 @@ const L54I03_CASES = [
 /* The same report's standard body alone: the one flight measurement here of a whole rocket whose fins are flat plates
    with rounded leading edges and square trailing edges, through Mach 1, the kind of fin most hobby rockets carry.
    Its four fins are 0.091 in thick (1.9% of the mean chord) and carry 7 times the body's cross-section in exposed
-   area. Mach 1.0 to 2.0: NACA TN 3697 figure 5 (six models without wings, on 200 in²), its faired curve, about ±0.001
-   there (±0.01 here, on the body's cross-section). Mach 0.75 to 0.98: Hart, Flight Investigation at Mach Numbers From
+   area. Mach 1.0 to 2.0: NACA TN 3697 figure 5 (six models without wings, on 200 in²), its faired curve, measured on
+   the chart's own grid on Dec 25, 2026 (the page is tilted: until then the case read 3 to 6% high from Mach 1.2), about
+   ±0.0003 there (±0.003 here, on the body's cross-section; the six models scatter by about ±0.01 above Mach 1.12). Mach 0.75 to 0.98: Hart, Flight Investigation at Mach Numbers From
    0.8 to 1.5 to Determine the Effects of Nose Bluntness on the Total Drag of Two Fin-Stabilized Bodies of Revolution,
    NACA RM L50I08a, 1950, figure 4(b), its pointed-nose reference curve for this same body (from NACA RM L50F01), on
    the body's cross-section, about ±0.005; the two agree within 0.03 where they meet. The fuselage was sanded wood with
@@ -2898,15 +3014,15 @@ const TN3697_BODY = [
   [0.97, 0.41],
   [0.98, 0.43],
   [1.0, 0.0495 * 10.186],
-  [1.05, 0.0505 * 10.186],
-  [1.1, 0.049 * 10.186],
-  [1.2, 0.0462 * 10.186],
-  [1.3, 0.0437 * 10.186],
-  [1.4, 0.042 * 10.186],
-  [1.5, 0.0408 * 10.186],
-  [1.6, 0.0402 * 10.186],
-  [1.8, 0.0395 * 10.186],
-  [2.0, 0.0405 * 10.186],
+  [1.05, 0.0504 * 10.186],
+  [1.1, 0.0487 * 10.186],
+  [1.2, 0.045 * 10.186],
+  [1.3, 0.0422 * 10.186],
+  [1.4, 0.0404 * 10.186],
+  [1.5, 0.0393 * 10.186],
+  [1.6, 0.0383 * 10.186],
+  [1.8, 0.0375 * 10.186],
+  [2.0, 0.0383 * 10.186],
 ];
 /* The same standard test body flown with and without its fins (Hart, Effects of Stabilizing Fins and a Rear-Support
    Sting on the Base Pressure of a Body of Revolution in Free Flight at Mach Numbers From 0.7 to 1.3, NACA RM L52E06,
@@ -3014,6 +3130,96 @@ const TN3697_BODY_CASE = {
   quantity: "cd",
   xml: tn3697Ork(null),
   pts: TN3697_BODY.map(([M, v]) => [M, +v.toFixed(3), 19e6 + 50e6 * (M - 0.8)]),
+};
+/* The same fins 0.25 in thick instead of 0.091: the flat, rounded-edge fins of NACA's first 5 in test bodies (Alexander, RM
+   L6K08a, 1947; Alexander and Katz, RM L6J16a, 1947; Katz, RM L7B19, 1947). Four fins, "flat surfaces with rounded leading
+   edges swept back 45° and trailing edges cut off perpendicular", exposed area 136.5 in², root 8.375 and tip 1.375 in, tips
+   9.50 in from the axis, trailing edges at station 56.50 (L6K08a figure 1). The body: the 17.5 in nose of the standard body,
+   5.00 in across, narrowing over its last 5.8 in to about 3.7 in at station 55.2 (scaled from the drawing, ±0.2 in), so the
+   fins end 1.3 in behind it. Not entered: a radar reflector strip on the trailing edges, whose thickness isn't given.
+   Total drag coasting, fins included, on the body's cross-section, the mean of the three reports' sharp-nosed curves
+   (0.65/0.67/0.67 at Mach 1.05 and 0.61/0.63/0.62 at 1.35), measured on each chart's grid; ±0.02. Reynolds number 3 to 4
+   million on the diameter. No finless body of this kind was flown, so this can't say what the fins alone add. */
+const THICK_FIN_CASE = {
+  id: "l6k08a-body",
+  grade: 2,
+  title: "NACA RM L6K08a, L6J16a and L7B19, 5 in body with 0.25 in rounded-edge flat fins, Mach 1.05–1.35: total drag",
+  tier: "free flight",
+  role: "check",
+  quantity: "cd",
+  xml: partsOrk({
+    name: "RM L6K08a sharp nose",
+    finish: "smooth",
+    nose: { len: 17.5, shape: "ogive" },
+    parts: [
+      {
+        t: "tube",
+        len: 49.4 - 17.5,
+        d: 5,
+        fins: { n: 4, cr: 8.375, ct: 1.375, s: 7, sw: 7, t: 0.25, edge: "rounded", teEdge: "square", aft: 49.4 - 56.5 },
+      },
+      { t: "tail", len: 5.8, d0: 5, d1: 3.7 },
+    ],
+  }),
+  pts: [
+    [1.05, 0.662, 33e6],
+    [1.1, 0.641, 35e6],
+    [1.2, 0.6265, 38e6],
+    [1.35, 0.6185, 44e6],
+  ],
+};
+/* Three thin beveled fins on and off a small parabolic body (Howell and Braslow, Comparison of the Drag of a Fin-Stabilized
+   Body of Revolution and of a Complete Airplane Configuration as Obtained at Transonic Speeds in a Slotted Wind Tunnel and
+   in Free Flight, NACA RM L55H09, 1955). Figure 1 and page 4: r = 0.406 − a(6.09 − x)², a = 0.01097 ahead of station 6.09 in
+   and 0.01445 behind, 10.15 in long, base 0.356 in on a sting; fins 0.975 in chord, 45° swept, 0.030 in thick, flat over the
+   middle third and beveled to thin edges, tips 1.282 in from the axis, the tip's trailing edge at the base. Figure 6's solid
+   symbols: fins on and off at the same Reynolds number (50 psia, 1.3 to 1.4 million per inch). ±0.01. */
+const L55H09 = (fins) =>
+  partsOrk({
+    name: "RM L55H09 body",
+    finish: "polished",
+    nose: { len: 6.09, shape: "parabolic", param: 1 },
+    parts: [
+      { t: "tube", len: 0.005, d: 0.812 },
+      {
+        t: "tail",
+        len: 4.055,
+        d0: 0.812,
+        d1: 0.336,
+        shape: "parabolic",
+        param: 1,
+        fins: fins
+          ? {
+              n: 3,
+              cr: 0.975,
+              ct: 0.975,
+              s: 0.97,
+              sw: 0.97,
+              t: 0.03,
+              edge: "beveled",
+              teEdge: "beveled",
+              le: 0.325,
+              te: 0.325,
+              aft: 0.97,
+            }
+          : { n: 3, cr: 0.02, ct: 0.02, s: 0.002, sw: 0, t: 0.0001, edge: "airfoil", aft: 0 },
+      },
+    ],
+  });
+const L55H09_CASE = {
+  id: "l55h09-fins",
+  grade: 1,
+  title: "NACA RM L55H09, three thin beveled 45° fins on a small parabolic body, Mach 0.81–1.4: drag the fins add",
+  tier: "wind tunnel",
+  role: "check",
+  quantity: "cdFins",
+  xml: L55H09(true),
+  xmlBody: L55H09(false),
+  pts: [
+    [0.81, 0.047, 13.5e6],
+    [1.32, 0.078, 13.7e6],
+    [1.4, 0.08, 13.7e6],
+  ],
 };
 /* The same standard test body in another program, with and without wings (Morrow and Katz, Flight Investigation at
    Mach Numbers From 0.6 to 1.7 To Determine Drag and Base Pressures on a Blunt-Trailing-Edge Airfoil and Drag of
@@ -3625,6 +3831,7 @@ const CASES = [
   ...L54C16_CASES,
   ...TN3708_CASES,
   ...L51L03_CASES,
+  ...L51F29_CASES,
   ...L52D29_CASES,
   ...L52B26_CASES,
   ...E53I04_CASES,
@@ -3960,6 +4167,8 @@ const CASES = [
   },
   ...TN3697_CASES,
   TN3697_BODY_CASE,
+  THICK_FIN_CASE,
+  L55H09_CASE,
   ...L52E06_CASES,
   ...TN3550_CASES,
   ...MK_CASES,

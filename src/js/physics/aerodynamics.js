@@ -255,6 +255,7 @@ const TN3819_BODY = [
   [7.0, 0.027],
   [8.0, 0.022],
 ];
+// a square two-dimensional base; below about Mach 1.15 the curve is the report's own estimate, not a measurement
 const TN3819_2D = [
   [1.0, 0.5],
   [1.2, 0.45],
@@ -270,15 +271,22 @@ const TN3819_2D = [
   [3.4, 0.088],
   [4.0, 0.065],
 ];
-/* fig. 35: free-flight finned model minus the body-alone curve (t/c = 0.10, x/c = 0, unswept) */
+/* What four fins with airfoil sections add (t/c = 0.10, unswept, trailing edges at the base): to Mach 2, fig. 35's
+   free-flight curve with fins (0.284, 0.275, 0.267, 0.2655, 0.2365, 0.190 at Mach 1.1, 1.2, 1.4, 1.6, 1.8, 2.0; about 0.295
+   at Mach 1 by eye, NACA TN 2360) less R100_BODY, the curve they are added to. Until build 355 it was less TN 3819's own
+   estimate of the body alone, which is lower, so the two together had up to 0.02 more suction than the flight. Above
+   Mach 2 the two body curves are one. The flight curve ends near Mach 2.6; the Mach 3 value is an extension. */
 const TN3819_FIN = [
-  [1.0, 0.115],
-  [1.2, 0.101],
-  [1.4, 0.098],
-  [1.6, 0.099],
-  [1.7, 0.098],
-  [1.8, 0.06],
-  [2.0, 0.044],
+  [1.0, 0.092],
+  [1.1, 0.081],
+  [1.2, 0.078],
+  [1.3, 0.08],
+  [1.4, 0.082],
+  [1.5, 0.086],
+  [1.6, 0.092],
+  [1.7, 0.094],
+  [1.8, 0.075],
+  [2.0, 0.041],
   [2.2, 0.033],
   [2.4, 0.027],
   [2.6, 0.017],
@@ -398,7 +406,7 @@ function tn3819FinTerm(f, L, dBody) {
      expansion over its rear) reaching the base: twice as much for a 10% section as for a 5% one. A flat-sided fin
      with a square or rounded trailing edge has no such field, and NACA RM L52E06 (Hart, 1952) measured that four flat
      45° fins with square trailing edges at the base LOWER the base drag of the body they sit on (0.038 less below Mach
-     1, 0.024 at 1.05, 0.016 at 1.1; the authors: low-momentum air from the fin–body junctions drawn in behind the
+     1, 0.026 at 1.05, 0.019 at 1.1; the authors: low-momentum air from the fin–body junctions drawn in behind the
      base). Until build 350 such fins took the term too, 0.014 too much drag at Mach 1.3 on that rocket. */
   const flatTE = f.edgeTE || (f.edge === "square" || f.edge === "rounded" ? f.edge : "") || "";
   if (flatTE === "square" || flatTE === "rounded") return { g: 0, xc: (L - (f.xLead + f.a)) / Math.max(f.a, 1e-6) };
@@ -431,7 +439,8 @@ export const boattailSeparated = (deg) => smooth01((deg - 15) / 10);
    0.096) and with 76 measurements from seven reports (mean error 0.009 on the body's cross-section, equation 1's
    0.018, all of it too little): NASA TM X-1960's 3° to 15° cones at Mach 1.22 and 1.32 (0.005), NACA RM
    L56K22's 3° to 8° cones (0.010), RM L54C16 (0.009), MIL-HDBK-762 figure 5-144 at Mach 2.5 and 3.5 (0.003), and
-   two curved boattails, which equation 1 could not tell from cones: RM E51C06's at Mach 1.79 and 1.99 (0.062 and
+   two curved boattails, given their real outline here (on import a design that is only a nose, tubes and a tail
+   still has its tail straightened: AERODYNAMICS.md, gap 16e): RM E51C06's at Mach 1.79 and 1.99 (0.062 and
    0.057; measured 0.064 and 0.057; equation 1 0.038 and 0.034) and RM L51L03's from Mach 1.2 to 1.6 (within 0.011).
    A short boattail keeps nearly the two-dimensional suction of its corner, which equation 1's factor for the base's
    size missed; a long one recovers towards the free stream. One report disagrees: RM A57I09's 6° boattail two

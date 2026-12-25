@@ -41,6 +41,12 @@ version.
   there by Mach 1; the app had about half of it. Rockets with square or rounded fins that pass Mach 1 come out a little
   lower: Raven 0.6%, Rabia 0.5%, Falcon 98 0.2%. Slower rockets, and fins with sharp trailing edges, don't change. The 30
   flights are at 6.35%, from 6.41%.
+- **Drag, airfoil fins:** the suction that fins with airfoil sections add to the base between Mach 1 and 2 is now taken over the
+  same body curve it is added to; before, up to 0.02 was counted twice. Twelve checks move, all slightly (seven closer, two
+  further). The 30 flights stay at 6.35%.
+- **Validation:** six check cases corrected after their reports were read again (the Aerobee's and Tomahawk's fin positions among
+  them), and seven added: a rocket with thick flat fins, three thin fins in a wind tunnel, and the bases of five curved tails.
+  VALIDATION.md has the figures. Known and not yet fixed: a curved tail on a simple rocket is flown as a straight cone.
 - **Accuracy figures corrected:** the Arcas model with fins at Mach 1.5–4.6 is about 12% too much drag. The app and
   the documents still showed 5.5%, a figure from an earlier build.
 - **Validation, charts re-read:** the check cases were laid over the original charts again. Corrected: the diamond and

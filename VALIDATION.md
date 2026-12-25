@@ -365,10 +365,10 @@ Audited against both sources in build 351, which found:
   which is printed rather than hand-drawn: Vought's reads 3–7% low above Mach 2). Vought's drag area (C_D·S, in
   ft²) confirms it: 0.96–1.06 times Pressly's coefficient on d² from Mach 0.5 to 2, against 1.22–1.35 if it were on
   the cross-section.
-- **The fins stand 8.4 inches past the base.** They bolt to the 31-inch aft skirt with their leading edge at station
-  258.4, 30.6 inches ahead of the base (Vought figure 1; Pressly figure 1A), and their root is 38.96 inches long, so
-  their trailing edge is 8.4 inches behind the base (both drawings and Pressly's photograph show it). The case had
-  them ending at the base. Putting them where they are moves the app's CP 1.9–2.4% of length aft.
+- **The fins' roots end at the base.** Builds 351 to 354 had them 8.4 inches further back, taking station 258.4 on Vought's
+  figure 1 for the fin's leading edge. It is the aft skirt's joint, where the line of the fin's bevel meets the body. Only the
+  swept tip stands past the base, by about 4.6 inches (corrected Dec 25, 2026). The CP is now 1.1% of the length off on average,
+  the app forward (1.4%, mostly aft, before); with the 30 inch extension 1.8% (3.3%).
 - **The fins' section is a slab with a sharp front and a square back.** Pressly's figure 12: 1.10 inches thick, a
   4° wedge at the leading edge (7.87 inches along the chord), square at the trailing edge. The case had both ends
   beveled sharp, since NASA's "modified single wedge" had been read as a section thickening to the back. Tip chord
@@ -445,8 +445,8 @@ Two things stand out. Through Mach 1 the app's drag rises too early on this body
 measured no rise yet, and +16.7% at 1.19; +20% and +32% with the fins as thick as the case had them before build
 351). And with RM L56G24, this is the second rocket where the app's CP is
 forward and its normal-force slope low, both with small fins far behind a long body: the fins seem to carry more lift
-than the app gives them, or the body less. (The Aerobee was a third until build 351 put its fins where they are: its
-CP is now a little aft, with its slope still low below Mach 1.) Both are open (AERODYNAMICS.md, gaps 4, 7 and 12); neither has
+than the app gives them, or the body less. (The Aerobee is a third: with its fins in their right place, its CP is a little
+forward and its slope low below Mach 1.) Both are open (AERODYNAMICS.md, gaps 4, 7 and 12); neither has
 been changed to fit these cases.
 
 `node validation/accuracy.js --verbose` runs every case and prints these tables, keeping the tuned cases apart from the
@@ -456,6 +456,17 @@ supersonic and 3.9% from Mach 3 to 5 (total drag; the transonic figure was 10.4%
 RM L53I01 models were added, which are scored with natural transition), the CP error 2.4%, 2.7%, 2.4% and 1.3% of the length, and the
 normal-force slope 18% low below Mach 1.2, 16% off from Mach 1.2 to 3 (the RM-10's swept fins are 27–40% high there:
 AERODYNAMICS.md, gap 17) and within about 10% above.
+
+**Check cases corrected on Dec 25, 2026.** Six were found entered wrongly when the reports were read again, each chart on its
+own grid: NACA TN 3697's body (its curve read 3–6% high from Mach 1.2), the Tomahawk's fins (0.274 inches behind the base, not
+ahead), the Aerobee's fins (above), RM A53D02's bevels (0.195 inches along the flow, not 0.062), RM L55H02's base drag at Mach
+1.6 (0.034, not 0.039) and RM L54I03's slopes (lift slopes, now turned into normal-force slopes). The app looks worse on four:
+TN 3697's body 7.1% (5.1% before), RM A53D02 7.9% (5.9%), and RM L54I03's slope without fins 25.8% low (18.8%). It looks better
+on both Tomahawk slopes and on RM L54I03's with fins. Core total drag from Mach 1.2 to 3 reads 15.4% off instead of 14.5%, with no
+change to the app. The tables above are from before these corrections.
+New: `l6k08a-body`, the same rocket as TN 3697's with fins 0.25 inches thick (RM L6K08a, L6J16a, L7B19): total drag within 4% at
+Mach 1.05–1.35; `l55h09-fins`, three thin beveled fins (RM L55H09): 0.007–0.015 too much; `l51f29-1` to `-5`, the base drag of
+five parabolic tails (RM L51F29): 0.002–0.017 off (AERODYNAMICS.md, gap 16e).
 
 ## Apogee against measured flights
 

@@ -488,11 +488,11 @@ Nothing in RASAero II's transonic band is a method to adopt.
 
 ## Known gaps, in the order they're worth fixing
 
-1. **Base drag with fins between Mach 1 and 2.** The fin term is TN 3819's increment over its own body curve,
-   added to TR R-100's higher curve, so it may count some of the fins' effect twice there. The app is still 3–15%
+1. **Base drag with fins between Mach 1 and 2.** The fin term was TN 3819's increment over its own body curve,
+   added to TR R-100's higher curve, which counted up to 0.02 twice; build 355 takes it over the curve it is added to. The app is 3–15%
    low on RM A53D02 from Mach 1 to 3.3, so the base isn't the whole story on that body. From build 350 flat fins
    with square or rounded trailing edges take no fin term (NACA TN 2360 traces it to the airfoil's own pressure
-   field; NACA RM L52E06 measured flat 45° fins lowering the base drag, 0.038 below Mach 1 and 0.016–0.024 at
+   field; NACA RM L52E06 measured flat 45° fins lowering the base drag, 0.038 below Mach 1 and 0.019–0.026 at
    Mach 1.05–1.1). That relief itself is not modelled: the app gives such fins no effect on the base either way.
    NACA RM L52J21a (read in build 354; Mach 1.62 to 2.41, 45° struts of 8% circular-arc section holding the
    body) finds the same from the other side: once the boundary layer ahead of the base is turbulent, fins
@@ -815,7 +815,7 @@ Nothing in RASAero II's transonic band is a method to adopt.
     settles (a), (b) and (d) below as far as the measurements go: short boattails that leave most of the base (TM
     X-1960: mean error 0.019 to 0.004 at 5° to 10°), drag below Mach 0.9 (TN D-4821's boattails with their bases:
     0.013 low to 0.002 low), and curved boattails (RM E51C06: 0.038 and 0.034 to 0.062 and 0.057 against 0.064 and
-    0.057 measured; RM L51L03 within 0.011 from Mach 1.2). Over every boattail measured alone the mean error went
+    0.057 measured; RM L51L03 within 0.011 from Mach 1.2; but see (e): the app doesn't yet fly them curved). Over every boattail measured alone the mean error went
     from 0.025 to 0.019 between Mach 0.8 and 1.2 and from 0.019 to 0.012 above; with the base behind it, from 0.008,
     0.014, 0.010 to 0.004, 0.003, 0.008 (core cases, three speed bands). What is left: RM A57I09's long 6° boattail
     from Mach 1 to 1.2 (0.099 to 0.140 measured, 0.069 here); TN D-4821's 10° boattails at Mach 0.9 (0.02 to 0.04
@@ -875,6 +875,24 @@ Nothing in RASAero II's transonic band is a method to adopt.
     nose's suction (−0.035) takes half of it back, and the app's whole rocket is 17–18% high there. A model
     for the shape needs a source: second-order or method-of-characteristics theory for curved afterbodies, checked
     against these two bodies.
+    (e) _Found Dec 25: the app doesn't use what (d) and build 354 worked out for curved tails._ The calculation above is
+    right when it is given a curved tail, but a design that is only a nose, tubes and a tail has its tail straightened on
+    import, so the app flies a cone. The check cases, which go through the same import, show it: the tail's pressure
+    drag is 0.050 too little on RM L51L03, 0.018 on RM E51C06, 0.016 on the RM-10 (body pressure drag). Keeping the
+    outline (trial, not applied) makes those 0.010, 0.001 and 0.011, but the whole bodies then have too much drag
+    (RM E51C06's model 1 11% instead of 1%), because the base behind a curved tail has too much too: NACA RM L51F29's
+    five parabolic tails (check cases `l51f29-1` to `-5`), all closing to 0.437 of the diameter, have base pressure
+    coefficients from 0 to −0.096 at Mach 1.2 as the slope they end at goes from 8.8° to 3.3°; the app gives −0.086
+    for all. A trial rule (the diameter ratio raised to the end slope over the mean slope, 1 for a cone, 2 for a
+    parabola) takes their mean errors from 0.017, 0.013, 0.009, 0.005, 0.002 to 0.008, 0.004, 0.001, 0.004, 0.011, and
+    RM E51C06's base from 0.010 to 0.004, but its form was chosen after seeing the data and it leaves the RM-10 0.009
+    to 0.016 low above Mach 1.8. Love's method (TN 3819) is right on the RM-10 above Mach 1.6 and fails below 1.4.
+    With both changes RM L51L03's whole rocket reads 9–17% too much above Mach 1.2. Its figure 11 says where, at Mach
+    1.4: body friction 0.055 against about 0.04 (what the report has left over once the other parts are taken off), the
+    nose 0.026 against 0.015 by characteristics, the tail 0.147 against 0.157 measured and 0.134 by characteristics,
+    the fins 0.061 against about 0.05, the base within 0.003. So the excess is spread over the nose, the fins and
+    the friction, not in the tail. The report adds that the one model with pressure orifices had about 20% more drag than
+    the three whose mean is plotted. None of the 30 measured flights has a curved tail.
 17. **Lift of swept fins on a tapering afterbody: still too much, and the CP too far aft.** Until build 341 every
     fin had thin-airfoil theory's lift slope above Mach 1, 4/β with a rectangular wing's tip loss. That is right
     for an unswept fin and for any fin well past its Mach line, and too much for a swept fin whose leading edge is
@@ -963,6 +981,14 @@ Nothing in RASAero II's transonic band is a method to adopt.
       leading edge's drag closes what is left on these fins (0.025–0.047 too much at Mach 1.2–1.35), but no
       measurement supports it. Both wait for data: a swept rounded edge at an edge-normal Mach number just under 1
       on a flat fin, and a fin trailing edge's base pressure at the rocket's base above Mach 1.
+    - _Flat fins above Mach 1.2: what is known and left alone (Dec 25)._ RM L52E06's fins add 0.113, 0.074 and 0.063 at
+      Mach 1.05, 1.2 and 1.35 (figure read again on its own grid); the app has 0.134, 0.136 and 0.135. Part by part at Mach
+      1.35, from other reports: fronts 0.030 to 0.048 (app 0.040), backs 0.040 to 0.053 (0.050), friction 0.020 to 0.045
+      (0.045), the fins' effect on the base −0.025 to 0 (0). They add to about 0.11, lowest 0.065, so no one part is shown to
+      be wrong, and the measurement itself is a difference of two flights good to about ±0.025. The same fins 0.25 in thick
+      (check case `l6k08a-body`) are within 4% in total, and three thin beveled fins in a tunnel (`l55h09-fins`) read 0.007
+      to 0.015 too much. So nothing is changed. The measurement that would settle it: the base pressure of a flat-based body
+      with and without flat fins near Mach 1.35.
     - _The sweep rule itself, checked (Nov 28)._ The pressure drag of a yawed cylinder's front half against yaw
       follows the edge-normal Mach number: NACA RM A55H31 (Goodwin, Creager and Winkler, 1956, figure 12) at Mach
       3.9 (0.70, 0.41, 0.16 of the unyawed value at 30°, 44°, 60°; the app's rule 0.64, 0.36, 0.12) and, with it,
@@ -996,7 +1022,7 @@ Nothing in RASAero II's transonic band is a method to adopt.
       The 7–13% too little drag at Mach 0.95–1.05 here is not the fins' thickness (a sharp section of the same
       thickness adds 0.004–0.008) and is still unexplained.
     - _NACA RM L50E19a (Morrow and Katz, 1950) settles part of it._ The same body was flown with three 6% wings of
-      aspect ratio 2.7, a slab with a round nose and a square back, a diamond and a circular arc (check cases
+      aspect ratio 2.7, a slab with a sharp wedge front and a square back, a diamond and a circular arc (check cases
       `l50e19a-body`, `-slab`, `-diamond`, `-circular-arc`). Three findings:
       - _The square trailing edge has too little drag below Mach 1.1._ The slab's base pressure, measured at slits
         in the trailing edge (figure 6), is Cp = −0.55 to −0.60 from Mach 0.65 to 0.95, −0.82 at 0.98 and −0.77 at
