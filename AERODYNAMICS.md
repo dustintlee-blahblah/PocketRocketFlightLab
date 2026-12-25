@@ -858,7 +858,7 @@ Nothing in RASAero II's transonic band is a method to adopt.
     to 0.61 of the diameter, leaving the cylinder with no slope and steepening to 11.1° at the base: measured
     0.064 and 0.057 at Mach 1.79 and 1.99 (model 1's fore drag less model 2's, which has a cylinder there), the app
     0.038 and 0.034 (check case `e51c06-boattail-pressure`). The RM-10's longer parabolic afterbody, 4.8° at the
-    base, shows the same (0.027 measured in the same tunnel, RM E51C06 figure 9 from RM E50D28 and its companion
+    base, shows the same (0.027 measured at Mach 1.5 to 1.6 and 0.0235 at 1.8 to 2 in the same tunnel, RM E51C06 figure 9 from RM E50D28 and its companion
     RM E50C10; 0.014 in the app). The boattail equation takes its slope from the tail cone's end radii only, as
     if every boattail were a straight cone (5.6° on model 1), and a curved one steepens towards the base, where
     the flow turns most. The base drag behind model 1 is 0.006–0.013 too much, so its total drag comes out within
@@ -895,10 +895,16 @@ Nothing in RASAero II's transonic band is a method to adopt.
     the fins 0.061 against about 0.05, the base within 0.003. So the excess is spread over the nose, the fins and
     the friction, not in the tail. The report adds that the one model with pressure orifices had about 20% more drag than
     the three whose mean is plotted. None of the 30 measured flights has a curved tail.
-    (f) _Long, gentle tails have too little pressure drag (seen Dec 25)._ With the longer CFD noses in, the RM-10's tail (4.7
-    diameters long, 4.8° at the base) has about 0.018 at Mach 1.8 to 2 where RM E51C06's figure 9 has 0.027 measured; its
-    nose, 0.019, agrees with what the measured body pressure drag leaves over. RM L53I01's two bodies with cones 5 diameters
-    long read 10% too little in total, while the same noses on square ends are within 2% on average.
+    (f) _A tail right behind the nose has too little pressure drag (Dec 25)._ The app works out a tail as if an endless
+    tube were ahead of it. Close behind a nose the air is still below free-stream pressure, and that suction acts on the
+    tail too. NACA RM E50D10's figure 4, read on the chart's own grid and added up along the RM-10's tail, gives 0.0226,
+    0.0241 and 0.0223 at Mach 1.59, 1.78 and 1.98; the app 0.0191, 0.0179 and 0.0168; the same method started at the nose
+    tip 0.0239, 0.0226 and 0.0214. RM E51C06's figure 9(d) agrees (about 0.0235 at Mach 1.8 to 2, 0.027 at 1.5 to 1.6). On
+    RM A57I09's boattailed body at Mach 1.2, the app's own SU2 run with friction gives 0.0754, the method from the nose tip
+    0.0752 and the app 0.0711. The effect is gone about 5 diameters of tube behind the nose. Not in the app yet: tails that
+    start right at the nose are unchecked from Mach 1 to 1.4, where NACA RM L53I01's breakdown (its total less estimated
+    parts) gives more, about 0.059 against 0.034 for a cone 5 diameters long at Mach 1.2. The RM-10's nose, from the same
+    chart, measures 0.023 to 0.024 (0.021 to 0.0255 by side) at Mach 1.78 and 1.98; the CFD tables have 0.019.
 17. **Lift of swept fins on a tapering afterbody: still too much, and the CP too far aft.** Until build 341 every
     fin had thin-airfoil theory's lift slope above Mach 1, 4/β with a rectangular wing's tip loss. That is right
     for an unswept fin and for any fin well past its Mach line, and too much for a swept fin whose leading edge is
