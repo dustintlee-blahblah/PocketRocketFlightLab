@@ -279,10 +279,11 @@ function altGuess(P) {
         break;
       }
   }
-  let alt = find(
-    [/height|\bagl\b/, /^alt\b|^alt[ _(]|^altitude/, /^f?alt/, /alt/],
-    /gps|max|press|state|apogee|deploy/,
-  );
+  // the barometer's height first; one worked out from the accelerometer only when there is no other
+  const altRe = [/height|\bagl\b/, /^alt\b|^alt[ _(]|^altitude/, /^f?alt/, /alt/],
+    altNot = "gps|max|press|state|apogee|deploy";
+  let alt = find(altRe, new RegExp(altNot + "|inertial|accel|integrat"));
+  if (alt < 0) alt = find(altRe, new RegExp(altNot));
   let press = -1;
   if (alt < 0) press = find([/press|baro|mbar|hpa|\batm\b/], /speed|vel|temp|state|flag|liftoff|apogee/);
   if (alt < 0 && press < 0) {

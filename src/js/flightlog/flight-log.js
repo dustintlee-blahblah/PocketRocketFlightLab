@@ -278,12 +278,13 @@ function flRunAir(f) {
 }
 /**
  * What kind of height a flight's apogee is: "raw" (a barometric altimeter's own reading, which assumes standard air;
- * the usual case), "corrected" (already corrected for temperature) or "gps".
+ * the usual case), "corrected" (already corrected for temperature), "gps" or
+ * "inertial" (worked out from an accelerometer, which the air's temperature doesn't touch).
  * @param {object} f flight
  * @returns {string}
  */
 export function flKind(f) {
-  return f.apoKind === "corrected" || f.apoKind === "gps" ? f.apoKind : "raw";
+  return ["corrected", "gps", "inertial"].includes(f.apoKind) ? f.apoKind : "raw";
 }
 /**
  * Turns a flight's heights as read into true heights: how, and whether it changes them. A raw reading without the day's
@@ -963,9 +964,10 @@ export function flField(id, lab, dim, val, dec, ph) {
  */
 export function flKindField(id, kind) {
   return `<div class="fld" style="margin-top:8px"><label for="${id}">The logged altitude is</label><div class="in"><select id="${id}">${[
-    ["raw", "The altimeter's own reading"],
-    ["corrected", "Already corrected for temperature"],
-    ["gps", "A GPS height"],
+    ["raw", "Barometric, as the altimeter read it"],
+    ["corrected", "Barometric, already corrected"],
+    ["gps", "GPS"],
+    ["inertial", "Accelerometer (inertial)"],
   ]
     .map(([v, t]) => `<option value="${v}"${v === kind ? " selected" : ""}>${t}</option>`)
     .join("")}</select></div></div>`;

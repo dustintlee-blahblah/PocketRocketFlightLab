@@ -20,7 +20,8 @@ version.
   reads about 9% low at 95 °F. The log compared that reading with the true predicted height, and a drag calibration put
   the difference down to drag (18% too much for one example rocket on such a day). Now it works out the true height from the flight's
   temperature and field elevation, shows both, and compares, charts, exports and calibrates with the true one. A height
-  the altimeter already corrected, or a GPS height, can be marked as such and is left alone. A calibration fitted before
+  the altimeter already corrected, a GPS height, or one worked out from an accelerometer can be marked as such and is left
+  alone; importing a log recognizes them by the column's name. A calibration fitted before
   this says so and can be refitted.
 - **Flight Log:** the height NAR contest rules score is given too (the reading × (273.15 + °C) / 288.15), in the flight's
   details, Flight vs prediction and the CSV. It leaves out the field's elevation, so the drag isn't calibrated to it.

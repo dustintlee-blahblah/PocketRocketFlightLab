@@ -499,7 +499,13 @@ async function altWho() {
  */
 function altKind() {
   const c = altP && !altP.map.isP ? String(altP.cols[altP.map.alt] || "") : "";
-  return /gps|gnss/i.test(c) ? "gps" : /correct|compensat/i.test(c) ? "corrected" : "raw";
+  return /gps|gnss/i.test(c)
+    ? "gps"
+    : /inertial|accel|integrat/i.test(c)
+      ? "inertial"
+      : /correct|compensat/i.test(c)
+        ? "corrected"
+        : "raw";
 }
 /**
  * A log waiting for its rocket to be opened: {a (the altimeter's figures), key (the design open when it was chosen)}.
@@ -751,7 +757,7 @@ function flCsv(entries) {
       !(f.apo > 0)
         ? ""
         : flKind(f) !== "raw"
-          ? { gps: "GPS", corrected: "corrected in the file" }[flKind(f)]
+          ? { gps: "GPS", inertial: "accelerometer", corrected: "corrected in the file" }[flKind(f)]
           : T.on
             ? "altimeter, corrected here"
             : "altimeter, not corrected",
@@ -988,6 +994,7 @@ export function start() {
       if (dm) document.getElementById("fl-date").value = `${dm[1]}-${dm[2]}-${dm[3]}`;
     }
     const first = !(flEdit.altis && flEdit.altis.length);
+    if (first) document.getElementById("fl-kind").value = altKind();
     flEdit.altis = [...(flEdit.altis || []), a];
     /**
      * Fills a form field from the file's figures.

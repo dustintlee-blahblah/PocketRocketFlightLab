@@ -431,6 +431,7 @@ const ok = (what, cond, got) => {
       raw: await fit({ apo: read }),
       corrected: await fit({ apo: t, apoKind: "corrected" }),
       gps: await fit({ apo: t, apoKind: "gps" }),
+      inertial: await fit({ apo: t, apoKind: "inertial" }),
       noTemp: await fit({ apo: read, tempC: null }),
     };
     // the run's weather moves on: the logged flight keeps its own day's
@@ -469,7 +470,7 @@ const ok = (what, cond, got) => {
   ok("a raw reading calibrates to the true drag", Math.abs(m.k.raw - 1) < 0.01, m.k);
   ok(
     "corrected and GPS heights aren't corrected again",
-    Math.abs(m.k.corrected - 1) < 0.01 && Math.abs(m.k.gps - 1) < 0.01,
+    Math.abs(m.k.corrected - 1) < 0.01 && Math.abs(m.k.gps - 1) < 0.01 && Math.abs(m.k.inertial - 1) < 0.01,
     m.k,
   );
   ok("without a temperature the reading stays as it is", m.k.noTemp == null || m.k.noTemp > 1.05, m.k);
@@ -536,6 +537,55 @@ const ok = (what, cond, got) => {
   );
   ok("NAR contest height is shown", /NAR contest height/.test(m.note) && /NAR contest rules/.test(m.air), m);
   ok("a changed temperature drops the saved air", !m.edited.air && m.edited.apo < 1.03, m);
+
+  // a log with several heights: the barometer's is taken, and choosing another says what it is
+  m = await p.evaluate(async () => {
+    const o = lastSim.out,
+      head = ["Time (s)", "Inertial_Altitude (ft)", "GPS Altitude (ft)", "Baro_Altitude_AGL (ft)", "Velocity (ft/s)"],
+      file = (cols) => {
+        let c = cols.map((i) => head[i]).join(",") + "\n";
+        for (let i = 0; i < o.t.length; i += 3) {
+          const h = o.alt[i] / 0.3048,
+            row = [
+              o.t[i].toFixed(2),
+              h.toFixed(0),
+              h.toFixed(0),
+              (h * 0.92).toFixed(0),
+              (o.vel[i] / 0.3048).toFixed(0),
+            ];
+          c += cols.map((k) => row[k]).join(",") + "\n";
+        }
+        return new File([c], "many.csv");
+      },
+      wait = () => new Promise((r) => setTimeout(r, 700)),
+      kind = () => document.getElementById("af-kind").value,
+      pick = (i) => {
+        const s = document.getElementById("alt-a");
+        s.value = String(i);
+        s.dispatchEvent(new Event("change"));
+        return kind();
+      },
+      out = {};
+    await altOpenFile(file([0, 1, 2, 3, 4]), "new");
+    await wait();
+    out.auto = [altP.map.alt, kind()];
+    out.inertial = pick(1);
+    out.gps = pick(2);
+    out.baro = pick(3);
+    document.getElementById("altcancel").click();
+    await altOpenFile(file([0, 1, 4]), "new");
+    await wait();
+    out.only = [altP.map.alt, kind()];
+    document.getElementById("altcancel").click();
+    return out;
+  });
+  ok("of several heights in a log, the barometer's is taken", m.auto[0] === 3 && m.auto[1] === "raw", m);
+  ok(
+    "an accelerometer or GPS height is recognized by its name",
+    m.inertial === "inertial" && m.gps === "gps" && m.baro === "raw",
+    m,
+  );
+  ok("a log with only an accelerometer height uses it as one", m.only[0] === 1 && m.only[1] === "inertial", m);
 
   ok("no page errors", !errs.length, errs);
   fs.rmSync(dir, { recursive: true, force: true });
