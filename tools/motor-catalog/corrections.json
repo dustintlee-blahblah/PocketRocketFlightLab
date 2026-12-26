@@ -1,0 +1,82 @@
+{
+  "about": "Entries of OpenRocket's motor database that are wrong, each checked against the maker's own data sheet (cesaroni.net, read Dec 25, 2026) or the certified figures, and a second source. 'was' is what the database says: a correction is applied only while that still holds, so one fixed upstream is reported and skipped. Masses in g, lengths in mm. The propellant mass is what the motor loses: loaded less burned-out weight, so it includes the delay grain, as the database's other Cesaroni entries do.",
+  "motors": [
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "229H255-14A",
+      "was": { "l": 320, "tw": 318, "pw": 162 },
+      "now": { "l": 231, "tw": 232, "pw": 113 },
+      "why": "The database has the 315H255's size and weight. Cesaroni: 231 mm, 232 g loaded, 119 g burned out; ThrustCurve.org's certified file: 231 mm, 0.113, 0.232 kg."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "216H118-12A",
+      "was": { "l": 187, "tw": 188, "pw": 83 },
+      "now": { "l": 231, "tw": 232, "pw": 111, "dl": "3,5,7,9,12" },
+      "why": "One of its data files is the G118's (its engine code is G118-BS). Cesaroni: 231 mm, 232 g loaded, 121 g burned out, delays 3 to 12 s; ThrustCurve.org's other file: 231 mm, 0.111, 0.232 kg."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "836J210-16A",
+      "was": { "pw": 82.7 },
+      "now": { "pw": 439 },
+      "why": "Cesaroni: 842 g loaded, 403 g burned out (396 g of propellant); ThrustCurve.org's RockSim file: 439 g."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "517I255-16A",
+      "was": { "pw": 226 },
+      "now": { "pw": 290 },
+      "why": "226 g is the burned-out weight. Cesaroni: 516 g loaded, 226 g burned out, 273.2 g of propellant; ThrustCurve.org: 273.2 g certified."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "548I242-15A",
+      "was": { "pw": 224.8 },
+      "now": { "pw": 325.1 },
+      "why": "224.8 g is the burned-out weight. Cesaroni: 549.9 g loaded, 224.8 g burned out, 305.2 g of propellant; ThrustCurve.org: 305.2 g certified."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "10367N1800",
+      "was": { "pw": 4842 },
+      "now": { "pw": 5842 },
+      "why": "A mistyped digit. Cesaroni: 9,180 g loaded, 3,338 g burned out, 5,727 g of propellant; ThrustCurve.org: 5,727 g certified."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "14005N1100",
+      "was": { "tw": 11644, "pw": 4517 },
+      "now": { "tw": 11589, "pw": 6861 },
+      "why": "4,517 g would give a specific impulse of 317 s. Cesaroni: 11,589 g loaded, 4,728 g burned out, 6,790 g of propellant; ThrustCurve.org: 11,589 and 6,790 g certified."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "518I165-17A",
+      "was": { "l": 69 },
+      "now": { "l": 143 },
+      "why": "Cesaroni: 143 mm; the other Pro54-1G reloads are 143 to 153 mm."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "1281K360-13A",
+      "was": { "l": 236 },
+      "now": { "l": 329 },
+      "why": "Cesaroni and ThrustCurve.org: 329 mm; 236 mm is the two-grain case."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "J425BS",
+      "was": { "tw": 700, "pw": 405 },
+      "same_as": "784J425-16A",
+      "why": "The RASAero list's copy of the 784J425, its thrust left in pounds (176 for 784 N s, a factor of 4.45): the same motor, listed once."
+    },
+    {
+      "maker": "Quest Aerospace",
+      "designation": "D8",
+      "was": { "tw": 454 },
+      "now": { "tw": 45.6 },
+      "why": "A misplaced decimal point in the data file (0.454 kg). ThrustCurve.org: 45.6 g certified, 22 g of it propellant."
+    }
+  ]
+}

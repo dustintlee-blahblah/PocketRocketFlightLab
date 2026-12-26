@@ -58257,13 +58257,13 @@
  },
  "motor-list": {
   "label": "motor-list",
-  "count": 1127,
+  "count": 1126,
   "makers": {
    "AMW": 87,
    "AeroTech": 319,
    "Alpha Hybrids": 1,
    "Apogee": 12,
-   "Cesaroni": 310,
+   "Cesaroni": 309,
    "Contrail": 67,
    "DEAP EX": 1,
    "Ellis Mountain": 24,
@@ -58286,10 +58286,10 @@
    "West Coast Hybrids": 6,
    "Zeveta": 1
   },
-  "motors": "08b7ede1a9c4fe00",
-  "oldIds": 595,
+  "motors": "1087bbed95e21540",
+  "oldIds": 596,
   "oldIdsLost": [],
-  "oldIdMap": "cfaa24c75d52ca7e"
+  "oldIdMap": "9b2a62a1efdcf843"
  },
  "__errors": []
 }

@@ -30,6 +30,13 @@ version.
   stability margin by 0.3% of the length or less; the margin at rail exit in wind rises by about 0.1–0.2 calibers, and
   fewer landing-dispersion flights tumble (34 against 45 of 780 runs on the validation rockets with 0.2° of motor
   misalignment).
+- **Motors, wrong data corrected:** eleven entries of the built-in list were wrong in the OpenRocket motor database it
+  comes from. Checked against Cesaroni's data sheets and ThrustCurve.org: the Cesaroni H255 (229 N·s) was 86 g too
+  heavy, the H118 44 g too light, and the J210, I255, I242 (548 N·s), N1800 and N1100 burned too little propellant
+  (the J210 83 g instead of 439 g), so the rocket coasted too heavy; the I165 (518 N·s) and K360 had the wrong length;
+  the Quest D8 weighed 454 g instead of 45.6 g. The J425BS, a repeat of the 784J425 with its thrust in the wrong
+  unit, is gone, and designs that use it get the 784J425. All other Cesaroni motors with a data sheet were compared too.
+  The corrections are kept in `tools/motor-catalog/corrections.json` and put in again whenever the list is updated.
 - **Drag, noses:** the pressure drag of noses 2 to 10 diameters long now comes from CFD, up to Mach 3: 71 noses (cones,
   ogives, Von Kármán, LV-Haack, parabolic, ½ and ¾ power, ellipsoids; parabolic ones to 15 diameters) at eleven Mach
   numbers, solved in SU2 and checked against exact cone theory. The scripts are in `tools/su2-nose-tables`. Against noses

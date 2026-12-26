@@ -7,6 +7,7 @@ database. Python 3, standard library only.
 git clone --depth 1 -b gh-pages https://github.com/openrocket/motor-database ordb   # motors.db.gz
 python3 tools/motor-catalog/build_catalog.py ordb/motors.db.gz --compare   # what would change; writes nothing
 python3 tools/motor-catalog/build_catalog.py ordb/motors.db.gz             # write the catalog and the old-id map
+python3 tools/motor-catalog/build_catalog.py --correct                     # only put corrections.json into the catalog as it is
 ```
 
 `motors.db.gz` is the SQLite database OpenRocket downloads and flies, published weekly from
@@ -28,13 +29,20 @@ How it chooses:
   Loki reload; Kosdon; hybrids; other makers' reloads and single-use motors; and "Older data" for the RASAero list.
 - **Masses and delays** from the database (its 1000 and 100 delays are plugged placeholders, shown as P).
 
+**Corrections.** `corrections.json` lists entries of the database that are wrong, each with what the database says, what
+it should say and the sources (the maker's data sheet or the certified figures, and a second one). They are put in on
+every build. One is applied only while the database still says what it said when it was checked; otherwise it is
+reported and skipped, to be looked at again. The propellant mass of a Cesaroni motor here is what it loses (loaded less
+burned-out weight, so the delay grain too), as in the database's other Cesaroni entries.
+
 Motors whose ids change keep working through `src/data/old-motor-ids.js`, which the script rewrites: each old id
 points at the same motor (same brand and diameter, the same name or common name, and the same total impulse).
 `--compare` lists any motor of the previous catalog that isn't in the new one.
 
 ## The catalog shipped now
 
-1,127 motors from OpenRocket's database version 20260920070751: AeroTech 319, Cesaroni 310, AMW 87, Contrail 67,
+1,126 motors from OpenRocket's database version 20260920070751, ten of them corrected and one repeat left out
+(`corrections.json`): AeroTech 319, Cesaroni 309, AMW 87, Contrail 67,
 Loki 63, Gorilla 52, Hypertek 47, Kosdon 30, Estes 25, Ellis Mountain 24, Quest 19, Sky Ripper 17, Apogee 12,
 Klima 9, RATT Works 9, West Coast Hybrids 6, Roadrunner 5, Tendera 5, Historical 4, Propulsion Polymers 4,
 Rocketvision 4, Public Missiles 3, Southern Cross 3, Alpha Hybrids 1, DEAP EX 1 and Zeveta 1. Every motor of the

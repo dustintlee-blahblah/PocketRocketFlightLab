@@ -5,6 +5,7 @@ Builds src/data/motor-catalog.js (the app's built-in motors) from OpenRocket's m
     git clone --depth 1 -b gh-pages https://github.com/openrocket/motor-database ordb   # motors.db.gz, metadata.json
     python3 tools/motor-catalog/build_catalog.py ordb/motors.db.gz --compare   # what would change; writes nothing
     python3 tools/motor-catalog/build_catalog.py ordb/motors.db.gz             # write the catalog and the id map
+    python3 tools/motor-catalog/build_catalog.py --correct                     # only put corrections.json into the catalog as it is
 
 motors.db.gz is the SQLite database OpenRocket downloads and flies (openrocket/motor-database, published weekly):
 ThrustCurve.org's motors with their data files, plus the RASAero motor list (mostly older and out-of-production
@@ -156,6 +157,55 @@ def open_db(path):
     return c
 
 
+def corrections():
+    here = os.path.dirname(os.path.abspath(__file__))
+    return json.load(open(os.path.join(here, "corrections.json")))["motors"]
+
+
+def correct(rows, fixes):
+    """Put corrections.json into the rows. Returns (rows, {dropped id: the id it is the same motor as}, what happened)."""
+    same, log = {}, []
+    for c in fixes:
+        hit = [r for r in rows if r["mf"] == c["maker"] and r["n"] == c["designation"]]
+        name = f'{c["maker"]} {c["designation"]}'
+        if len(hit) != 1:
+            log.append(f"    NOT APPLIED, {len(hit)} entries: {name}")
+            continue
+        r = hit[0]
+        if "now" in c and all(r[k] == v for k, v in c["now"].items()):
+            log.append(f"    already right: {name}")
+            continue
+        off = {k: r[k] for k, v in c["was"].items() if abs(r[k] - v) > 0.05}
+        if off:
+            log.append(f"    NOT APPLIED, the database now says {off}: check it again: {name}")
+            continue
+        if "same_as" in c:
+            twin = [x for x in rows if x["mf"] == c["maker"] and x["n"] == c["same_as"]]
+            if len(twin) != 1:
+                log.append(f'    NOT APPLIED, no {c["same_as"]}: {name}')
+                continue
+            same[r["id"]] = twin[0]["id"]
+            rows = [x for x in rows if x is not r]
+            log.append(f'    left out, the same motor as {c["same_as"]}: {name}')
+            continue
+        r.update({k: float(v) if isinstance(v, (int, float)) else v for k, v in c["now"].items()})
+        log.append(f"    corrected: {name}")
+    return rows, same, log
+
+
+def write_ids(path, new_map, final):
+    """The id map: earlier maps followed through to today's ids, plus this catalog's changes."""
+    merged = {}
+    for k, v in list(read_old_ids(path).items()) + list(new_map.items()):
+        v = new_map.get(v, v)
+        if v in final and k not in final:
+            merged[k] = v
+    s = open(path).read()
+    s = re.sub(r"OLD_MOTOR_IDS=\{.*?\};", "OLD_MOTOR_IDS=" + json.dumps(merged, separators=(",", ":")) + ";", s, flags=re.S)
+    open(path, "w").write(s)
+    return merged
+
+
 def build(path):
     c = open_db(path)
     meta = {r["key"]: r["value"] for r in c.execute("select key, value from meta")}
@@ -281,15 +331,30 @@ def map_old(old, rows):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("database", help="OpenRocket's motors.db.gz (or motors.db), from openrocket/motor-database's gh-pages")
+    ap.add_argument("database", nargs="?", help="OpenRocket's motors.db.gz (or motors.db), from openrocket/motor-database's gh-pages")
     here = os.path.dirname(os.path.abspath(__file__))
     ap.add_argument("--out", default=os.path.join(here, "..", "..", "src", "data", "motor-catalog.js"))
     ap.add_argument("--ids", default=os.path.join(here, "..", "..", "src", "data", "old-motor-ids.js"))
     ap.add_argument("--compare", action="store_true", help="report what would change; write nothing")
+    ap.add_argument("--correct", action="store_true", help="put corrections.json into the catalog as it is, without the database")
     a = ap.parse_args()
+    if a.correct:
+        rows, same, log = correct(read_catalog(a.out), corrections())
+        print("\n".join(log))
+        src = open(a.out).read()
+        i = src.index("export const MOTOR_DB=")
+        open(a.out, "w").write(src[:i] + "export const MOTOR_DB=" + json.dumps(rows, separators=(",", ":")) + ";\n")
+        merged = write_ids(a.ids, same, {r["id"] for r in rows})
+        print(f"wrote {len(rows)} motors and {len(merged)} old ids")
+        return
+    if not a.database:
+        ap.error("give the database, or --correct")
     rows, meta, skipped, dups = build(a.database)
+    rows, same, log = correct(rows, corrections())
+    print("corrections (corrections.json):\n" + "\n".join(log))
     old = read_catalog(a.out)
-    new_map, lost = map_old(old, rows)
+    new_map, lost = map_old([o for o in old if o["id"] not in same], rows)
+    new_map.update(same)
     by_brand = collections.Counter(r["b"] for r in rows)
     print(f"{len(rows)} motors from database version {meta.get('database_version')} ({meta.get('motor_count')} entries)")
     print("  " + ", ".join(f"{b} {n}" for b, n in by_brand.most_common()))
@@ -304,17 +369,7 @@ def main():
         return
     js = "export const MOTOR_DB=" + json.dumps(rows, separators=(",", ":")) + ";\n"
     open(a.out, "w").write(HEADER % f"database version {meta.get('database_version')}, {meta.get('generated_at', '')[:10]}" + js)
-    # the id map: earlier maps followed through to today's ids, plus this catalog's changes
-    ids = read_old_ids(a.ids)
-    final = {r["id"] for r in rows}
-    merged = {}
-    for k, v in list(ids.items()) + list(new_map.items()):
-        v = new_map.get(v, v)
-        if v in final and k not in final:
-            merged[k] = v
-    s = open(a.ids).read()
-    s = re.sub(r"OLD_MOTOR_IDS=\{.*?\};", "OLD_MOTOR_IDS=" + json.dumps(merged, separators=(",", ":")) + ";", s, flags=re.S)
-    open(a.ids, "w").write(s)
+    merged = write_ids(a.ids, new_map, {r["id"] for r in rows})
     print(f"wrote {len(rows)} motors to {os.path.relpath(a.out)} and {len(merged)} old ids to {os.path.relpath(a.ids)}")
 
 

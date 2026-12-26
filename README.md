@@ -304,7 +304,7 @@ A build signed with a different key can't update an installed copy of the offici
 
 ## Data sources
 
-- **Motors:** every motor in the [OpenRocket motor database](https://github.com/openrocket/motor-database) (1,127
+- **Motors:** every motor in the [OpenRocket motor database](https://github.com/openrocket/motor-database) (1,126
   motors from 27 makers), which collects the curves published on [ThrustCurve.org](https://www.thrustcurve.org/) and
   the older motors in the RASAero motor list; one curve per motor, the one closest to the certified figures,
   certification curves first.
