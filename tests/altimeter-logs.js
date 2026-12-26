@@ -381,6 +381,162 @@ const ok = (what, cond, got) => {
   ok("standard heights of the layers' pressures within 5 m", m.std < 5, m);
   ok("a pressure log past the tropopause reads its true height", Math.abs(m.apo / 18000 - 1) < 0.003, m);
 
+  // an altimeter's reading and the true height: on a hot day at a high field it reads low, and the log corrects it
+  m = await p.evaluate(async () => {
+    document.getElementById("altmodal").hidden = true;
+    bldNewDesign();
+    Object.assign(L, { elev: 1420, tempC: 35, pressure: 0, humidity: 0, tempAloft: null, wind: 0, angle: 0, turb: 0 });
+    calSet(null);
+    applyCal();
+    runAll();
+    const hs = [3, 50, 457.2, 1524, 3048, 12000, 30000],
+      TA = [
+        { z: 500, T: 33 },
+        { z: 3000, T: 12 },
+      ],
+      inv = Math.max(
+        ...[L, { ...L, tempC: -15 }, { ...L, tempAloft: TA, pressure: 86000, humidity: 0.6 }].flatMap((q) =>
+          hs.map((h) => Math.abs(trueHeight(q, baroReading(q, h)) - h) / h),
+        ),
+      ),
+      // two profiles with the same ends must not share an answer
+      T2 = [TA[0], { z: 1500, T: 40 }, TA[1]],
+      T3 = [TA[0], { z: 1500, T: 5 }, TA[1]],
+      sep = Math.abs(baroReading({ ...L, tempAloft: T2 }, 2500) - baroReading({ ...L, tempAloft: T3 }, 2500)),
+      t = lastSim.st.maxAlt,
+      read = baroReading(lastSim.L, t),
+      base = {
+        made: 1,
+        date: "2026-07-01",
+        motorId: lastSim.m.id,
+        motor: lastSim.m.name,
+        tempC: 35,
+        elev: 1420,
+        wind: 0,
+        pred: t,
+      },
+      fit = async (f) => {
+        calSet(null);
+        applyCal();
+        runAll();
+        flPut([{ ...base, id: "t1", cal: true, ...f }]);
+        await flFit();
+        return (calGet() || {}).k;
+      },
+      out = { inv, sep, share: read / t, big: document.getElementById("apogee").textContent };
+    out.want = toDisp(t, "alt");
+    out.small = document.getElementById("aporaw").hidden ? "" : document.getElementById("aporawv").textContent;
+    out.wantSmall = toDisp(read, "alt");
+    out.k = {
+      raw: await fit({ apo: read }),
+      corrected: await fit({ apo: t, apoKind: "corrected" }),
+      gps: await fit({ apo: t, apoKind: "gps" }),
+      noTemp: await fit({ apo: read, tempC: null }),
+    };
+    // the run's weather moves on: the logged flight keeps its own day's
+    await fit({ apo: read });
+    const was = flApo(flList()[0]);
+    Object.assign(L, { tempC: -5, pressure: 80000, tempAloft: [{ z: 2000, T: -30 }] });
+    calSet(null);
+    applyCal();
+    runAll();
+    out.keeps = Math.abs(flApo(flList()[0]) - was);
+    out.ctx = Math.abs(
+      simulate(flCtx(flList()[0]).D, flCtx(flList()[0]).L, lastSim.m, null, { noRef: true }).st.maxAlt / t - 1,
+    );
+    // a calibration fitted before this says to refit
+    calSet({ k: 1.18, flights: ["t1"], n: 1, dm: "test" });
+    renderFlightLog();
+    out.old = /true heights/.test(document.getElementById("flcal").textContent);
+    calSet({ k: 1, flights: ["t1"], n: 1, dm: "test", air: 1 });
+    renderFlightLog();
+    out.now = /true heights/.test(document.getElementById("flcal").textContent);
+    out.row = document.querySelector(".flrow .flnum").textContent;
+    calSet(null);
+    applyCal();
+    return out;
+  });
+  const num = (s) => parseFloat(String(s).replace(/,/g, ""));
+  ok("true height undoes the altimeter's reading", m.inv < 1e-4, m.inv);
+  ok("temperature profiles with the same ends stay apart", m.sep > 5, m.sep);
+  ok("35 °C at 1,420 m reads 8 to 10% low", m.share > 0.9 && m.share < 0.92, m.share);
+  ok("Results: the true apogee is the large number", Math.abs(num(m.big) - m.want) < 1, m);
+  ok(
+    "Results: the altimeter's reading is under it",
+    Math.abs(num(m.small) - m.wantSmall) < 1 && /−9%/.test(m.small),
+    m,
+  );
+  ok("a raw reading calibrates to the true drag", Math.abs(m.k.raw - 1) < 0.01, m.k);
+  ok(
+    "corrected and GPS heights aren't corrected again",
+    Math.abs(m.k.corrected - 1) < 0.01 && Math.abs(m.k.gps - 1) < 0.01,
+    m.k,
+  );
+  ok("without a temperature the reading stays as it is", m.k.noTemp == null || m.k.noTemp > 1.05, m.k);
+  ok("a logged flight keeps its own day's air", m.keeps < 0.01 && m.ctx < 0.002, m);
+  ok("a calibration to uncorrected readings says to refit", m.old && !m.now, m);
+  ok("the log shows both heights", /Real .*altimeter read/.test(m.row), m.row);
+
+  // the form and Flight vs prediction: the reading is entered, the true height is compared, the day's air is kept
+  m = await p.evaluate(async () => {
+    Object.assign(L, {
+      tempC: 35,
+      pressure: 84000,
+      tempAloft: [
+        { z: 1000, T: 27 },
+        { z: 3000, T: 12 },
+        { z: 20000, T: -56 },
+      ],
+    });
+    flPut([]);
+    runAll();
+    const read = baroReading(lastSim.L, lastSim.st.maxAlt),
+      wait = () => new Promise((r) => setTimeout(r, 400));
+    flOpen();
+    const sel = document.getElementById("fl-alti");
+    sel.value = "other";
+    sel.dispatchEvent(new Event("change"));
+    const a = document.getElementById("fr-apo");
+    a.value = toDisp(read, "alt").toFixed(0);
+    a.dispatchEvent(new Event("input", { bubbles: true }));
+    const out = { note: document.getElementById("fl-true").textContent };
+    document.getElementById("fl-kind").value = "gps";
+    document.getElementById("fl-kind").dispatchEvent(new Event("change", { bubbles: true }));
+    out.gpsHidden = document.getElementById("fl-true").hidden;
+    document.getElementById("fl-kind").value = "raw";
+    document.getElementById("flsave").click();
+    await wait();
+    const rows = [...document.querySelectorAll(".cmpt tbody tr")].map((r) => [...r.cells].map((c) => c.textContent));
+    out.apo = rows.find((r) => /Apogee|Highest/.test(r[0]));
+    out.air = (document.getElementById("cmpair") || {}).textContent;
+    document.querySelector('#cmpbtns [data-c="save"]').click();
+    await wait();
+    document.querySelector('#cmpbtns [data-c="close"]').click();
+    const f = flList()[0];
+    out.saved = f.air && { p: f.air.p, n: f.air.t.length };
+    out.err = Math.abs(flApo(f) / lastSim.st.maxAlt - 1);
+    // another temperature entered later: the air measured for the old one goes
+    flOpen(f);
+    document.getElementById("fl-temp").value = toDisp(10, "temp").toFixed(0);
+    document.getElementById("flsave").click();
+    await wait();
+    out.edited = { air: !!flList()[0].air, apo: flApo(flList()[0]) / f.apo };
+    return out;
+  });
+  ok("the form gives the true height for a reading", /True height in that day’s air/.test(m.note) && m.gpsHidden, m);
+  ok(
+    "Flight vs prediction compares the true height",
+    m.apo && /read/.test(m.apo[1]) && /^0\.\d%$|^[+−]0\.\d%$/.test(m.apo[3]) && /corrected/.test(m.air),
+    m,
+  );
+  ok("the day's air is saved with the flight", m.saved && m.saved.p === 84000 && m.saved.n >= 1 && m.err < 0.002, m);
+  ok(
+    "NAR contest height: 1,000 at 30.4 °C is 1,000 × 303.15 / 288.15",
+    Math.abs((await p.evaluate(() => narHeight(1000, 30.4))) - 1052.06) < 0.01,
+  );
+  ok("NAR contest height is shown", /NAR contest height/.test(m.note) && /NAR contest rules/.test(m.air), m);
+  ok("a changed temperature drops the saved air", !m.edited.air && m.edited.apo < 1.03, m);
+
   ok("no page errors", !errs.length, errs);
   fs.rmSync(dir, { recursive: true, force: true });
   await browser.close();

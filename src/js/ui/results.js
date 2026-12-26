@@ -107,7 +107,7 @@ export function renderResults() {
       if (b) b.disabled = !SOURCE;
     }
   }
-  document.getElementById("apoeyebrow").textContent = "Predicted apogee, above ground";
+  document.getElementById("apoeyebrow").textContent = "Predicted true apogee, above ground";
   if (!lastSim) {
     document.getElementById("mchip").textContent = flightMotor().cn || flightMotor().name;
     document.getElementById("stats").hidden = true;
@@ -115,7 +115,7 @@ export function renderResults() {
     document.getElementById("flags").innerHTML = "";
     renderDragHints();
     document.getElementById("orkref").hidden = true;
-    document.getElementById("baroref").hidden = true;
+    document.getElementById("aporaw").hidden = true;
     return;
   }
   document.getElementById("stats").hidden = false;
@@ -167,13 +167,14 @@ export function renderResults() {
     ref.textContent = `${D.refSource || "OpenRocket"} file reports ${fmt(D.orkApogee, "alt")} ${uname("alt")}${D.orkMotor ? " on " + D.orkMotor : ""}; this run is ${diff >= 0 ? "+" : ""}${diff.toFixed(0)}%.`;
   } else ref.hidden = true;
   {
-    // what a barometric altimeter would show for this apogee, when the day's air makes it differ by 2% or more
-    const br = document.getElementById("baroref"),
+    // under the true apogee, what a barometric altimeter would show for it in this air
+    const br = document.getElementById("aporaw"),
       baro = st.error || !(st.maxAlt > 0) ? 0 : baroReading(L, st.maxAlt),
       pc = baro ? (baro / st.maxAlt - 1) * 100 : 0;
-    br.hidden = Math.abs(pc) < 2;
-    if (!br.hidden)
-      br.textContent = `A barometric altimeter would read about ${fmt(baro, "alt")} ${uname("alt")} (${pc >= 0 ? "+" : ""}${pc.toFixed(0)}%): it assumes standard-atmosphere temperatures, and this air is ${pc < 0 ? "warmer" : "colder"}.`;
+    br.hidden = !(baro > 0);
+    if (baro > 0)
+      document.getElementById("aporawv").textContent =
+        `${fmt(baro, "alt")} ${uname("alt")}${Math.abs(pc) >= 0.5 ? ` (${pc > 0 ? "+" : "−"}${Math.abs(pc).toFixed(Math.abs(pc) < 1 ? 1 : 0)}%)` : ""}`;
   }
   renderFlightLog();
   drawChart();

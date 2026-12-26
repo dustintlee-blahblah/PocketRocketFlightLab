@@ -7,7 +7,19 @@
 import { esc } from "../core/helpers.js";
 import { altAtLimit, altimeterById, altimeterName } from "./altimeters.js";
 import { solveDragScale } from "./drag-calibration.js";
-import { flAltis, flCtx, flDate, flFit, flList, flOpen, flPut, flSaveFlight } from "./flight-log.js";
+import {
+  flAltis,
+  flCtx,
+  flDate,
+  flFit,
+  flKind,
+  flList,
+  flNar,
+  flOpen,
+  flPut,
+  flSaveFlight,
+  flTrue,
+} from "./flight-log.js";
 import { simulate } from "../physics/simulate.js";
 import { css, niceTicks, setupCanvas } from "../ui/charts.js";
 import { fmt, fromDisp, toDisp, uname } from "../ui/units.js";
@@ -87,7 +99,10 @@ function fcPredict(f) {
 /**
  * What was measured, from the flight's altimeter file, its display readings, or its apogee and top speed.
  * @param {object} f flight
- * @returns {object} as fcPredEvents, with src ("file", "readings", "apogee") and the file's curve and brand
+ * An altimeter's own heights are turned into true ones (see flTrue); its main charge's height stays as it read, since
+ * the altimeter fires it at the height set on that same scale.
+ * @returns {object} as fcPredEvents, with src ("file", "readings", "apogee") and the file's curve and brand; read, the
+ *   apogee as the altimeter read it, when it was corrected
  */
 function fcMeasured(f) {
   const A = flAltis(f)[0] || null,
@@ -125,6 +140,22 @@ function fcMeasured(f) {
     M.vmax = f.vmax;
   }
   if (!(M.apo > 0) && f.apo > 0) M.apo = f.apo;
+  const T = flTrue(f);
+  if (T.on && M.apo > 0) {
+    const read = M.apo,
+      k = T.h(read) / read; // speeds worked out from the barometric height are off by the same share
+    M.read = read;
+    M.apo = T.h(read);
+    if (M.ejAlt > 0) M.ejAlt = T.h(M.ejAlt);
+    for (const d of ["descHigh", "descLow"]) if (M[d] != null) M[d] *= k;
+    if (M.vDer && M.vmax > 0) M.vmax *= k;
+    if (M.curve && M.curve.h)
+      M.curve = {
+        ...M.curve,
+        h: M.curve.h.map(T.h),
+        ...(M.vDer && M.curve.v ? { v: M.curve.v.map((v) => (v == null ? v : v * k)) } : {}),
+      };
+  }
   return M;
 }
 /**
@@ -262,7 +293,9 @@ function fcRender() {
   if (M.apo > 0)
     row(
       ap,
-      (M.tApo != null ? S(M.tApo) + "<br>" : "") + A(M.apo),
+      (M.tApo != null ? S(M.tApo) + "<br>" : "") +
+        A(M.apo) +
+        (M.read ? `<small>read ${fmt(M.read, "alt")}</small>` : ""),
       (M.tApo != null ? S(E.tApo) + "<br>" : "") + A(E.apo),
       (M.tApo != null ? fcDiff(E.tApo, M.tApo, "s") + "<br>" : "") + fcDiff(E.apo, M.apo),
     );
@@ -285,6 +318,11 @@ function fcRender() {
         `<tr${r.ng ? ' class="ng"' : ""}><td>${r.label}</td><td>${r.meas}</td><td>${r.pred}</td><td>${r.diff}</td></tr>`,
     )
     .join("")}</tbody></table></div>`;
+  const nar = M.read ? flNar({ ...f, apo: M.read }) : null;
+  if (M.read)
+    h += `<p class="note cmpnote" id="cmpair" style="margin-top:8px">The altimeter read ${A(M.read)}. Heights here are corrected for that day’s air (${toDisp(P.c.L.tempC, "temp").toFixed(0)} ${uname("temp")} at the pad).${nar ? ` NAR contest rules would score ${A(nar)}: they correct for the temperature but not the field’s elevation.` : ""}${M.mainAlt != null ? " The main’s height is as the altimeter read it, like the height you set." : ""}</p>`;
+  else if (M.apo > 0 && flKind(f) === "raw")
+    h += `<p class="note cmpnote" id="cmpair" style="margin-top:8px">The altimeter’s heights aren’t corrected for the day’s temperature: the flight has no ${f.tempC == null ? "temperature" : "field elevation"}. Tap Edit to add it.</p>`;
   h += `<div class="cmpban info" id="cmpmodel"><b>What this says about the model.</b>${fcReading(M, E, lim, early)}</div>`;
   body.innerHTML = h;
   body.querySelectorAll(".cmpseg [data-v]").forEach(

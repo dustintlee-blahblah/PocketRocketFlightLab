@@ -80,6 +80,7 @@ export function stdHeight(p) {
  * the pad for them (ATM_BASE), so the per-height calculation stays cheap.
  */
 let ATM_KEY = null,
+  ATM_TA = null,
   ATM_BASE = null;
 /* temperatures aloft from a forecast (L.tempAloft: [{z: m above the pad, T: °C}]): the temperature runs in straight lines
    from the pad's temperature through each forecast level, and above the top level follows the standard atmosphere's
@@ -155,8 +156,9 @@ export function atmosphere(L, h) {
     (tempAloft && tempAloft.length
       ? tempAloft.length + ":" + tempAloft[0].z + ":" + tempAloft[0].T + ":" + tempAloft[tempAloft.length - 1].T
       : "");
-  if (ATM_KEY !== key) {
+  if (ATM_KEY !== key || ATM_TA !== tempAloft) {
     ATM_KEY = key;
+    ATM_TA = tempAloft; // the key has only a profile's ends: another day's can share them
     const H0 = geoH(fieldElev),
       Tc = L.tempC,
       pg = pMeasured || 101325 * Math.pow(1 - 2.25577e-5 * fieldElev, 5.25588);
@@ -254,4 +256,31 @@ export function atmosphere(L, h) {
  */
 export function baroReading(L, h) {
   return stdHeight(atmosphere(L, h).p) - stdHeight(atmosphere(L, 0).p);
+}
+/**
+ * The true height above the pad for what a barometric altimeter read there: the other way round from baroReading.
+ * @param {object} L the day's launch conditions (as for atmosphere)
+ * @param {number} ind the altimeter's height above the pad, m
+ * @returns {number} true height above the pad, m
+ */
+export function trueHeight(L, ind) {
+  if (!(ind > 0.5) || !isFinite(ind)) return ind;
+  let h = ind;
+  for (let i = 0; i < 15; i++) {
+    const d = ind - baroReading(L, h);
+    h += d;
+    if (Math.abs(d) < 0.005) break;
+  }
+  return h;
+}
+/**
+ * The height NAR contests score for an altimeter's reading (U.S. Model Rocket Sporting Code, 20.2.3): the reading times
+ * the launch site's absolute temperature, in whole degrees Celsius, over 288.15 K. It leaves out the field's elevation
+ * and the temperatures aloft, so it isn't the true height at a high field (see trueHeight).
+ * @param {number} ind the altimeter's height above the pad, m
+ * @param {number} tempC temperature at the launch site, °C
+ * @returns {number} m
+ */
+export function narHeight(ind, tempC) {
+  return (ind * (273.15 + Math.round(tempC))) / 288.15;
 }

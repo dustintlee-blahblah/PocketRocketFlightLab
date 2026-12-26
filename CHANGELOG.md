@@ -14,6 +14,18 @@ version.
   rocket has its own (a three-stage rocket's first stage could not take one from a file before). In a cluster the
   size is one motor's and is used for each motor of that kind; before, a size from a file counted as one nozzle for
   the whole cluster.
+- **Results:** the large number is the true apogee, and under it, in small type, is always what a barometric altimeter would
+  read for it, uncorrected. Before, that reading showed only when it was off by 2% or more, further down.
+- **Flight Log corrects altimeter readings for the day's air.** An altimeter assumes standard air: at a 4,660 ft field it
+  reads about 9% low at 95 °F. The log compared that reading with the true predicted height, and a drag calibration put
+  the difference down to drag (18% too much for one example rocket on such a day). Now it works out the true height from the flight's
+  temperature and field elevation, shows both, and compares, charts, exports and calibrates with the true one. A height
+  the altimeter already corrected, or a GPS height, can be marked as such and is left alone. A calibration fitted before
+  this says so and can be refitted.
+- **Flight Log:** the height NAR contest rules score is given too (the reading × (273.15 + °C) / 288.15), in the flight's
+  details, Flight vs prediction and the CSV. It leaves out the field's elevation, so the drag isn't calibrated to it.
+- **Flight Log:** a logged flight keeps the pressure, humidity and temperatures aloft of its own day; flying it again used
+  the current weather's. Importing a log asks for the temperature at the pad.
 - **Flight Log:** calibrating to the apogee leaves out a flight whose own accelerometer says the motor or the weight
   was off (its boost doesn't match the motor's impulse and the weight entered by more than 12%), and says so: that
   difference isn't drag. Before, it went into the drag calibration.

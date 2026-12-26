@@ -19,22 +19,27 @@ import {
   flAll,
   flAltBox,
   flAltis,
+  flApo,
   flCls,
   flDate,
   flDiff,
   flEdit,
   flField,
   flKey,
+  flKind,
+  flKindField,
   flLandTxt,
   flList,
   flMotorInfo,
   flMotorName,
+  flNar,
   flOpen,
   flPct,
   flPredBox,
   flRealLand,
   flSaveAll,
   flShow,
+  flTrue,
   renderFlightLog,
   setAltMode,
   setAltP,
@@ -355,12 +360,18 @@ function altShow() {
         }
       };
   }
+  const kindNow = () => {
+    const k = document.getElementById("af-kind");
+    if (k) k.value = altKind();
+  };
   document.querySelectorAll("#altmap select:not(#alt-sh),#altmap input").forEach(
     (e) =>
       (e.onchange = e.oninput =
         () => {
-          const was = m.t;
+          const was = m.t,
+            col = m.alt;
           rd();
+          if (m.alt !== col) kindNow();
           if (was < 0 !== m.t < 0) {
             altShow();
             return;
@@ -458,9 +469,11 @@ async function altWho() {
       <div class="fld"><label for="af-date">Date${dm ? " · from the file name" : ""}</label><div class="in"><input id="af-date" type="date" value="${dm ? `${dm[1]}-${dm[2]}-${dm[3]}` : iso}"></div></div>
       ${flField("af-mass", "Liftoff weight, with motor", "mass", null, 2, "Design: " + fmt(lastSim.D.dryMass + lastSim.m.totalMass, "mass"))}
       ${flField("af-elev", "Field elevation", "alt", L0.elev)}
+      ${flField("af-temp", "Temperature at the pad", "temp", L0.tempC, 0)}
       ${flField("af-wind", "Wind", "wind", L0.wind)}
     </div>
-    <p class="note" style="margin:6px 0 0">Weather and field come from the Range tab; change them here for this flight. The motor is the one on the Motor tab.</p>`;
+    ${flKindField("af-kind", altKind())}
+    <p class="note" style="margin:6px 0 0">The pad’s air temperature corrects the altimeter’s reading, so use the day’s, not the altimeter’s own. Weather and field come from the Range tab; change them here for this flight. The motor is the one on the Motor tab.</p>`;
   // the recent designs: open each, fly it on its own motor, and say whether it fits
   for (const e of rec) {
     let txt = "";
@@ -481,6 +494,14 @@ async function altWho() {
   }
 }
 /**
+ * What kind of height the file's altitude column says it is (see flKind); most say nothing, and are an altimeter's own.
+ * @returns {string}
+ */
+function altKind() {
+  const c = altP && !altP.map.isP ? String(altP.cols[altP.map.alt] || "") : "";
+  return /gps|gnss/i.test(c) ? "gps" : /correct|compensat/i.test(c) ? "corrected" : "raw";
+}
+/**
  * A log waiting for its rocket to be opened: {a (the altimeter's figures), key (the design open when it was chosen)}.
  */
 export let altWaiting = null;
@@ -495,16 +516,16 @@ export function altWaitingGo() {
     } catch (e) {}
   }
   if (!lastSim) return;
-  const a = altWaiting.a;
+  const { a, apoKind } = altWaiting;
   altWaiting = null;
   const tb = document.getElementById("t-results");
   if (tb) tb.click();
-  fcOpen(altDraft(a, {}), true);
+  fcOpen(altDraft(a, { apoKind }), true);
 }
 /**
  * A new flight for the open design, from an altimeter's figures and the details entered.
  * @param {object} a the altimeter's figures
- * @param {object} v details: delay, date, mass, elev, wind
+ * @param {object} v details: delay, date, mass, elev, tempC, wind, apoKind
  * @returns {object} the flight, not saved yet
  */
 function altDraft(a, v) {
@@ -520,7 +541,8 @@ function altDraft(a, v) {
       (lastSim.D.ejDelay != null && (lastSim.D.deployMode || "apogee") === "motor" ? lastSim.D.ejDelay + " s" : ""),
     wind: v.wind ?? lastSim.L.wind,
     windDir: lastSim.L.windDir,
-    tempC: lastSim.L.tempC,
+    tempC: v.tempC ?? lastSim.L.tempC,
+    ...(v.apoKind && v.apoKind !== "raw" ? { apoKind: v.apoKind } : {}),
     elev: v.elev ?? lastSim.L.elev,
     mass: v.mass ?? null,
     apo: a.apo,
@@ -561,7 +583,7 @@ function altPreview() {
       : "",
   ].filter(Boolean);
   out.innerHTML =
-    `<div class="flnum"><span>Apogee <b>${fmt(r.apo, "alt")} ${uname("alt")}</b> at ${r.tApo.toFixed(1)} s</span><span>Top speed <b>${fmt(r.vmax, "speed")} ${su}</b>${r.vDer ? " (from altitude)" : ""}</span>${r.rateHigh != null ? `<span>Descent ${fmt(r.rateHigh, "speed")} ${su} after apogee</span>` : ""}${r.rateLow != null ? `<span>${fmt(r.rateLow, "speed")} ${su} near the ground</span>` : ""}${r.tLand != null ? `<span>Landed at ${r.tLand.toFixed(0)} s</span>` : ""}</div>` +
+    `<div class="flnum"><span>Apogee <b>${fmt(r.apo, "alt")} ${uname("alt")}</b> as read, at ${r.tApo.toFixed(1)} s</span><span>Top speed <b>${fmt(r.vmax, "speed")} ${su}</b>${r.vDer ? " (from altitude)" : ""}</span>${r.rateHigh != null ? `<span>Descent ${fmt(r.rateHigh, "speed")} ${su} after apogee</span>` : ""}${r.rateLow != null ? `<span>${fmt(r.rateLow, "speed")} ${su} near the ground</span>` : ""}${r.tLand != null ? `<span>Landed at ${r.tLand.toFixed(0)} s</span>` : ""}</div>` +
     (evs.length
       ? `<p class="note" style="margin:6px 0 0">Events: ${evs.join(", ")}.${ev.burnEst || ev.mainEst ? " ≈ means worked out from the curve." : ""}</p>`
       : "") +
@@ -623,7 +645,7 @@ function altPreview() {
   C.t.forEach((t, i) => (i ? c.lineTo(X(t), Y(C.h[i])) : c.moveTo(X(t), Y(C.h[i]))));
   c.stroke();
   document.getElementById("altleg").innerHTML =
-    `<span style="--c:${css("--ink")}">Altimeter</span>${sim ? `<span style="--c:${css("--accent")}">This run's prediction</span>` : ""}`;
+    `<span style="--c:${css("--ink")}">Altimeter, as read</span>${sim ? `<span style="--c:${css("--accent")}">This run's prediction</span>` : ""}`;
 }
 /* backups: the whole log as JSON (to bring back), or a CSV of the flights (for a spreadsheet) */
 /**
@@ -683,6 +705,9 @@ function flCsv(entries) {
       `Temperature (${uname("temp")})`,
       `Field elevation (${au})`,
       `Real apogee (${au})`,
+      `Apogee as read (${au})`,
+      "Apogee reading",
+      `NAR contest apogee (${au})`,
       `Predicted apogee (${au})`,
       "Difference (%)",
       `Real top speed (${su})`,
@@ -702,7 +727,9 @@ function flCsv(entries) {
     ],
   ];
   entries.forEach(([rk, f]) => {
-    const d = flDiff(f.apo, f.pred),
+    const T = flTrue(f),
+      apo = flApo(f),
+      d = flDiff(apo, f.pred),
       A = flAltis(f),
       a = A[0] || {},
       ev = a.ev || {};
@@ -719,7 +746,16 @@ function flCsv(entries) {
       f.windDir != null ? Math.round(f.windDir) : "",
       nm(f.tempC, "temp", 0),
       nm(f.elev, "alt", 0),
+      nm(apo, "alt", 0),
       nm(f.apo, "alt", 0),
+      !(f.apo > 0)
+        ? ""
+        : flKind(f) !== "raw"
+          ? { gps: "GPS", corrected: "corrected in the file" }[flKind(f)]
+          : T.on
+            ? "altimeter, corrected here"
+            : "altimeter, not corrected",
+      nm(flNar(f), "alt", 0),
       nm(f.pred, "alt", 0),
       d != null ? d.toFixed(1) : "",
       nm(f.vmax, "speed", 0),
@@ -813,8 +849,9 @@ function flAllOpen() {
         .join("")}</div>
       <div class="dtab"><table><thead><tr><th>Date</th><th>Rocket</th><th>Motor</th><th>Apogee (${au})</th><th>Diff.</th></tr></thead><tbody>
       ${E.map(([rk, f]) => {
-        const d = flDiff(f.apo, f.pred);
-        return `<tr><td>${esc(f.date || "")}</td><td style="text-align:left">${esc(rk)}</td><td style="text-align:left">${esc(f.motor || "")}</td><td>${f.apo > 0 ? fmt(f.apo, "alt") : "—"}</td><td class="${d != null ? flCls(d) : ""}">${flPct(d)}</td></tr>`;
+        const apo = flApo(f),
+          d = flDiff(apo, f.pred);
+        return `<tr><td>${esc(f.date || "")}</td><td style="text-align:left">${esc(rk)}</td><td style="text-align:left">${esc(f.motor || "")}</td><td>${f.apo > 0 ? fmt(apo, "alt") : "—"}</td><td class="${d != null ? flCls(d) : ""}">${flPct(d)}</td></tr>`;
       }).join("")}</tbody></table></div>`;
   }
   document.getElementById("flallmodal").hidden = false;
@@ -830,12 +867,14 @@ export function flOverlay(ser) {
   if (!f) return null;
   const A = flAltis(f).filter((a) => a.curve);
   if (!A.length) return null;
-  const dim = ser === "alt" ? "alt" : "speed";
+  const dim = ser === "alt" ? "alt" : "speed",
+    T = flTrue(f);
   return A.map((a, k) => {
-    const C = a.curve;
+    // heights are the true ones, as the prediction's are
+    const C = T.on ? { ...a.curve, h: a.curve.h.map(T.h) } : a.curve;
     let v;
     if (ser === "alt") v = C.h;
-    else if (C.v && C.v.some((x) => x != null)) v = C.v.map((x) => (x == null ? NaN : x));
+    else if (C.v && !(T.on && a.vDer) && C.v.some((x) => x != null)) v = C.v.map((x) => (x == null ? NaN : x));
     else
       v = C.t.map((t, i) => {
         let p = i,
@@ -924,12 +963,14 @@ export function start() {
             date: document.getElementById("af-date").value,
             mass: g("af-mass", "mass"),
             elev: g("af-elev", "alt"),
+            tempC: g("af-temp", "temp"),
             wind: g("af-wind", "wind"),
+            apoKind: document.getElementById("af-kind").value,
           }),
           true,
         );
       } else {
-        altWaiting = { a, key: flKey() };
+        altWaiting = { a, key: flKey(), apoKind: altKind() };
         if (altWhoSel.startsWith("r:")) openRecent(altWhoSel.slice(2));
         else {
           const tb = document.getElementById("t-rocket");

@@ -578,7 +578,7 @@ export function learnChapters() {
         `<li><b>Charge before apogee:</b> the logged top altitude isn't a full apogee. The rocket came apart still climbing; compare the coast up to the charge instead, and pick a longer delay next time.</li>` +
         `<li><b>Charge well after apogee:</b> the rocket was falling, which is harder on the recovery.</li>` +
         `<li><b>Acceleration at the altimeter's limit:</b> many small altimeters read acceleration only to about 23 g, and work out top speed from it. A flight that pulls harder reads low on both.</li>` +
-        `<li><b>Barometric altimeters</b> turn pressure into height assuming a standard day. On a hot day the real height is higher than they say, by about 1% for every 3 °C (5 °F) above standard.</li></ul>` +
+        `<li><b>Barometric altimeters</b> turn pressure into height assuming a standard day. On a hot day the real height is higher than they say, by about 1% for every 3 °C (5 °F) above standard. Enter the day's temperature with the flight and the app corrects the reading, and compares and calibrates with the true height.</li></ul>` +
         tryIt(
           "tap Compare with a real flight in the Flight Log on the Results tab, and import the altimeter's file or enter what its display showed: Flight vs prediction shows the curves, each event's error and what the differences point at.",
         ),

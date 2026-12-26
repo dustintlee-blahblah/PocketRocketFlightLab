@@ -572,6 +572,19 @@ h2 {
   flex-direction: column;
   top: calc(var(--apo) * 0.3);
 }
+.aporaw {
+  margin: 6px 0 0;
+  font: 500 0.85rem/1.3 var(--f-body);
+  color: var(--muted);
+}
+.aporaw .ib {
+  margin-left: 5px;
+}
+.aporaw b {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .motorchip {
   display: flex;
   flex-direction: column;

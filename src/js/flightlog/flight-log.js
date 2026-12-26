@@ -13,7 +13,7 @@ import { altOpenFile, altWaiting, altWaitingGo, prIncomingGo, prPendingAlt } fro
 import { findMotor, flightFirst } from "../motors/clusters.js";
 import { motorStats } from "../motors/motor-files.js";
 import { aero, cdParts } from "../physics/aerodynamics.js";
-import { atmosphere, baroReading } from "../physics/atmosphere.js";
+import { atmosphere, baroReading, narHeight, trueHeight } from "../physics/atmosphere.js";
 import { lastMC, MC_K68, MC_K95 } from "../physics/monte-carlo.js";
 import { simulate } from "../physics/simulate.js";
 import { isThree } from "../physics/staging.js";
@@ -254,6 +254,64 @@ function flLiftMass(Dd, m, mb) {
   );
 }
 /**
+ * The air on a logged flight's day: its own pad temperature and field elevation, with the pressure, humidity and
+ * temperatures aloft saved with it. A flight not saved yet takes those from the current run while its temperature and
+ * elevation are still that run's; without them the air is standard above the pad's temperature.
+ * @param {object} f flight
+ * @returns {object|null} launch conditions for atmosphere(), or null without a temperature or an elevation
+ */
+function flAir(f) {
+  if (f.tempC == null || f.elev == null || !isFinite(f.tempC) || !isFinite(f.elev)) return null;
+  const a = f.air || (!f.made && flRunAir(f)) || {};
+  return { elev: f.elev, tempC: f.tempC, pressure: a.p || 0, humidity: a.h || 0, tempAloft: a.t || null };
+}
+/**
+ * The current run's pressure, humidity and temperatures aloft, when the flight has that run's temperature and elevation
+ * (the form rounds them).
+ * @param {object} f flight
+ * @returns {{p:number, h:number, t:object[]|null}|null}
+ */
+function flRunAir(f) {
+  const c = lastSim && lastSim.L;
+  if (!c || !(Math.abs(f.tempC - c.tempC) < 0.6) || !(Math.abs(f.elev - c.elev) < 5)) return null;
+  return { p: c.pressure || 0, h: c.humidity || 0, t: c.tempAloft && c.tempAloft.length ? c.tempAloft : null };
+}
+/**
+ * What kind of height a flight's apogee is: "raw" (a barometric altimeter's own reading, which assumes standard air;
+ * the usual case), "corrected" (already corrected for temperature) or "gps".
+ * @param {object} f flight
+ * @returns {string}
+ */
+export function flKind(f) {
+  return f.apoKind === "corrected" || f.apoKind === "gps" ? f.apoKind : "raw";
+}
+/**
+ * Turns a flight's heights as read into true heights: how, and whether it changes them. A raw reading without the day's
+ * temperature or the field's elevation can't be corrected and stays as it is.
+ * @param {object} f flight
+ * @returns {{on:boolean, h:function(number):number}} on: the heights are corrected
+ */
+export function flTrue(f) {
+  const air = flKind(f) === "raw" ? flAir(f) : null;
+  return air ? { on: true, h: (x) => trueHeight(air, x) } : { on: false, h: (x) => x };
+}
+/**
+ * A flight's true apogee: what the prediction is compared with and the drag is calibrated to.
+ * @param {object} f flight
+ * @returns {number} m
+ */
+export function flApo(f) {
+  return f.apo > 0 ? flTrue(f).h(f.apo) : f.apo;
+}
+/**
+ * The apogee NAR contest rules give a flight's altimeter reading (see narHeight).
+ * @param {object} f flight
+ * @returns {number|null} m, or null when the apogee isn't an altimeter's own reading or there is no temperature
+ */
+export function flNar(f) {
+  return f.apo > 0 && f.tempC != null && isFinite(f.tempC) && flKind(f) === "raw" ? narHeight(f.apo, f.tempC) : null;
+}
+/**
  * The current design set up as the logged flight was flown (its conditions, weight and motors, if this device still
  * has them).
  * @param {object} f flight
@@ -269,6 +327,9 @@ export function flCtx(f) {
   if (f.tempC != null) L2.tempC = f.tempC;
   if (f.elev != null) L2.elev = f.elev;
   if (f.windDir != null) L2.windDir = f.windDir;
+  // the air of that day, not of the current run
+  const air = flAir(f);
+  if (air) Object.assign(L2, air);
   const mbF = lastSim.D.twoStage ? mb : null;
   let D2 = lastSim.D;
   if (f.mass > 0) {
@@ -322,7 +383,9 @@ function flCoast(f, c) {
     zs.push((top * i) / 60);
     is.push(baroReading(c.L, zs[i]));
   }
+  const raw = flKind(f) === "raw";
   const tru = (ind) => {
+    if (!raw) return ind;
     let i = 1;
     while (i < 60 && is[i] < ind) i++;
     return zs[i - 1] + ((zs[i] - zs[i - 1]) * (ind - is[i - 1])) / (is[i] - is[i - 1] || 1);
@@ -509,17 +572,19 @@ export function renderFlightLog() {
         : null;
     }
   });
-  const ds = list.map((f) => flDiff(f.apo, f.pred)).filter((d) => d != null),
+  const ds = list.map((f) => flDiff(flApo(f), f.pred)).filter((d) => d != null),
     avg = ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : null;
-  const ns = list.map((f) => (flNow[f.id] ? flDiff(f.apo, flNow[f.id].apo) : null)).filter((d) => d != null),
+  const ns = list.map((f) => (flNow[f.id] ? flDiff(flApo(f), flNow[f.id].apo) : null)).filter((d) => d != null),
     avgN = ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null;
   el.innerHTML =
     `<p class="flsum">${list.length} flight${list.length > 1 ? "s" : ""}${avgN != null ? `. Real flights average <b class="${flCls(avgN)}">${flPct(avgN)}</b> from what this design predicts now` : avg != null ? `. Real flights average <b class="${flCls(avg)}">${flPct(avg)}</b> from the predictions when they were logged` : ""}.</p>` +
     list
       .map((f) => {
-        const d = flDiff(f.apo, f.pred),
+        const T = flTrue(f),
+          tApo = f.apo > 0 ? T.h(f.apo) : null,
+          d = flDiff(tApo, f.pred),
           now = flNow[f.id],
-          dn = now ? flDiff(f.apo, now.apo) : null,
+          dn = now ? flDiff(tApo, now.apo) : null,
           A = flAltis(f),
           rl = flRealLand(f);
         const alts =
@@ -527,7 +592,7 @@ export function renderFlightLog() {
             ? (() => {
                 const v = A.map((a) => a.apo).filter((x) => x > 0),
                   sp = v.length > 1 ? ((Math.max(...v) - Math.min(...v)) / Math.min(...v)) * 100 : null;
-                return `<div class="flalt">${A.map((a) => `${esc(a.brand)} ${a.apo > 0 ? fmt(a.apo, "alt") + " " + au : "—"}`).join(" · ")}${sp != null ? ` · <b class="${flCls(sp)}">${sp.toFixed(1)}% apart</b>` : ""}</div>`;
+                return `<div class="flalt">${T.on ? "As read: " : ""}${A.map((a) => `${esc(a.brand)} ${a.apo > 0 ? fmt(a.apo, "alt") + " " + au : "—"}`).join(" · ")}${sp != null ? ` · <b class="${flCls(sp)}">${sp.toFixed(1)}% apart</b>` : ""}</div>`;
               })()
             : "";
         const a0 = A[0];
@@ -539,8 +604,8 @@ export function renderFlightLog() {
         }
         return `<div class="flrow${flShow === f.id ? " on" : ""}" data-id="${esc(f.id)}">
       <div class="flhd"><b>${esc(flDate(f.date) || "No date")}</b>${f.motor ? ` · ${esc(f.motor)}${f.delay ? ` (${esc(f.delay)})` : ""}` : ""}${f.place ? ` · ${esc(f.place)}` : ""}</div>
-      <div class="flnum"><span>Real <b>${f.apo > 0 ? fmt(f.apo, "alt") + " " + au : "—"}</b></span>${f.pred > 0 ? `<span>Predicted ${fmt(f.pred, "alt")} ${au} <b class="${flCls(d)}">${flPct(d)}</b></span>` : ""}${dn != null && Math.abs(now.apo - f.pred) > 0.5 ? `<span>Now ${fmt(now.apo, "alt")} ${au} <b class="${flCls(dn)}">${flPct(dn)}</b></span>` : ""}${f.vmax > 0 ? `<span>Top speed ${fmt(f.vmax, "speed")} ${uname("speed")}</span>` : ""}${f.mass > 0 ? `<span>${fmt(f.mass, "mass")} ${uname("mass")} at liftoff</span>` : ""}</div>
-      ${alts}${!A.length && f.readings && f.readings.alt ? `<div class="flalt">${esc(altimeterName(altimeterById(f.readings.alt)))} readings</div>` : ""}${A.length === 1 ? `<div class="flalt">${esc(a0.brand || "Altimeter")} data${a0.rateHigh != null ? ` · ${fmt(a0.rateHigh, "speed")} ${uname("speed")} under drogue` : ""}${a0.rateLow != null ? ` · ${fmt(a0.rateLow, "speed")} ${uname("speed")} near the ground` : ""}</div>` : ""}
+      <div class="flnum"><span>Real <b>${f.apo > 0 ? fmt(tApo, "alt") + " " + au : "—"}</b>${T.on ? ` (altimeter read ${fmt(f.apo, "alt")})` : ""}</span>${f.pred > 0 ? `<span>Predicted ${fmt(f.pred, "alt")} ${au} <b class="${flCls(d)}">${flPct(d)}</b></span>` : ""}${dn != null && Math.abs(now.apo - f.pred) > 0.5 ? `<span>Now ${fmt(now.apo, "alt")} ${au} <b class="${flCls(dn)}">${flPct(dn)}</b></span>` : ""}${f.vmax > 0 ? `<span>Top speed ${fmt(f.vmax, "speed")} ${uname("speed")}</span>` : ""}${f.mass > 0 ? `<span>${fmt(f.mass, "mass")} ${uname("mass")} at liftoff</span>` : ""}</div>
+      ${f.apo > 0 && flKind(f) === "raw" && !T.on ? `<div class="flalt">The altimeter’s reading isn’t corrected for temperature: the flight has no ${f.tempC == null ? "temperature" : "field elevation"}. Tap Edit to add it.</div>` : ""}${alts}${!A.length && f.readings && f.readings.alt ? `<div class="flalt">${esc(altimeterName(altimeterById(f.readings.alt)))} readings</div>` : ""}${A.length === 1 ? `<div class="flalt">${esc(a0.brand || "Altimeter")} data${a0.rateHigh != null ? ` · ${fmt(a0.rateHigh, "speed")} ${uname("speed")} under drogue` : ""}${a0.rateLow != null ? ` · ${fmt(a0.rateLow, "speed")} ${uname("speed")} near the ground` : ""}</div>` : ""}
       ${landTxt}${
         now && now.coast
           ? `<div class="flalt">${now.coast.ok ? `Drag measured in the coast by the accelerometer: <b>×${now.coast.k.toFixed(2)}</b> this design's estimate (Mach ${now.coast.m0.toFixed(2)}–${now.coast.m1.toFixed(2)}), whatever the motor did.` : `The accelerometer's coast isn't used to measure drag: ${esc(now.coast.why)}.`}</div>`
@@ -694,7 +759,7 @@ export async function flFit() {
       // fitted from the coast above
     } else if (use.length === 1) {
       await tick();
-      const sol = solveDragScale(use[0].f.apo, use[0].c);
+      const sol = solveDragScale(flApo(use[0].f), use[0].c);
       if (sol.out) {
         flFitMsg = `Even ${sol.out === "high" ? "half" : "twice"} the estimated drag only reaches ${fmt(sol.lim, "alt")} ${uname("alt")}, so drag can’t explain the difference. Check that flight’s weight, motor and conditions.`;
         return;
@@ -706,7 +771,7 @@ export async function flFit() {
         for (const x of use) {
           const r = flSim(x.c, kk);
           if (!r) return NaN;
-          s += Math.log(r.maxAlt / x.f.apo);
+          s += Math.log(r.maxAlt / flApo(x.f));
           await tick();
         }
         return s / use.length;
@@ -737,7 +802,7 @@ export async function flFit() {
     }
     const res = use.map((x) => {
         const r = flSim(x.c, k);
-        return r ? r.maxAlt / x.f.apo - 1 : 0;
+        return r ? r.maxAlt / flApo(x.f) - 1 : 0;
       }),
       rms = how ? spread : Math.sqrt(res.reduce((a, b) => a + b * b, 0) / res.length) * 100;
     calSet({
@@ -749,6 +814,7 @@ export async function flFit() {
       skipped: skip,
       ...(nOff && how !== "coast" ? { off: nOff } : {}),
       date: flToday(),
+      air: 1, // altimeter readings corrected for the day's temperature (since build 355)
       dm: "test", // fitted with the current drag model (see calStale); the name is the one saved since build 288
     });
     flFitMsg = "";
@@ -778,6 +844,20 @@ export async function flFit() {
       setTimeout(flFit, 0);
     }
   }
+}
+/**
+ * Whether a calibration was fitted to apogees as the altimeters read them, before build 355 corrected them for the day's
+ * air, and the correction moves one of its flights by 1% or more.
+ * @param {object} c calibration
+ * @param {object[]} list flights
+ * @returns {boolean}
+ */
+function flOldFit(c, list) {
+  return (
+    !c.air &&
+    c.how !== "coast" &&
+    list.some((f) => c.flights.includes(f.id) && f.apo > 0 && Math.abs(flApo(f) / f.apo - 1) >= 0.01)
+  );
 }
 /**
  * Draws the calibration line at the top of the log (older calibrations are brought into the log's way).
@@ -814,7 +894,7 @@ function renderFlCal(list) {
       `<button class="btn ghost" type="button" id="flcalrm">Remove</button>`;
   else if (k && c.flights)
     h =
-      `<span id="flcalst">Drag calibrated <b>×${k.toFixed(2)}</b> (${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%) from ${c.how === "coast" ? `the drag ${c.n > 1 ? `${c.n} flights' accelerometers measured in the coast, which agree within ±${(c.rms || 0).toFixed(1)}%` : "1 flight's accelerometer measured in the coast"}` : c.n > 1 ? `${c.n} flights, which fit within ±${(c.rms || 0).toFixed(1)}%` : "1 flight"}${c.skipped ? ` (${c.skipped} ticked flight${c.skipped > 1 ? "s" : ""} skipped: motor not on this device)` : ""}${c.off ? ` (${c.off} ticked flight${c.off > 1 ? "s" : ""} left out: ${c.off > 1 ? "their accelerometers say" : "its accelerometer says"} the motor or the weight was off)` : ""}.</span>` +
+      `<span id="flcalst">Drag calibrated <b>×${k.toFixed(2)}</b> (${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%) from ${c.how === "coast" ? `the drag ${c.n > 1 ? `${c.n} flights' accelerometers measured in the coast, which agree within ±${(c.rms || 0).toFixed(1)}%` : "1 flight's accelerometer measured in the coast"}` : c.n > 1 ? `${c.n} flights, which fit within ±${(c.rms || 0).toFixed(1)}%` : "1 flight"}${c.skipped ? ` (${c.skipped} ticked flight${c.skipped > 1 ? "s" : ""} skipped: motor not on this device)` : ""}${c.off ? ` (${c.off} ticked flight${c.off > 1 ? "s" : ""} left out: ${c.off > 1 ? "their accelerometers say" : "its accelerometer says"} the motor or the weight was off)` : ""}.${flOldFit(c, list) ? " It was fitted to the altimeters’ readings before the app corrected them for temperature: tap Refit to use the true heights." : ""}</span>` +
       `<button class="btn ghost" type="button" id="flrefit">Refit</button><button class="btn ghost" type="button" id="flcalrm">Remove</button>`;
   else if (k)
     h =
@@ -876,6 +956,47 @@ export function flField(id, lab, dim, val, dec, ph) {
   return `<div class="fld"><label for="${id}">${lab}</label><div class="in"><input id="${id}" type="number" inputmode="decimal" step="any"${ph ? ` placeholder="${esc(ph)}"` : ""} value="${val != null && isFinite(val) ? (dim ? +toDisp(val, dim).toFixed(dec ?? (dim === "alt" ? 0 : 1)) : val) : ""}">${u ? `<span class="u">${u}</span>` : ""}</div></div>`;
 }
 /**
+ * The HTML of the choice of what kind of height an apogee is (see flKind).
+ * @param {string} id
+ * @param {string} kind
+ * @returns {string}
+ */
+export function flKindField(id, kind) {
+  return `<div class="fld" style="margin-top:8px"><label for="${id}">The logged altitude is</label><div class="in"><select id="${id}">${[
+    ["raw", "The altimeter's own reading"],
+    ["corrected", "Already corrected for temperature"],
+    ["gps", "A GPS height"],
+  ]
+    .map(([v, t]) => `<option value="${v}"${v === kind ? " selected" : ""}>${t}</option>`)
+    .join("")}</select></div></div>`;
+}
+/**
+ * Writes the true height for the reading in the flight form.
+ */
+function flTrueNote() {
+  const p = document.getElementById("fl-true");
+  if (!p || !flEdit) return;
+  const f = flMerge(flRead()),
+    T = flTrue(f);
+  p.hidden = !(f.apo > 0) || flKind(f) !== "raw";
+  if (p.hidden) return;
+  p.textContent = T.on
+    ? `True height in that day’s air: ${fmt(T.h(f.apo), "alt")} ${uname("alt")}. Worked out from the temperature and elevation below, and used to compare and calibrate. NAR contest height: ${fmt(flNar(f), "alt")} ${uname("alt")}.`
+    : `Enter the ${f.tempC == null ? "temperature" : "field elevation"} below to correct the reading for that day’s air.`;
+}
+/**
+ * The flight in the form with what the form says now. The air saved with it goes when its temperature or elevation is
+ * changed: it was measured for the old ones.
+ * @param {object} v from flRead
+ * @returns {object} flight
+ */
+function flMerge(v) {
+  const f = { ...flEdit, ...v };
+  if (f.air && !(Math.abs((v.tempC ?? NaN) - flEdit.tempC) < 0.6 && Math.abs((v.elev ?? NaN) - flEdit.elev) < 5))
+    delete f.air;
+  return f;
+}
+/**
  * Opens the flight form, for a new flight or to edit one.
  * @param {object} [f]
  */
@@ -915,6 +1036,8 @@ export function flOpen(f) {
       ${flField("fl-vmax", "Top speed", "speed", n.vmax, 0)}
     </div>
     <div id="fl-read"></div>
+    ${flKindField("fl-kind", flKind(n))}
+    <p class="note flsubnote" id="fl-true" hidden></p>
     <p class="note flsubnote" id="fl-filelink">Have the altimeter's file? <label class="file linkbtn" for="fl-altin2">Import it instead<input type="file" id="fl-altin2"></label></p>
     <h3 class="flsub">Flight conditions</h3>
     <p class="note flsubnote">${n.made ? "As logged." : "From this run. Change anything that was different on the day: the app flies the design again with these."}</p>
@@ -960,8 +1083,10 @@ export function flOpen(f) {
   ["fl-wind", "fl-temp", "fl-elev", "fl-mass", "fl-wdir"].forEach(
     (i) => (document.getElementById(i).oninput = () => flPredBox()),
   );
+  document.getElementById("flform").oninput = document.getElementById("flform").onchange = () => flTrueNote();
   document.getElementById("flres").hidden = true;
   flPredBox();
+  flTrueNote();
   document.getElementById("flmodal").hidden = false;
 }
 /**
@@ -1010,6 +1135,7 @@ function flSetTab(t) {
   document.getElementById("fl-read").hidden = file;
   document.getElementById("fl-filelink").hidden = file;
   flPredBox();
+  flTrueNote();
 }
 /**
  * Speed units an altimeter can show: [name, m/s].
@@ -1137,6 +1263,7 @@ function flRead() {
     windDir: flParseDir(document.getElementById("fl-wdir").value),
     tempC: g("fl-temp", "temp"),
     elev: g("fl-elev", "alt"),
+    apoKind: ((k) => (k === "raw" ? undefined : k))(document.getElementById("fl-kind").value),
     ...(flTab === "readings"
       ? flReadReadings()
       : { apo: g("fl-apo", "alt"), vmax: g("fl-vmax", "speed"), readings: null }),
@@ -1155,7 +1282,7 @@ export function flPredBox() {
     p.textContent = `Predicted when logged: ${fmt(flEdit.pred, "alt")} ${uname("alt")}.`;
     return;
   }
-  const f = { ...flEdit, ...flRead(), motorId: flEdit.motorId, boostId: flEdit.boostId },
+  const f = flMerge(flRead()),
     r = flPredict(f);
   p.textContent = r
     ? `This design predicts ${fmt(r.maxAlt, "alt")} ${uname("alt")} for this weight and these conditions. That's saved with the flight.`
@@ -1229,6 +1356,9 @@ export function flSaveFlight(f) {
   delete f.rateLow;
   const wasNew = !f.made;
   if (!f.made) {
+    // the day's air is kept with the flight (temperatures aloft as high as it could matter)
+    const a = f.tempC != null && f.elev != null ? flRunAir(f) : null;
+    if (a) f.air = { ...a, t: a.t ? a.t.filter((r) => r.z < 2 * (f.apo || 0) + 1500) : null };
     const st = flPredict(f);
     f.pred = st ? st.maxAlt : lastSim.st.maxAlt;
     f.predV = st ? st.maxV : lastSim.st.maxV;
@@ -1251,7 +1381,7 @@ export function flSaveFlight(f) {
   delete flNow[f.id];
   renderFlightLog();
   drawChart();
-  const d = flDiff(f.apo, f.pred);
+  const d = flDiff(flApo(f), f.pred);
   prToast(d != null ? `Flight logged: ${flPct(d)} from the prediction` : "Flight logged");
   // a ticked flight that changed: the calibration follows it; a new flight: offer to calibrate to it
   if (!wasNew && f.cal) flFit();
@@ -1279,7 +1409,7 @@ export function start() {
       return;
     }
     if (!(v.apo > 0)) v.apo = flEdit.altis[0].apo;
-    const f = { ...flEdit, ...v };
+    const f = flMerge(v);
     // a saved flight is saved; a new one goes on to Flight vs prediction, which saves it
     if (f.made) {
       if (!flSaveFlight(f)) return;
