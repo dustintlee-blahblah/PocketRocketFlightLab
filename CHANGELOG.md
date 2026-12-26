@@ -45,6 +45,9 @@ version.
   misalignment).
 - **Drag, rail buttons:** 38% less below Mach 0.8, easing back to the old value at Mach 1.2. A button was given a long
   cylinder's drag; wind tunnels on short ones, and a rocket flown with buttons and from a tower, measured about 0.6 of it.
+- **Drag, rounded trailing edges:** from Mach 1 a rounded fin trailing edge has as much drag as a square one, not 70% of it. A
+  wind tunnel test (ARC R&M 3427) and SU2 agree on it. Rockets with rounded fins that pass Mach 1 come out a little lower: Rabia
+  1.1%, Torrent and Raven 0.8%. Slower flights don't change. The 30 flights are at 6.1%.
 - **Drag, thick square and rounded trailing edges:** more below Mach 1 when the edge is thicker than 1.5% of the fin's chord,
   up to 1.9 times at 10%, as four wind-tunnel and flight reports measured. The two changes pull opposite ways: apogees of the 30
   measured flights move by −1.7 to +1.3 points and their mean error stays 6.3%.

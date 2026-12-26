@@ -2144,8 +2144,19 @@ function teThickFactor(tc) {
    narrower wake. NASA TN D-6637 (Prust & Helon, 1972) measured round and square trailing edges of the same thickness
    (11% of the throat width) on turbine stator blades: the round edge added 0.9 points of loss over a sharp edge, the
    square about 1.4 below 0.7 of critical velocity and 1.15 at 0.8, so a round edge keeps about 0.64–0.78 of a square
-   edge's loss. 0.7 is the middle of that range (the earlier 0.5 had no published source). */
+   edge's loss. 0.7 is the middle of that range (the earlier 0.5 had no published source). From Mach 1 a round edge has a
+   square one's drag: ARC R&M 3427 (Nash and others, figure 45) measured a half-round against a square back, 10% of the
+   chord thick, and their base pressures meet at Mach 1.0 and 1.1; SU2 (2-D, turbulent, a half-round against a square
+   back, December 2026) puts the round's drag at 1.03 to 1.06 of the square's from Mach 1.05 to 1.5. The two are blended
+   over the Mach numbers where the base pressure itself changes over (edge2DW). Below that 0.7 is unsure: figure 45's
+   thick edge has about half the square one's suction at Mach 0.4 and half as much again at 0.9. */
 const FIN_ROUND_TE = 0.7;
+/**
+ * Drag of a rounded fin trailing edge over a square one's of the same thickness: 0.7 up to Mach 0.95, 1 from Mach 1.
+ * @param {number} M Mach number
+ * @returns {number}
+ */
+const finRoundTe = (M) => mix(FIN_ROUND_TE, 1, edge2DW(M));
 /**
  * Base drag coefficient of a blunt fin trailing edge, on the edge's area (span × thickness).
  * @param {number} M Mach number
@@ -2388,7 +2399,7 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
       pressure += lr.add * stagCp(Mn) * trF * c2 * ((f.n * f.s * 2 * lr.r) / S);
     }
     if (te === "square") base += finTeCp(M, cbTe, finCf.get(f), f) * edge;
-    else if (te === "rounded") base += FIN_ROUND_TE * finTeCp(M, cbTe, finCf.get(f), f) * edge;
+    else if (te === "rounded") base += finRoundTe(M) * finTeCp(M, cbTe, finCf.get(f), f) * edge;
     if (!leBlunt || te === "sharp") {
       /* Wave drag of sharp-edged fins: linear (thin-wing) theory for the fin's own outline and section, by the
          supersonic area rule (finWave3D in drag-model.js, where its sources and checks are). It gives a swept fin

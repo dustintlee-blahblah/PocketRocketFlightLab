@@ -634,7 +634,7 @@ export function learnChapters() {
           [
             "Apogee, 30 flights, Mach 0.55 to 3.6 (check)",
             "Altimeters, GPS, accelerometers and tracking",
-            "6.2% (RASAero II: 5.7%)",
+            "6.1% (RASAero II: 5.7%)",
           ],
           ["Drag, Arcas sounding rocket, Mach 1.5 to 4.6 (check)", "NASA TN D-4014, wind tunnel", "12%, high"],
           [
