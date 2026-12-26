@@ -148,6 +148,257 @@
         "now": 973.1
       },
       "why": "Its one certification curve (a 1998 test, converted from Tripoli's data) holds 1,033.8 N s, 6% over the certified 973.1 (Tripoli, 2003; ThrustCurve.org, read Dec 26, 2026, which also gives 535.8 g of propellant and 902 g loaded). Two rockets of Harvey Mudd College's rocketry course measured less than the curve: 954 N s from a 1 kHz accelerometer on a Madcow Adventurer checked against GPS height (its other motors came within 5% of their curves), about 890 on a GoDevil 38. At the certified figures it gives 185 s of specific impulse, the usual 187 for White Lightning; the curve gave 197 on the certified propellant weight. AeroTech's store page says 1,060 N s, which the flights don't support. The curve keeps its shape and burn time; its thrust is scaled."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "M6000ST",
+      "was": {
+        "tw": 8459,
+        "pw": 4128
+      },
+      "now": {
+        "tw": 8028.6,
+        "pw": 3868,
+        "t": [
+          0.0, 0.0166, 0.0214, 0.0451, 0.0665, 0.1461, 0.3041, 0.6295, 0.8255, 0.9087, 1.0524, 1.1403, 1.2353, 1.3279,
+          1.3553, 1.398, 1.4147, 1.442
+        ],
+        "f": [
+          0.0, 84.1, 336.2, 5681.1, 5418.4, 5877.3, 6269.5, 6703.9, 6759.9, 6654.8, 6203.0, 5712.6, 5316.8, 4504.3,
+          3572.6, 676.0, 185.6, 0.0
+        ]
+      },
+      "impulse": {
+        "was": 9606,
+        "now": 8247.1
+      },
+      "why": "The motor was redesigned. Tripoli's certification letter of May 9, 2022 (three motors): 8,247.1 N s, 6,788.7 N peak, 1.382 s, 8,028.6 g loaded, 3,868 g of propellant. The database's curve is the motor before. The new one is traced from the letter's chart on its own grid: 8,246 N s before the points were thinned."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "H148R",
+      "impulse": {
+        "was": 215.2,
+        "now": 206.0
+      },
+      "why": "Certified at 206.0 N s (ThrustCurve.org, read Dec 26, 2026); its only curve holds 4.5% more. One flight with accelerometers (a Harvey Mudd College GoDevil 38) made about 188 N s, uncertain, but not above the certified figure. The weights stay: with 147.8 g burned off its empty case weighs what others in the RMS-38/240 do; ThrustCurve's 122 g is the propellant alone."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "H123W",
+      "impulse": {
+        "was": 235.2,
+        "now": 223.6
+      },
+      "why": "Certified at 223.6 N s (Tripoli designation H127, 39%, the same figure; ThrustCurve.org, read Dec 26, 2026); its only curve, from a 1999 test, holds 5.2% more. A logged flight (Blue Raven, June 13, 2026) made 220 N s."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "H220T",
+      "was": {
+        "tw": 238.6
+      },
+      "now": {
+        "tw": 246,
+        "t": [
+          0.0, 0.007, 0.013, 0.024, 0.032, 0.036, 0.058, 0.098, 0.165, 0.269, 0.408, 0.449, 0.463, 0.483, 0.576, 0.657,
+          0.688, 0.742, 0.756, 0.775, 0.793, 0.813, 0.834, 0.852, 0.866, 0.88, 0.897, 0.917, 0.939, 0.964, 1.0
+        ],
+        "f": [
+          0.0, 214.072, 251.967, 275.73, 265.065, 269.464, 250.567, 250.567, 256.466, 259.566, 259.766, 256.966,
+          261.366, 254.066, 248.367, 244.168, 245.668, 245.668, 241.368, 222.471, 210.872, 187.575, 161.379, 135.182,
+          98.817, 65.351, 47.903, 36.285, 23.206, 11.598, 0.0
+        ]
+      },
+      "impulse": {
+        "was": 207,
+        "now": 215.41
+      },
+      "why": "NAR Standards and Testing sheet, tested July 6, 1996: 215.41 N s, 1.00 s, 243.0 to 250.0 g loaded. The curve is the sheet's own data; the database's is a rough one of ten points."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "J350W",
+      "impulse": {
+        "was": 649.5,
+        "now": 670.1
+      },
+      "why": "Tripoli certification of the 0.5 in core motor sold now, November 2002: 670.1 N s, 361.1 g of propellant. ThrustCurve.org lists 700.0, which is not on the sheet."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "HP-G138T",
+      "was": {
+        "tw": 152,
+        "pw": 70.4
+      },
+      "now": {
+        "tw": 148,
+        "pw": 70,
+        "t": [
+          0.0, 0.024, 0.026, 0.028, 0.03, 0.032, 0.034, 0.038, 0.044, 0.046, 0.052, 0.066, 0.086, 0.202, 0.54, 0.548,
+          0.55, 0.566, 0.684, 0.982, 1.026, 1.05, 1.058, 1.066, 1.086, 1.094, 1.102, 1.138, 1.15, 1.164, 1.192, 1.504
+        ],
+        "f": [
+          0.0, 1.0545, 57.9957, 83.2067, 81.3773, 115.0663, 61.6101, 93.2912, 89.4091, 97.5302, 88.3382, 99.0027,
+          103.7325, 121.1348, 149.8263, 151.5219, 155.1362, 151.4773, 159.8661, 168.835, 174.9034, 188.2898, 184.8094,
+          171.3784, 108.9086, 88.6059, 73.3901, 25.3285, 15.5609, 9.2247, 0.3094, 0.0
+        ]
+      },
+      "impulse": {
+        "was": 166.7,
+        "now": 157.1
+      },
+      "why": "NAR Standards and Testing sheet, tested July 22, 2010: 157.1 N s, 148.0 g loaded, 78.0 g fired. The curve is the sheet's own data; the database's was traced from the instruction sheet."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "F42T/L",
+      "impulse": {
+        "was": 55.9,
+        "now": 52.93
+      },
+      "now": {
+        "t": [
+          0.0, 0.005, 0.012, 0.023, 0.026, 0.057, 0.109, 0.172, 0.212, 0.229, 0.241, 0.25, 0.295, 0.339, 0.396, 0.444,
+          0.472, 0.528, 0.59, 0.696, 0.814, 0.927, 1.009, 1.038, 1.061, 1.087, 1.128, 1.153, 1.186, 1.23
+        ],
+        "f": [
+          0.0, 50.33, 66.04, 58.443, 61.684, 61.352, 59.389, 59.701, 59.047, 61.312, 56.44, 58.382, 58.372, 57.386,
+          55.745, 55.081, 52.806, 51.487, 48.88, 45.931, 40.706, 33.529, 27.661, 25.386, 20.504, 15.3, 9.773, 7.169,
+          1.639, 0.0
+        ]
+      },
+      "why": "NAR Standards and Testing sheet, tested April 9, 2005: 52.93 N s, 1.23 s. The curve is the sheet's own data."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "F25W",
+      "was": {
+        "tw": 97.2,
+        "pw": 38.8
+      },
+      "now": {
+        "tw": 90,
+        "pw": 35.6,
+        "t": [
+          0.0, 0.029, 0.071, 0.126, 0.147, 0.175, 0.216, 0.258, 0.32, 0.382, 0.409, 0.513, 0.623, 0.706, 0.823, 0.989,
+          1.196, 1.223, 1.265, 1.41, 1.589, 1.775, 2.031, 2.217, 2.458, 2.596, 2.693, 2.775, 2.872, 3.05
+        ],
+        "f": [
+          0.0, 29.073, 41.739, 44.04, 46.624, 46.79, 45.752, 46.036, 44.019, 42.003, 43.432, 41.121, 40.544, 39.956,
+          38.801, 36.196, 31.859, 33.582, 30.704, 28.383, 25.495, 23.175, 19.983, 16.517, 12.18, 8.422, 4.672, 2.65,
+          0.915, 0.0
+        ]
+      },
+      "impulse": {
+        "was": 70.8,
+        "now": 77.92
+      },
+      "why": "NAR Standards and Testing sheet, tested September 3, 1995: 77.92 N s, 3.05 s, 89.4 to 90.0 g loaded, 35.6 g of propellant. The curve is the sheet's own data."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "G80T",
+      "was": {
+        "tw": 104.9,
+        "pw": 57.4
+      },
+      "now": {
+        "tw": 127.9,
+        "pw": 62.5
+      },
+      "why": "NAR Standards and Testing sheet for the G80 with the molded thrust ring, tested November 25, 2007: 127.4 to 129.6 g loaded, 62.5 g of propellant, 59.3 g fired. The database has the older, lighter motor's weights with the new one's curve."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "F50T",
+      "was": {
+        "tw": 89.8,
+        "pw": 33.6
+      },
+      "now": {
+        "tw": 84.9,
+        "pw": 37.9
+      },
+      "why": "NAR Standards and Testing sheet, tested September 3, 1995: 83.9 to 84.9 g loaded, 37.9 g of propellant, 38.4 g fired."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "L339N",
+      "was": {
+        "tw": 4500
+      },
+      "now": {
+        "tw": 3210
+      },
+      "why": "Tripoli certification, December 15, 2007: 3,210 g loaded. At 4,500 its empty case would weigh 1,000 g more than others in the RMS-98/2560."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "HP-I500T",
+      "was": {
+        "tw": 580,
+        "pw": 248
+      },
+      "now": {
+        "tw": 576,
+        "pw": 312
+      },
+      "why": "ThrustCurve.org, read Dec 26, 2026: 312 g of propellant, 576 g loaded. 248 g would need 256 s of specific impulse from Blue Thunder, which gives about 206; 312 gives 203."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "382I170-14A",
+      "impulse": {
+        "was": 417.3,
+        "now": 382
+      },
+      "why": "Cesaroni's designation is the certified total impulse, 382 N s, as ThrustCurve.org lists. Its other data file holds 379; this one 417."
+    },
+    {
+      "maker": "Quest Aerospace",
+      "designation": "A6",
+      "was": {
+        "tw": 15.3
+      },
+      "impulse": {
+        "was": 2.08,
+        "now": 2.3
+      },
+      "why": "NAR Standards and Testing sheet, tested August 11, 2007 (ten motors): 2.30 N s, 10.07 N peak, 0.55 s. The curve keeps its shape, stretched to that burn time.",
+      "now": {
+        "t": [0.0, 0.1341, 0.2683, 0.3085, 0.4024, 0.55],
+        "f": [0.0, 4.8, 11.82, 7.9, 4.8, 0.0]
+      }
+    },
+    {
+      "maker": "Quest Aerospace",
+      "designation": "F41W",
+      "was": {
+        "tw": 60.7,
+        "pw": 30
+      },
+      "now": {
+        "tw": 56.86,
+        "pw": 27.1
+      },
+      "impulse": {
+        "was": 46.3,
+        "now": 47.65
+      },
+      "why": "Redesigned and reformulated. Tripoli's certification letter of September 2023 (ten motors): 47.65 N s, 56.86 g loaded, 27.1 g of propellant. The database has the 2022 motor; its curve keeps its shape."
+    },
+    {
+      "maker": "Quest Aerospace",
+      "designation": "B14T",
+      "was": {
+        "tw": 17.8
+      },
+      "now": {
+        "tw": 16.14
+      },
+      "why": "Tripoli's certification letter of April 17, 2024 (twelve motors): 16.14 g loaded."
     }
   ]
 }

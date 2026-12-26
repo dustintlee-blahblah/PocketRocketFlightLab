@@ -174,10 +174,12 @@ def correct(rows, fixes):
         r = hit[0]
         imp = c.get("impulse")  # {"was", "now"}, N s: the curve keeps its shape and burn time, its thrust is scaled
         I = impulse(r["t"], r["f"])
-        if "now" in c and all(r[k] == v for k, v in c["now"].items()) and (not imp or abs(I - imp["now"]) <= 0.1):
+        if ("now" in c or imp) and all(r[k] == v for k, v in c.get("now", {}).items() if k != "f") and (
+            not imp or abs(I - imp["now"]) <= 0.001 * imp["now"]
+        ):
             log.append(f"    already right: {name}")
             continue
-        off = {k: r[k] for k, v in c["was"].items() if abs(r[k] - v) > 0.05}
+        off = {k: r[k] for k, v in c.get("was", {}).items() if abs(r[k] - v) > 0.05}
         if imp and abs(I - imp["was"]) > 0.5:
             off["impulse"] = round(I, 1)
         if off:
@@ -192,9 +194,10 @@ def correct(rows, fixes):
             rows = [x for x in rows if x is not r]
             log.append(f'    left out, the same motor as {c["same_as"]}: {name}')
             continue
-        if imp:
+        r.update({k: float(v) if isinstance(v, (int, float)) else v for k, v in c.get("now", {}).items()})
+        if imp:  # after a new curve ("t" and "f"), what is left is its rounding
+            I = impulse(r["t"], r["f"])
             r["f"] = [round(x * imp["now"] / I, 4) for x in r["f"]]
-        r.update({k: float(v) if isinstance(v, (int, float)) else v for k, v in c["now"].items()})
         log.append(f"    corrected: {name}")
     return rows, same, log
 

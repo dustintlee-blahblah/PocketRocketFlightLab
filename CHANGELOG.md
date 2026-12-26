@@ -49,6 +49,12 @@ version.
 - **Motors, AeroTech J570W:** 6% less total impulse (973 N·s, its certified figure, instead of 1,034), 902 g loaded and 536 g
   of propellant. Its only test curve was too strong: accelerometers on two college rockets measured 954 and about 890 N·s. A
   rocket on this motor now flies 4 to 6% lower.
+- **Motors, 16 more corrected** from NAR and Tripoli certification sheets and ThrustCurve.org's certified figures. Total impulse:
+  AeroTech M6000ST (the motor was redesigned in 2022: 8,247 N·s, not 9,606), H148R (206, not 215), H123W (224, not 235), H220T (215,
+  not 207), J350W (670, not 650), HP-G138T (157, not 167), F42T (53, not 56), F25W (78, not 71); Cesaroni I170 (382, not 417); Quest
+  A6 (2.3, not 2.1) and F41W (48, not 46). Weight: the G80T was 23 g too light, the L339N 1,290 g too heavy, the F50T 5 g too heavy
+  and the B14T 1.7 g too heavy; the HP-I500T burns 312 g, not 248. The M6000ST, H220T, HP-G138T, F42T and F25W fly the sheets' own
+  thrust curves.
 - **Drag, noses:** the pressure drag of noses 2 to 10 diameters long now comes from CFD, up to Mach 3: 71 noses (cones,
   ogives, Von Kármán, LV-Haack, parabolic, ½ and ¾ power, ellipsoids; parabolic ones to 15 diameters) at eleven Mach
   numbers, solved in SU2 and checked against exact cone theory. The scripts are in `tools/su2-nose-tables`. Against noses
