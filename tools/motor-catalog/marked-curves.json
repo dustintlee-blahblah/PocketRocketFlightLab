@@ -1,0 +1,707 @@
+{
+  "about": "Curves taken straight from a ThrustCurve.org file that is marked public domain, in place of the unmarked file the database gives (most of those are no longer on the site). Only where the marked curve is as good: within 2% of the certified total impulse or closer to it than the old one, and no worse in peak thrust or burn time. Read Dec 26, 2026. 'file' and 'replaces' are ThrustCurve.org file ids; applied only while the database's curve still has the 'was' impulse, N s.",
+  "motors": [
+    {
+      "maker": "AeroTech",
+      "designation": "D9W",
+      "file": "6ae12ec28f42880002951e10",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000027a",
+      "impulse": {
+        "was": 18.79,
+        "now": 18.76
+      },
+      "now": {
+        "t": [
+          0, 0.023, 0.077, 0.177, 0.269, 0.308, 0.315, 0.358, 0.415, 0.515, 0.623, 0.731, 0.792, 0.865, 0.889, 0.923,
+          1.038, 1.115, 1.185, 1.277, 1.373, 1.485, 1.612, 1.762, 1.88
+        ],
+        "f": [
+          0, 2.204, 1.653, 4.96, 8.817, 9.92, 9.368, 10.604, 11.94, 13.917, 16.675, 19.155, 20.0, 19.155, 19.562, 18.6,
+          16.12, 14.195, 12.538, 10.336, 7.44, 4.822, 2.755, 1.24, 0.0
+        ]
+      },
+      "why": "The file's peak (20.0 N) and burn time (1.88 s) are the certified ones; the curve it replaces peaked at 17.2 N. ThrustCurve.org withdrew that one as wrong."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "F62T",
+      "file": "6ab529f984e29c0002a509db",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000387",
+      "impulse": {
+        "was": 51.0,
+        "now": 50.11
+      },
+      "now": {
+        "t": [0.0, 0.03, 0.2, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+        "f": [0.0, 47.82, 59.51, 59.51, 55.56, 51.55, 43.63, 43.63, 0.0]
+      },
+      "why": "The same curve with its rise ending at 0.03 s, as on the certification sheet, not at 0."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "G101T",
+      "file": "6ab53d3884e29c0002a58672",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000419",
+      "impulse": {
+        "was": 84.67,
+        "now": 84.62
+      },
+      "now": {
+        "t": [
+          0, 0.01, 0.02, 0.025, 0.03, 0.04, 0.06, 0.12, 0.17, 0.21, 0.27, 0.31, 0.36, 0.4, 0.45, 0.51, 0.53, 0.56, 0.64,
+          0.76, 0.8, 0.88, 0.89, 0.9, 0.91, 0.93, 0.94, 0.95, 0.98, 1.0, 1.05
+        ],
+        "f": [
+          0, 35.29, 63.97, 78.09, 84.71, 89.96, 93.96, 97.26, 99.14, 101.73, 104.09, 104.56, 103.62, 103.38, 101.03,
+          99.27, 94.41, 93.09, 87.35, 78.53, 75.88, 68.82, 65.73, 61.32, 55.15, 35.73, 32.65, 22.5, 10.59, 5.29, 0.0
+        ]
+      },
+      "why": "The same curve with its repeated times separated."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "G104T",
+      "file": "6ab5567a84e29c0002a64fe1",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000038d",
+      "impulse": {
+        "was": 82.86,
+        "now": 81.83
+      },
+      "now": {
+        "t": [0.0, 0.015, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
+        "f": [0.0, 115.0, 114.14, 114.14, 109.91, 109.91, 105.68, 84.56, 71.83, 59.2, 0.0]
+      },
+      "why": "The same curve with its first point at 115 N and 0.015 s, not 118.5 N at 0 (the certified peak is 113.8 N)."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "I300T",
+      "file": "6ab5571d84e29c0002a65a6a",
+      "license": "PD",
+      "replaces": "5f4294d20002e900000002d1",
+      "impulse": {
+        "was": 436.77,
+        "now": 430.85
+      },
+      "now": {
+        "t": [0.0, 0.03, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.07, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6],
+        "f": [
+          0.0, 473.17, 395.68, 375.31, 367.14, 358.97, 346.72, 338.56, 318.19, 305.94, 295.35, 269.23, 258.01, 246.79,
+          179.49, 48.95, 13.91, 0.0
+        ]
+      },
+      "why": "The same curve with its rise ending at 0.03 s, as on the NAR sheet, not at 0."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "K1050W",
+      "file": "6ab53ec384e29c0002a58fe4",
+      "license": "PD",
+      "replaces": "5f4294d20002e900000003cb",
+      "impulse": {
+        "was": 2521.96,
+        "now": 2514.7
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.05, 0.1, 0.15, 0.25, 0.75, 1.25, 1.5, 1.65, 1.75, 1.9, 2.1, 2.2, 2.46],
+        "f": [
+          0.0, 934.5, 1468.5, 1335.0, 1290.5, 1246.0, 1246.0, 1201.5, 1157.0, 1157.0, 1246.0, 890.0, 578.5, 222.5, 0.0
+        ]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "AeroTech",
+      "designation": "K458W",
+      "file": "6ab5578a84e29c0002a65e6e",
+      "license": "PD",
+      "replaces": "5f4294d20002e900000003c4",
+      "impulse": {
+        "was": 2560.0,
+        "now": 2464.6
+      },
+      "now": {
+        "t": [
+          0.0, 0.133, 0.403, 0.674, 0.944, 1.214, 1.484, 1.755, 2.025, 2.295, 2.566, 2.835, 3.105, 3.376, 3.647, 3.917,
+          4.186, 4.457, 4.727, 4.997, 5.268, 5.539, 5.808, 6.078, 6.349, 6.62, 6.891
+        ],
+        "f": [
+          0.0, 275.0539, 377.5513, 430.912, 481.1287, 517.6977, 543.8879, 559.8794, 569.1641, 576.895, 581.1965,
+          577.214, 549.4177, 509.5228, 471.0363, 421.0174, 365.2802, 315.6231, 269.0084, 229.2628, 194.1898, 166.1575,
+          139.7369, 58.6937, 7.8596, 2.3895, 0.0
+        ]
+      },
+      "why": "The certification test curve, scaled to the certified total impulse; the curve it replaces was 3.9% over it."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "129G79-13A",
+      "file": "6ab53eea84e29c0002a590d4",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000139",
+      "impulse": {
+        "was": 130.26,
+        "now": 129.91
+      },
+      "now": {
+        "t": [
+          0.0, 0.01, 0.03, 0.07, 0.09, 0.11, 0.17, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.81, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4,
+          1.5, 1.55, 1.6, 1.62, 1.63
+        ],
+        "f": [
+          0.0, 9.07, 54.45, 76.33, 70.95, 65.92, 68.59, 70.64, 74.89, 80.39, 83.76, 86.45, 88.65, 91.4, 93.06, 93.99,
+          95.81, 90.7, 86.92, 81.98, 76.54, 58.92, 16.41, 5.16, 0.0
+        ]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "2765L730",
+      "file": "6ab53eed84e29c0002a590f8",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000144",
+      "impulse": {
+        "was": 2763.75,
+        "now": 2760.51
+      },
+      "now": {
+        "t": [
+          0.0, 0.005, 0.01, 0.02, 0.04, 0.2, 0.45, 0.6, 0.75, 1.0, 1.5, 2.0, 2.5, 2.6, 2.7, 2.9, 3.0, 3.1, 3.2, 3.3,
+          3.4, 3.5, 3.6, 3.65, 3.76, 3.77
+        ],
+        "f": [
+          0.0, 81.36, 1079.71, 1216.59, 1154.68, 1127.51, 1055.11, 1028.17, 995.24, 959.33, 898.71, 830.7, 730.76,
+          592.55, 510.96, 487.88, 405.72, 299.8, 296.09, 251.85, 171.7, 165.26, 139.38, 117.77, 45.38, 0.0
+        ]
+      },
+      "why": "The same curve with its repeated times separated."
+    },
+    {
+      "maker": "Cesaroni Technology",
+      "designation": "4815L1090",
+      "file": "6ab5579184e29c0002a65e9d",
+      "license": "PD",
+      "replaces": "5f4294d20002e900000002f7",
+      "impulse": {
+        "was": 4687.85,
+        "now": 4712.24
+      },
+      "now": {
+        "t": [
+          0.0, 0.005, 0.03, 0.06, 0.11, 0.18, 0.22, 0.44, 0.87, 1.31, 1.74, 2.18, 2.61, 3.05, 3.21, 3.48, 3.92, 4.13,
+          4.35
+        ],
+        "f": [
+          0.0, 487.3, 1300.0, 1646.0, 1560.0, 1470.0, 1484.05, 1417.6, 1373.3, 1329.0, 1306.85, 1262.55, 1218.25,
+          1151.8, 775.25, 598.05, 553.75, 221.5, 0.0
+        ]
+      },
+      "why": "The start redrawn from Cesaroni's archived curve: the peak comes at 0.06 s, not 0.11."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "G100-PVC",
+      "file": "6ab53ef184e29c0002a59127",
+      "license": "PD",
+      "replaces": "5f4294d20002e900000002f9",
+      "impulse": {
+        "was": 146.3,
+        "now": 145.43
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.1991, 0.6063, 0.9866, 1.43],
+        "f": [0.0, 182.756, 177.584, 132.757, 53.4476, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "G130-PVC",
+      "file": "6ab53f2784e29c0002a5929c",
+      "license": "PD",
+      "replaces": "5f4294d20002e900000002fb",
+      "impulse": {
+        "was": 103.1,
+        "now": 101.48
+      },
+      "now": {
+        "t": [0.0, 0.0073, 0.0145, 0.0235, 0.6421, 0.86],
+        "f": [0.0, 662.061, 448.27, 241.376, 41.3788, 0.0]
+      },
+      "why": "The same curve with its repeated times separated."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "H277-HP",
+      "file": "6ab53f2e84e29c0002a592e0",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000304",
+      "impulse": {
+        "was": 295.82,
+        "now": 292.34
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.0738, 0.1186, 0.9172, 0.9575, 0.9955, 1.0291, 1.15],
+        "f": [0.0, 765.508, 703.44, 337.927, 179.308, 75.8612, 41.3788, 48.2753, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "H300-HP",
+      "file": "6ab53f3284e29c0002a59305",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000305",
+      "impulse": {
+        "was": 162.87,
+        "now": 159.32
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.1152, 0.1253, 0.2148, 0.2864, 0.3345, 0.62],
+        "f": [0.0, 558.614, 717.233, 268.962, 248.273, 241.376, 227.583, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "H340-SP",
+      "file": "6ab53fd584e29c0002a5a64c",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000307",
+      "impulse": {
+        "was": 311.44,
+        "now": 307.9
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.0847, 0.1017, 0.6831, 0.7407, 0.7661, 0.95],
+        "f": [0.0, 920.322, 715.806, 345.121, 332.338, 255.645, 153.387, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "I210-PVC",
+      "file": "6ab5405184e29c0002a5bb06",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000309",
+      "impulse": {
+        "was": 497.91,
+        "now": 496.0
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.4642, 0.4978, 2.2539, 2.349, 2.4049, 2.72],
+        "f": [0.0, 468.96, 386.202, 206.894, 110.343, 41.3788, 13.7929, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "I221-PVC",
+      "file": "6ab5405484e29c0002a5bb22",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000030a",
+      "impulse": {
+        "was": 359.27,
+        "now": 357.49
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.5034, 0.519, 1.4922, 1.5369, 1.74],
+        "f": [0.0, 482.753, 358.616, 179.308, 103.447, 27.5859, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "I290-SP",
+      "file": "6ab5405884e29c0002a5bb45",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000030c",
+      "impulse": {
+        "was": 434.8,
+        "now": 433.13
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.0847, 0.139, 0.1966, 0.3085, 0.4034, 0.5898, 0.7627, 0.9322, 1.0881, 1.2407, 1.5],
+        "f": [
+          0.0, 521.516, 337.451, 357.903, 398.806, 490.838, 449.935, 357.903, 419.258, 265.871, 163.613, 81.8064, 0.0
+        ]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "I747-HP",
+      "file": "6ab5579584e29c0002a65eb2",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000312",
+      "impulse": {
+        "was": 431.4,
+        "now": 431.0
+      },
+      "now": {
+        "t": [0.0, 0.008, 0.015, 0.019, 0.1, 0.2, 0.24, 0.26, 0.3, 0.34, 0.38, 0.42, 0.46],
+        "f": [
+          0.0, 1578.6448, 4644.0, 1240.3638, 1409.5043, 1296.7439, 1127.6034, 958.4629, 699.1141, 451.0414, 248.0728,
+          101.4843, 0.0
+        ]
+      },
+      "why": "Redrawn from the plot in Contrail's certification letter, by eye: a 4,644 N ignition spike (ThrustCurve.org's 464 N reads as a slipped decimal point), then about 1,200 N. The curve it replaces was a three-point triangle."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "J150-HP",
+      "file": "6ab5405c84e29c0002a5bb5f",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000313",
+      "impulse": {
+        "was": 659.73,
+        "now": 658.81
+      },
+      "now": {
+        "t": [0.0, 0.01, 2.0022, 2.7573, 3.009, 4.1],
+        "f": [0.0, 266.893, 184.772, 150.555, 92.3861, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "J245-BG",
+      "file": "6ab5579984e29c0002a65ed0",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000317",
+      "impulse": {
+        "was": 643.68,
+        "now": 640.14
+      },
+      "now": {
+        "t": [0.0, 0.02, 0.1398, 1.0514, 2.0638, 2.1588, 2.2819, 2.62],
+        "f": [0.0, 444.822, 355.858, 307.954, 184.772, 102.651, 68.4342, 0.0]
+      },
+      "why": "The same curve with its rise to 445 N ending at 0.02 s, as in Contrail's certification letter."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "J333-HP",
+      "file": "6ab5405f84e29c0002a5bb8a",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000031b",
+      "impulse": {
+        "was": 738.29,
+        "now": 734.33
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.2041, 0.7522, 0.7634, 2.1644, 2.2371, 2.4],
+        "f": [0.0, 717.233, 799.99, 448.27, 268.962, 62.0682, 27.5859, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "J355-BG",
+      "file": "6ab5579c84e29c0002a65ee6",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000031d",
+      "impulse": {
+        "was": 678.87,
+        "now": 667.16
+      },
+      "now": {
+        "t": [
+          0.0, 0.015, 0.03, 0.1763, 0.2, 0.4339, 0.6881, 0.7017, 0.8068, 1.0034, 1.2169, 1.3119, 1.3763, 1.4983, 1.5458,
+          1.6407, 1.91
+        ],
+        "f": [
+          0.0, 0.0, 562.419, 501.064, 286.322, 286.322, 337.451, 501.064, 490.838, 521.516, 419.258, 429.484, 460.161,
+          429.484, 224.968, 122.71, 0.0
+        ]
+      },
+      "why": "The same curve with ignition at 0.015 s and its rise ending at 0.03 s, as in Contrail's certification letter."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "J416-SP",
+      "file": "6ab5406384e29c0002a5bba8",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000031f",
+      "impulse": {
+        "was": 1138.42,
+        "now": 1134.57
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.0763, 0.2119, 0.4322, 0.8644, 1.2627, 1.822, 2.0085, 2.1356, 2.2458, 2.4068, 2.75],
+        "f": [
+          0.0, 787.386, 777.161, 572.645, 531.741, 511.29, 480.612, 470.387, 347.677, 276.097, 184.064, 81.8064, 0.0
+        ]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "J555-HP",
+      "file": "6ab540a484e29c0002a5bcc8",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000320",
+      "impulse": {
+        "was": 798.99,
+        "now": 792.34
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.0582, 0.2774, 1.1723, 1.2774, 1.3177, 1.6],
+        "f": [0.0, 931.023, 1344.81, 810.335, 241.376, 68.9647, 51.7235, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "K265-SP",
+      "file": "6ab540a884e29c0002a5bce5",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000325",
+      "impulse": {
+        "was": 1684.01,
+        "now": 1682.29
+      },
+      "now": {
+        "t": [0.0, 0.01, 2.4407, 3.9152, 4.7797, 5.1356, 5.339, 6.26],
+        "f": [0.0, 470.387, 347.677, 224.968, 173.839, 112.484, 51.129, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "K300-BS",
+      "file": "6ab557e484e29c0002a66052",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000326",
+      "impulse": {
+        "was": 1915.11,
+        "now": 1901.96
+      },
+      "now": {
+        "t": [0.0, 0.05, 0.3244, 0.9843, 1.1745, 5.0, 5.1902, 5.3579, 5.6264, 5.7942, 6.5],
+        "f": [0.0, 431.135, 526.943, 479.039, 369.545, 280.58, 171.085, 102.651, 54.7473, 27.3737, 0.0]
+      },
+      "why": "The same curve with its rise to 431 N ending at 0.05 s, as in Contrail's certification letter."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "K543-BS",
+      "file": "6ab540ab84e29c0002a5bd03",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000032a",
+      "impulse": {
+        "was": 2117.23,
+        "now": 2114.89
+      },
+      "now": {
+        "t": [0.0, 0.01, 2.9899, 3.1243, 3.6],
+        "f": [0.0, 900.0, 472.868, 108.527, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "K777-SP",
+      "file": "6ab540af84e29c0002a5bd28",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000032e",
+      "impulse": {
+        "was": 1849.73,
+        "now": 1844.95
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.0951, 0.1119, 0.1678, 0.2069, 0.7271, 1.0011, 1.9743, 2.047, 2.6],
+        "f": [0.0, 931.023, 965.506, 1793.08, 1741.36, 1344.81, 1137.92, 810.335, 413.788, 172.412, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "K888-BM",
+      "file": "6ab540b384e29c0002a5bd52",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000032f",
+      "impulse": {
+        "was": 2458.5,
+        "now": 2451.74
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.5, 1.0414, 2.4972, 2.542, 2.7],
+        "f": [0.0, 1365.0, 1365.0, 1069.77, 434.109, 124.031, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "L1222-SM",
+      "file": "6ab540b784e29c0002a5bd7b",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000332",
+      "impulse": {
+        "was": 3693.85,
+        "now": 3691.6
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.25, 0.5, 0.75, 2.75, 3.1],
+        "f": [0.0, 455.0, 455.0, 2725.0, 1816.0, 680.0, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "L1428-SF",
+      "file": "6ab540ba84e29c0002a5bd9c",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000333",
+      "impulse": {
+        "was": 4780.93,
+        "now": 4767.31
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.4031, 0.8, 1.2094, 2.65, 3.0, 3.1],
+        "f": [0.0, 1425.0, 2751.94, 2725.0, 1511.63, 800.0, 800.0, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "M1491-BM",
+      "file": "6ab540fb84e29c0002a5bff8",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000336",
+      "impulse": {
+        "was": 5613.78,
+        "now": 5600.74
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.4815, 0.8119, 1.3326, 3.0, 3.0907, 3.35],
+        "f": [0.0, 2725.0, 2635.66, 2286.82, 1860.47, 900.0, 503.876, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "M2281-BF",
+      "file": "6ab540ff84e29c0002a5c03e",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000338",
+      "impulse": {
+        "was": 5535.95,
+        "now": 5513.43
+      },
+      "now": {
+        "t": [0.0, 0.01, 0.2, 0.6, 0.8, 0.9, 0.95, 1.9877, 2.14],
+        "f": [0.0, 2725.0, 4550.0, 4550.0, 4550.0, 4000.0, 2725.0, 116.279, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Contrail Rockets",
+      "designation": "M711-BS",
+      "file": "6ab5410384e29c0002a5c085",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000335",
+      "impulse": {
+        "was": 5569.59,
+        "now": 5564.29
+      },
+      "now": {
+        "t": [0.0, 0.01, 1.467, 4.0, 6.4726, 6.6741, 7.22],
+        "f": [0.0, 1140.0, 1069.77, 680.0, 589.147, 279.07, 0.0]
+      },
+      "why": "The same curve with its instant start (two points at t = 0) spread over 0.01 s."
+    },
+    {
+      "maker": "Loki Research",
+      "designation": "I110-LW",
+      "file": "6ab557eb84e29c0002a6607a",
+      "license": "PD",
+      "replaces": "5f4294d20002e9000000033d",
+      "impulse": {
+        "was": 484.95,
+        "now": 491.86
+      },
+      "now": {
+        "t": [0.0, 0.02, 0.045, 0.0798, 0.1668, 0.2596, 0.4452, 1.5473, 2.0462, 2.545, 3.0438, 4.045],
+        "f": [0.0, 150.0, 282.365, 218.735, 170.944, 163.592, 169.106, 176.458, 152.563, 108.448, 64.3338, 0.0]
+      },
+      "why": "The same curve with a rise of 0.045 s, as in Loki's instructions."
+    },
+    {
+      "maker": "Roadrunner Rocketry",
+      "designation": "E25",
+      "file": "6ab5410784e29c0002a5c0c5",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000527",
+      "impulse": {
+        "was": 38.67,
+        "now": 38.64
+      },
+      "now": {
+        "t": [
+          0.0, 0.0025, 0.005, 0.01, 0.02, 0.025, 0.04, 0.045, 0.07, 0.12, 0.195, 0.245, 0.28, 0.315, 0.35, 0.385, 0.45,
+          0.56, 0.73, 0.82, 0.9, 0.92, 0.945, 0.995, 1.035, 1.08, 1.165, 1.19, 1.31, 1.395, 1.445, 1.49, 1.505, 1.506
+        ],
+        "f": [
+          0.0, 1.16, 4.0904, 13.9194, 24.481, 28.327, 33.028, 33.639, 33.516, 35.287, 36.569, 38.278, 37.668, 38.657,
+          37.729, 37.973, 36.691, 36.569, 32.295, 29.487, 26.068, 25.824, 24.176, 22.772, 20.024, 18.5592, 14.2247,
+          13.6142, 7.2039, 4.2735, 3.602, 2.1978, 0.7936, 0.0
+        ]
+      },
+      "why": "The same curve with its repeated times separated."
+    },
+    {
+      "maker": "Roadrunner Rocketry",
+      "designation": "F45",
+      "file": "6ab5415284e29c0002a5c5a2",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000295",
+      "impulse": {
+        "was": 61.44,
+        "now": 61.22
+      },
+      "now": {
+        "t": [
+          0.0, 0.0095, 0.019, 0.038, 0.057, 0.095, 0.113, 0.132, 0.151, 0.227, 0.284, 0.416, 0.491, 0.51, 0.567, 0.624,
+          0.662, 0.737, 0.775, 0.813, 0.888, 0.983, 1.002, 1.096, 1.134, 1.21, 1.229, 1.285, 1.342, 1.361, 1.418, 1.42
+        ],
+        "f": [
+          0.0, 4.1971, 45.5, 53.07, 52.402, 54.741, 55.298, 56.744, 57.19, 60.419, 61.754, 62.422, 60.753, 61.42,
+          60.307, 58.414, 58.08, 55.298, 52.959, 51.513, 46.169, 34.701, 31.807, 23.902, 21.453, 14.106, 12.992, 8.4282,
+          5.5328, 5.4218, 2.9723, 0.0
+        ]
+      },
+      "why": "The same curve with its repeated times separated."
+    },
+    {
+      "maker": "Sky Ripper Systems",
+      "designation": "I147",
+      "file": "6ab5415684e29c0002a5c600",
+      "license": "PD",
+      "replaces": "5f4294d20002e90000000153",
+      "impulse": {
+        "was": 537.39,
+        "now": 531.22
+      },
+      "now": {
+        "t": [
+          0.0, 0.01, 0.025, 0.05, 0.075, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0021, 1.1, 1.2, 1.3, 1.4, 1.5,
+          1.6, 1.7, 1.8, 1.9, 2.0021, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.0021, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6,
+          3.7, 3.8, 3.9, 4.0021, 4.1, 4.2, 4.3, 4.4, 4.425
+        ],
+        "f": [
+          0.0, 419.353, 497.27, 203.693, 202.302, 221.225, 229.016, 232.077, 241.538, 229.294, 227.625, 217.607, 197.85,
+          192.285, 193.676, 195.346, 173.919, 174.475, 184.771, 173.084, 167.797, 161.397, 182.823, 168.91, 124.387,
+          132.735, 136.074, 139.97, 114.926, 101.29, 89.8811, 70.9588, 64.2802, 53.428, 46.4709, 44.8013, 39.5143,
+          33.6707, 29.7749, 27.2704, 22.8181, 20.0354, 17.531, 16.9745, 15.0266, 11.1308, 9.7394, 9.7394, 6.6785, 0.0
+        ]
+      },
+      "why": "Closer to the certified total impulse, and its peak is the certified 497 N; the curve it replaces peaked at 392 N."
+    }
+  ]
+}

@@ -225,10 +225,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 == Motor data ==
-The built-in AeroTech, Cesaroni, Loki Research and Estes thrust curves come from the OpenRocket motor database
-(https://github.com/openrocket/motor-database), which collects curves published on ThrustCurve.org
-(https://www.thrustcurve.org/), most of them from official motor certification tests. Where a motor has
-more than one curve, the certification curve is used.
+The 1,126 built-in motors, from 27 makers, come from the OpenRocket motor database
+(https://github.com/openrocket/motor-database), which collects the curves published on ThrustCurve.org
+(https://www.thrustcurve.org/, maintained by John Coker) and the older motors in the RASAero motor list. Where a
+motor has more than one curve, the one closest to its certified figures is used, certification curves first. The
+curves were made by certification organizations, motor makers and ThrustCurve.org's contributors, and stay under
+whatever terms their authors gave them; the app's own license doesn't cover them. As marked on ThrustCurve.org on
+December 26, 2026: 428 are public domain, 23 are "free usage" and 571 have no license mark; none is marked
+restricted. Of the other 104, 85 are from the RASAero motor list, 8 (Klima) are released into the public domain in
+their own headers, 6 were read from certification sheets by this app and 5 have no file recorded. The file behind
+each curve is listed in the source code, in tools/motor-catalog/curve-licenses.json. Some motors are corrected from
+their certification sheets (tools/motor-catalog/corrections.json). Makers' and motor names belong to their owners,
+who are not affiliated with this app.
 
 == Parts catalog ==
 The builder's parts catalog (makers' body tubes, nose cones, transitions, couplers, rings, bulkheads, launch lugs,

@@ -40,14 +40,23 @@ weight is usually the propellant alone; many of the database's are all that burn
 which is right for the rocket's weight, so a difference there is not an error by itself. The propellant mass of a Cesaroni motor here is what it loses (loaded less
 burned-out weight, so the delay grain too), as in the database's other Cesaroni entries.
 
+**Marked curves.** `marked-curves.json` replaces a curve whose ThrustCurve.org file has no license mark with one from a
+file marked public domain, where that is as good: within 2% of the certified total impulse or closer to it, and no worse
+in peak thrust or burn time. It goes in before `corrections.json`, under the same rule (only while the database's curve
+still has the impulse it had). Most of the curves it replaces are no longer on ThrustCurve.org.
+
+`curve-licenses.json` lists the file behind every curve shipped, by license mark. The build doesn't read it: bring it up to
+date when the catalog changes, through ThrustCurve.org's API (https://www.thrustcurve.org/info/api.html: no key, under one request
+a second, answers kept a day), and the counts in `THIRD_PARTY_NOTICES.md` and the app's `LICENSES.txt` with it.
+
 Motors whose ids change keep working through `src/data/old-motor-ids.js`, which the script rewrites: each old id
 points at the same motor (same brand and diameter, the same name or common name, and the same total impulse).
 `--compare` lists any motor of the previous catalog that isn't in the new one.
 
 ## The catalog shipped now
 
-1,126 motors from OpenRocket's database version 20260920070751, 27 of them corrected and one repeat left out
-(`corrections.json`): AeroTech 319, Cesaroni 309, AMW 87, Contrail 67,
+1,126 motors from OpenRocket's database version 20261220071145, 27 of them corrected and one repeat left out
+(`corrections.json`), 39 on a marked curve (`marked-curves.json`): AeroTech 319, Cesaroni 309, AMW 87, Contrail 67,
 Loki 63, Gorilla 52, Hypertek 47, Kosdon 30, Estes 25, Ellis Mountain 24, Quest 19, Sky Ripper 17, Apogee 12,
 Klima 9, RATT Works 9, West Coast Hybrids 6, Roadrunner 5, Tendera 5, Historical 4, Propulsion Polymers 4,
 Rocketvision 4, Public Missiles 3, Southern Cross 3, Alpha Hybrids 1, DEAP EX 1 and Zeveta 1. Every motor of the

@@ -49,6 +49,10 @@ version.
 - **Motors, AeroTech J570W:** 6% less total impulse (973 N·s, its certified figure, instead of 1,034), 902 g loaded and 536 g
   of propellant. Its only test curve was too strong: accelerometers on two college rockets measured 954 and about 890 N·s. A
   rocket on this motor now flies 4 to 6% lower.
+- **Motors, 39 curves replaced** with ones ThrustCurve.org marks public domain, mostly the same curves with small timing fixes.
+  Most of the old files are no longer on the site. Total impulse moves by 2.5% or less, except the AeroTech K458W (now at its
+  certified 2,465 N·s, not 2,560). The AeroTech D9W, Contrail I747 and Sky Ripper I147 have a different thrust shape.
+- **Licenses:** the notice on motor data names all 27 makers and says how each curve is marked on ThrustCurve.org.
 - **Motors, 16 more corrected** from NAR and Tripoli certification sheets and ThrustCurve.org's certified figures. Total impulse:
   AeroTech M6000ST (the motor was redesigned in 2022: 8,247 N·s, not 9,606), H148R (206, not 215), H123W (224, not 235), H220T (215,
   not 207), J350W (670, not 650), HP-G138T (157, not 167), F42T (53, not 56), F25W (78, not 71); Cesaroni I170 (382, not 417); Quest

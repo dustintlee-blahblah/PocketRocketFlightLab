@@ -158,8 +158,9 @@ def open_db(path):
 
 
 def corrections():
+    """marked-curves.json (the same motors' curves from files marked public domain), then corrections.json."""
     here = os.path.dirname(os.path.abspath(__file__))
-    return json.load(open(os.path.join(here, "corrections.json")))["motors"]
+    return [m for f in ("marked-curves.json", "corrections.json") for m in json.load(open(os.path.join(here, f)))["motors"]]
 
 
 def correct(rows, fixes):
