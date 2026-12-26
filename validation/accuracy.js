@@ -18,7 +18,7 @@
 "use strict";
 const path = require("path");
 const { chromium } = require("playwright");
-const { CASES, isCore } = require("./cases.js");
+const { CASES, isCore, errorBand } = require("./cases.js");
 
 const verbose = process.argv.includes("--verbose");
 const BANDS = [
@@ -35,6 +35,7 @@ const KIND = {
   cdJet: { label: "drag the exhaust removes", unit: " Cd", err: (a, m) => a - m },
   cdFinsPressure: { label: "fin pressure drag", unit: " Cd", err: (a, m) => a - m },
   cdAftPressure: { label: "boattail pressure drag", unit: " Cd", err: (a, m) => a - m },
+  cdFlare: { label: "flare pressure drag", unit: " Cd", err: (a, m) => a - m },
   cdAft: { label: "boattail and base drag", unit: " Cd", err: (a, m) => a - m },
   cdNose: { label: "nose pressure drag", unit: " Cd", err: (a, m) => a - m },
   cdBase: { label: "base drag", unit: " Cd", err: (a, m) => a - m },
@@ -112,6 +113,12 @@ const KIND = {
             const pr = (x) => cdParts(x.A, M * air.a, air).pressure;
             return pr(m) - pr(b);
           }
+          // what a flare adds, on the cross-section of the body ahead of it
+          if (c.quantity === "cdFlare") {
+            const S = (x) => Math.PI * x.A.R * x.A.R,
+              pr = (x) => (cdParts({ ...x.A, fins: [] }, M * air.a, air).pressure * S(x)) / S(b);
+            return pr(m) - pr(b);
+          }
           // the base drag of the whole rocket, and the pressure drag of its body without the fins, at a Reynolds number
           if (c.quantity === "cdBase" || c.quantity === "cdBodyPressure") {
             const v = M * air.a,
@@ -147,7 +154,7 @@ const KIND = {
       if (verbose) {
         const f = (v) => (/^cp/.test(c.quantity) ? (v * 100).toFixed(1) : v.toFixed(3));
         console.log(
-          `  ${M.toFixed(2).padStart(5)}  ${f(meas).padStart(8)}  ${f(app[i]).padStart(6)}  ${(e >= 0 ? "+" : "") + e.toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure)/.test(c.quantity) ? 3 : 1)}`,
+          `  ${M.toFixed(2).padStart(5)}  ${f(meas).padStart(8)}  ${f(app[i]).padStart(6)}  ${(e >= 0 ? "+" : "") + e.toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure|Flare)/.test(c.quantity) ? 3 : 1)}`,
         );
       }
     });
@@ -156,7 +163,7 @@ const KIND = {
     bias = (a) => a.reduce((s, x) => s + x, 0) / a.length;
   const fmt = (q, a) => {
     if (!a.length) return "".padEnd(21);
-    const d = /^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure)/.test(q) ? 3 : 1;
+    const d = /^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure|Flare)/.test(q) ? 3 : 1;
     return `${mean(a).toFixed(d)} (${bias(a) >= 0 ? "+" : ""}${bias(a).toFixed(d)}) n=${a.length}`.padEnd(21);
   };
   console.log("\nMean absolute error (mean signed error in brackets), by speed band:\n");
@@ -165,7 +172,7 @@ const KIND = {
       "quantity".padEnd(34) +
       BANDS.map(([n, lo, hi]) => `${n} ${lo}–${Math.min(hi, 5)}`.padEnd(21)).join(""),
   );
-  const tier = (c) => (c.role === "tuned" ? "tuned" : isCore(c) ? "core" : "watch");
+  const tier = (c) => (c.aside ? "aside" : c.role === "tuned" ? "tuned" : isCore(c) ? "core" : "watch");
   for (const t of ["core", "watch", "tuned"])
     for (const q of Object.keys(KIND)) {
       const sel = rows.filter((r) => tier(r.c) === t && r.c.quantity === q);
@@ -189,7 +196,9 @@ const KIND = {
     "\nCheck cases, total drag and drag less base, by grade (1: every input recorded; 2: one assumed; 3: more):\n",
   );
   for (const g of [1, 2, 3]) {
-    const sel = rows.filter((r) => r.c.role === "check" && /^cd(Fore)?$/.test(r.c.quantity) && r.c.grade === g);
+    const sel = rows.filter(
+      (r) => r.c.role === "check" && !r.c.aside && /^cd(Fore)?$/.test(r.c.quantity) && r.c.grade === g,
+    );
     if (!sel.length) continue;
     console.log(
       `grade ${g}`.padEnd(42) +
@@ -201,11 +210,22 @@ const KIND = {
         ).join(""),
     );
   }
+  // how many points lie within the band that two good tests of one shape differ by (cases.js, ERROR_BANDS)
+  console.log("\nPoints inside their error band (each report counts by its points; set-aside cases left out):\n");
+  for (const t of ["core", "watch"]) {
+    const sel = rows.filter((r) => tier(r.c) === t && errorBand(r.c.quantity, r.M) != null),
+      ins = (a) => a.filter((r) => Math.abs(r.e) <= errorBand(r.c.quantity, r.M)).length;
+    for (const q of Object.keys(KIND)) {
+      const a = sel.filter((r) => r.c.quantity === q);
+      if (a.length) console.log(`${t.padEnd(8)}${KIND[q].label.padEnd(34)}${ins(a)} of ${a.length}`);
+    }
+    console.log(`${t.padEnd(8)}${"all".padEnd(34)}${ins(sel)} of ${sel.length}`);
+  }
   console.log("\nCases:");
   for (const c of CASES) {
     const e = rows.filter((r) => r.c === c).map((r) => r.e);
     console.log(
-      `  ${tier(c).padEnd(6)} ${c.title} [${c.tier}; grade ${c.grade}]: ${mean(e).toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure)/.test(c.quantity) ? 3 : 1)}${KIND[c.quantity].unit} mean, ${bias(e) >= 0 ? "+" : ""}${bias(e).toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure)/.test(c.quantity) ? 3 : 1)} bias`,
+      `  ${tier(c).padEnd(6)} ${c.title} [${c.tier}; grade ${c.grade}]: ${mean(e).toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure|Flare)/.test(c.quantity) ? 3 : 1)}${KIND[c.quantity].unit} mean, ${bias(e) >= 0 ? "+" : ""}${bias(e).toFixed(/^cd(Fins|Jet|Aft|Bump|Nose|Base|BodyPressure|Flare)/.test(c.quantity) ? 3 : 1)} bias`,
     );
   }
 })();

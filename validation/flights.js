@@ -130,7 +130,9 @@ const eng = fs.readFileSync(path.join(__dirname, "flight-motors.eng"), "utf8");
       );
   }
   // by how much each flight's source records (grade, cases.js)
-  console.log("\nby grade (2: only the finish unrecorded; 3: the motor or the measurement in doubt as well):");
+  console.log(
+    "\nby grade (2: the finish unrecorded, and often the wind and the exact rail angle; 3: the motor or the measurement in doubt as well):",
+  );
   for (const g of [1, 2, 3]) {
     const sel = rows.filter((r) => r.f.grade === g);
     if (sel.length)

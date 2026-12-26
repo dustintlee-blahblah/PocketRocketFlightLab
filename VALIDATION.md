@@ -83,6 +83,37 @@ core and hurts the watch list is something to look into, not a reason either way
 core only if they measure something the core doesn't already cover, or cover it better. `validation/accuracy.js`
 prints the core set first.
 
+**Error bands, and data set aside (from build 355).** Six reviewers read the reports behind the model again and
+cross-checked them. Shapes NACA flew twice disagree with themselves: the standard test body by 6 to 13% between two
+reports from Mach 0.75 to 1.2, and the RM-10 by 4 to 11% between full and half scale, which its own report (NACA TN 2944)
+calls real and can't explain. So a point now counts as a match when it lies inside its quantity's band:
+
+| Quantity                         | Below Mach 0.8 | Mach 0.8–1.2             | Above Mach 1.2       |
+| -------------------------------- | -------------- | ------------------------ | -------------------- |
+| Total drag, drag less base       | 8%             | 10% (15% at 0.95 to 1.03) | 8% (15% above Mach 3) |
+| Base drag                        | 0.015          | 0.025                    | 0.02                 |
+| Nose, tail or body pressure drag | 0.01           | 0.02                     | 0.01                 |
+| Tail and base together           | 0.015          | 0.03                     | 0.02                 |
+| Fin drag                         | 0.02           | 0.03                     | 0.02                 |
+| CP, share of length (weak basis) | 2%             | 3%                       | 1.5%                 |
+| Lift slope (weak basis)          | 10%            | 10%                      | 7%                   |
+
+333 of the core set's 661 points are inside, and 242 of the watch list's 404. The core's total drag now rests on two rockets,
+so the watch list's (104 of 153 points inside) says more. The model is changed only when two independent sources (the
+same model in the same tunnel counts once; exact theory or a checked CFD run counts) put it outside, and only where it
+moves a hobby rocket's apogee by about 1% or its stability margin by about a quarter caliber. The 30 flights are a
+safeguard, not a target: by an error budget with judged scatter for motors, altimeters, wind and finish, a perfect
+simulator would be 4.4 to 5.6% off on them.
+
+Printed but counted nowhere (`aside` in `validation/cases.js`): RM L51L03's tail pressure drag (its nose's drag is negative above
+Mach 1, which can't be) and its total drag (measured on other models, 20% apart from the one with the pressures), and
+Falcon 98's drag in the coast (it can't be true together with the standard test body's; a second logged flight would
+tell). Left out: RM A57I09 from Mach 1.0 to 1.2 (a 20 in body in a 24 in tunnel, the nose's waves back on its tail)
+and the Arcas short model's CP below Mach 1 (a flat spot within ±2° that its own points at larger angles don't share).
+Down to grade 2: the full-scale RM-10's total drag (below Mach 2 the points are an earlier curve; the report left its own out
+as questionable), the two reports of the standard test body, RM L51L03's body pressure and RM L54C16's 5° boattail. The
+Aerobee's CP at 4° is now compared at 4°: 0.1 to 2.2% of the length off.
+
 The first two changes judged this way were both held. Friction on rough surfaces made compressible (the held
 roughness trial): only three core cases move, by 0.1–0.3 points, so the core can't judge it; the one direct
 measurement, sand on an RM-10 in flight (NACA RM L52B26), is on the watch list and says yes. It waits for
@@ -95,9 +126,12 @@ brackets, number of points):
 
 | Grade | Below Mach 0.8  | Mach 0.8–1.2     | Mach 1.2–3        | Mach 3–5         |
 | ----- | --------------- | ---------------- | ----------------- | ---------------- |
-| 1     | 11.9% (+8.6), 4 | 6.6% (−1.1), 25  | 13.5% (+12.2), 46 | none             |
-| 2     | 8.5% (−3.7), 7  | 12.6% (−3.2), 49 | 8.3% (+1.5), 72   | 10.7% (+8.9), 16 |
-| 3     | none            | none             | 3.3% (+3.3), 2    | 4.1% (+4.1), 2   |
+| 1     | 19.8% (+19.8), 2 | 11.4% (+2.6), 7 | 15.9% (+15.9), 26 | none             |
+| 2     | 9.1% (−6.5), 5  | 7.5% (−2.7), 56  | 7.9% (+3.4), 84   | 10.8% (+9.0), 16 |
+| 3     | none            | none             | 1.7% (+1.0), 2    | 4.1% (+4.1), 2   |
+
+(Regraded Dec 25: cases set aside are out, and the standard test body and the full-scale RM-10 moved to grade 2. Before that:
+grade 1 11.9% (+8.6), 6.6% (−1.1), 13.5% (+12.2); grade 2 8.5% (−3.7), 12.6% (−3.2), 8.3% (+1.5), 10.7% (+8.9).)
 
 (The table is build 355's, with the CFD nose tables, the square edges' measured suction from Mach 1 and re-read charts of RM L50E19a,
 RM L51E18, RM L53I01 and Report 1386. Before the last two it read 7.2% (−2.2) at grade 1 Mach 0.8–1.2, 12.9% (−3.5) and 8.1% (+1.3) at
@@ -155,7 +189,7 @@ numbers instead (grade 2), and the manufacturer's curves only for what the exhau
 | Grade                                            | Flights | RASAero II   | App          |
 | ------------------------------------------------ | ------- | ------------ | ------------ |
 | 1                                                | none    |              |              |
-| 2: only the finish unrecorded                    | 18      | 5.2% (−4.5%) | 5.1% (+2.0%) |
+| 2: the finish unrecorded (and often the wind)    | 18      | 5.2% (−4.5%) | 5.1% (+2.0%) |
 | 3: the motor or the measurement in doubt as well | 11      | 6.3% (+2.1%) | 9.1% (+5.4%) |
 
 No flight here is grade 1: none records its finish. Grade 3 is the flights on experimental motors (Kinsel A-601,

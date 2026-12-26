@@ -621,6 +621,87 @@ function bonneyCd(M, sig) {
   const d = (sig * 180) / Math.PI;
   return (0.083 + 0.096 / (M * M)) * Math.pow(d / 10, 1.69);
 }
+/* ---------- a flare behind a tube ----------
+   A widening section behind a tube is not a cone standing alone: the air first turns as it would along a flat ramp,
+   whose pressure is two to four times a cone's, and only relaxes towards the cone's along a flare that is long beside
+   the tube. Its drag here is the cone's plus a share W of what a ramp of its angle has over the cone:
+     W = 1 / (1 + 0.44·x^0.46/k²),  x = flare length/(β·tube radius),  k = tube radius/flare's end radius,
+   1 for a thin flare (k near 1) and 0 for one that starts from a point. The ramp is exact oblique-shock theory. W was
+   fitted to 193 solutions of the exact flow (a marching solver that has cones within 0.1% of Taylor and Maccoll's
+   theory; angles 2.5° to 25°, k 0.15 to 0.95, Mach 1.5 to 6): 4% mean error, 5% on points left out of the fit, against
+   25% for the cone alone. The same solver, given the shape of NASA TM X-653's sharp-nosed model, has its 20° flare
+   within 5% of the measured 0.39, 0.33 and 0.26 at Mach 1.97, 2.94 and 4.05.
+   Those solutions stop where the shock leaves the corner. From 0.1 above that Mach number, or from Mach 1.5, the
+   excess is taken down in a straight line to none at Mach 1. That is a choice, not theory: TM X-653's 10° flare has
+   about a third of it left at Mach 1.2.
+   Left out: a nose close ahead lowers the flare's pressure (by a seventh behind 2 diameters of tube).
+   (tools/flare-drag has the solver, its results and the fit.) */
+/**
+ * Pressure coefficient on a flat ramp behind an attached oblique shock.
+ * @param {number} M Mach number
+ * @param {number} sig ramp angle, rad
+ * @returns {number|null} null where the shock is detached
+ */
+function rampCp(M, sig) {
+  const turn = (b) =>
+    Math.atan(((2 / Math.tan(b)) * ((M * Math.sin(b)) ** 2 - 1)) / (M * M * (1.4 + Math.cos(2 * b)) + 2));
+  // the largest turn, then the weak shock below it
+  let a = Math.asin(1 / M),
+    c = Math.PI / 2;
+  const lo0 = a;
+  for (let i = 0; i < 40; i++) {
+    const m1 = a + (c - a) / 3,
+      m2 = c - (c - a) / 3;
+    if (turn(m1) < turn(m2)) a = m1;
+    else c = m2;
+  }
+  let hi = (a + c) / 2,
+    lo = lo0;
+  if (turn(hi) < sig) return null;
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2;
+    if (turn(m) < sig) lo = m;
+    else hi = m;
+  }
+  return (4 / (2.4 * M * M)) * ((M * Math.sin(hi)) ** 2 - 1);
+}
+/**
+ * What a flare behind a tube has over a lone cone of its angle (see the note above), for aero().
+ * @param {number} sig mean angle, rad
+ * @param {number} k the tube's radius over the flare's end radius
+ * @returns {{m0:number, ex:number[]}|null} the excess at each of FLARE_M, from m0 up; null for a shock that never attaches
+ */
+const FLARE_M = [1.5, 1.6, 1.75, 2, 2.25, 2.5, 3, 3.5, 4, 5, 6];
+function flareExcess(sig, k) {
+  let m = 1.001,
+    hi = 6;
+  if (rampCp(hi, sig) == null) return null;
+  while (hi - m > 1e-3) {
+    const mid = (m + hi) / 2;
+    if (rampCp(mid, sig) == null) m = mid;
+    else hi = mid;
+  }
+  const m0 = Math.min(Math.max(hi + 0.1, FLARE_M[0]), 6),
+    at = (M) => {
+      const x = (1 / k - 1) / (Math.sqrt(M * M - 1) * Math.tan(sig));
+      return Math.max(rampCp(M, sig) - bonneyCd(M, sig), 0) / (1 + (0.44 * Math.pow(x, 0.46)) / (k * k));
+    };
+  return { m0, ex: FLARE_M.map((M) => at(Math.max(M, m0))) };
+}
+/**
+ * The excess at one Mach number.
+ * @param {{m0:number, ex:number[]}} fl from flareExcess
+ * @param {number} M Mach number
+ * @returns {number}
+ */
+function flareExcessAt(fl, M) {
+  if (M <= 1) return 0;
+  const m = Math.min(Math.max(M, fl.m0), 6);
+  let i = 1;
+  while (i < FLARE_M.length - 1 && FLARE_M[i] < m) i++;
+  const e = mix(fl.ex[i - 1], fl.ex[i], (m - FLARE_M[i - 1]) / (FLARE_M[i] - FLARE_M[i - 1]));
+  return M < fl.m0 ? (e * (M - 1)) / (fl.m0 - 1) : e;
+}
 /* Nose pressure drag measured in free flight and wind tunnels, digitized from NASA TR R-100 (Stoney, 1961), fig. 12(a)
    for fineness-ratio-3 noses (CD based on base area) and fig. 12(b) for blunt noses and Mach numbers above 2.
    Other fineness ratios are scaled with fig. 11 (nose drag at Mach 1.4 against nose fineness): the report treats the
@@ -1078,6 +1159,26 @@ const STEP_HD = [0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10],
   STEP_M = [1.61, 2, 2.2, 3, 4, 5, 6],
   STEP_CD = [0.585, 0.47, 0.437, 0.34, 0.27, 0.23, 0.2];
 /**
+ * How much of a tall step's drag is left on one this high beside the boundary layer (TN D-8040, STEP_F).
+ * @param {number} h the step's height, m
+ * @param {number} x its distance from the nose tip, m
+ * @param {number} v airspeed, m/s
+ * @param {number} nu kinematic viscosity, m²/s
+ * @returns {number} 0.15 to 1
+ */
+function stepRelief(h, x, v, nu) {
+  x = Math.max(x, 0.01);
+  const del = 0.37 * x * Math.pow(Math.max((v * x) / nu, 1e3), -0.2),
+    lr = Math.log(Math.min(Math.max(h / del, STEP_HD[0]), 10));
+  let i = 1;
+  while (i < STEP_HD.length - 1 && Math.log(STEP_HD[i]) < lr) i++;
+  return mix(
+    STEP_F[i - 1],
+    STEP_F[i],
+    (lr - Math.log(STEP_HD[i - 1])) / (Math.log(STEP_HD[i]) - Math.log(STEP_HD[i - 1])),
+  );
+}
+/**
  * Drag coefficient of a step's face, on its own area and the free-stream dynamic pressure.
  * @param {number} M Mach number
  * @param {number} h the step's height, m
@@ -1089,16 +1190,7 @@ const STEP_HD = [0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10],
 function stepCd(M, h, x, v, nu) {
   const sub = 0.4 * blFactor(h, x, v, nu);
   if (M <= 0.9) return sub;
-  x = Math.max(x, 0.01);
-  const del = 0.37 * x * Math.pow(Math.max((v * x) / nu, 1e3), -0.2),
-    lr = Math.log(Math.min(Math.max(h / del, STEP_HD[0]), 10));
-  let i = 1;
-  while (i < STEP_HD.length - 1 && Math.log(STEP_HD[i]) < lr) i++;
-  const f = mix(
-    STEP_F[i - 1],
-    STEP_F[i],
-    (lr - Math.log(STEP_HD[i - 1])) / (Math.log(STEP_HD[i]) - Math.log(STEP_HD[i - 1])),
-  );
+  const f = stepRelief(h, x, v, nu);
   const m = Math.min(Math.max(M, STEP_M[0]), 6);
   let j = 1;
   while (j < STEP_M.length - 1 && STEP_M[j] < m) j++;
@@ -1556,6 +1648,12 @@ export function aero(D) {
         area,
         // a flare behind a narrower section costs no more than a flat step of its height would
         ...(sg.r1 > 1e-6 ? stepAt(sg.r1, sg.r2) : {}),
+        // what it has over a lone cone, above Mach 1: only where air that runs along a tube meets it (not on a nose
+        // built up of several sections, where the wall ahead already widens)
+        flare:
+          i > 0 && segs[i - 1].kind === "tube" && Math.abs(sg.r1 - rPrev) < 1e-6
+            ? flareExcess(Math.atan(dr / sg.len), sg.r1 / sg.r2)
+            : null,
         sub: 0.8 * Math.sin(Math.atan(slope)) ** 2,
         sig: Math.atan(dr / sg.len),
         blunt,
@@ -2194,7 +2292,9 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
       pressure += (cdn * it.area) / S;
       continue;
     }
-    pressure += (Math.min(M < 1 ? (1 - tr) * it.sub + tr * wave(1) : wave(M), stepped) * it.area) / S;
+    // a flare short beside the boundary layer feels its slow air: the added part takes a step's measured relief
+    const more = it.flare && M > 1 ? flareExcessAt(it.flare, M) * stepRelief(it.h, it.x, v, nu) : 0;
+    pressure += (Math.min(M < 1 ? (1 - tr) * it.sub + tr * wave(1) : wave(M) + more, stepped) * it.area) / S;
   }
   for (const it of A.aft) {
     if (!skip(it)) base += (it.k * cb * it.area) / S;

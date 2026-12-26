@@ -451,7 +451,10 @@ for (const [ld, h, v] of R100_F13)
    grid square (0.117 and 0.164), so it is left out.
    The boattailed body (figure 13, on the thinnest sting, 0.43 of the base; the two thicker ones read up to 0.01
    lower near Mach 1): 13 Mach numbers. The report warns of shocks reflected off the tunnel walls from Mach 1.06 to
-   1.15.
+   1.15. The body is 20 in long in a 24 in tunnel, and by its geometry the nose's waves come back onto the last 4 in, the
+   boattail, up to about Mach 1.3; its boattail drag there is up to 1.8 times what TM X-1960, theory and SU2 give, and
+   agrees with them again at Mach 1.4. So from build 355 the points from Mach 1.0 to 1.2 are listed but not scored
+   (A57_WALL).
    The boattail's own pressure drag, from pressures along it with the body held from the side and no sting
    (figure 15, plotted negative: its sign is fixed by the two bodies' foredrag, which differ by this much). */
 const A57_RE = 8e6,
@@ -475,6 +478,7 @@ const A57_RE = 8e6,
     [1.2, 0.237, 0.099],
     [1.4, 0.22, 0.074],
   ],
+  A57_WALL = (q) => q[0] < 0.99 || q[0] > 1.3,
   a57Ork = (boattail) =>
     partsOrk({
       name: "RM A57I09",
@@ -903,12 +907,17 @@ const L54C16 = (beta) => {
 };
 const L54C16_CASES = [
   ...[
-    [5, 0.034, 1],
+    [5, 0.034, 2], // the report's Mach number is good to ±0.03, worth ±0.025 of pressure coefficient at the boattail
     [10, 0.087, 2],
   ].map(([beta, v, grade]) => ({
     id: `l54c16-b${beta}-pressure`,
     grade,
-    ...(grade > 1 ? { unknown: "the pressure curve was drawn through two orifices, parallel to theory" } : {}),
+    ...{
+      unknown:
+        beta > 5
+          ? "the pressure curve was drawn through two orifices, parallel to theory"
+          : "the Mach number, to ±0.03",
+    },
     title: `NACA RM L54C16, ${beta}° conical boattail to 0.67 of the diameter, Mach 1.59: its pressure drag`,
     tier: "wind tunnel",
     role: "check",
@@ -1087,7 +1096,9 @@ const L51F29_CASES = L51F29.map(([k, fore, aft, deg, pts]) => ({
 const L51L03_CASES = [
   {
     id: "l51l03-boattail-pressure",
-    grade: 1,
+    aside:
+      "the split between nose and boattail can't be right: the nose's drag is negative above Mach 1, and the report allows 0.025 more on every pressure, which takes 0.02 off the boattail's",
+    grade: 3,
     title:
       "NACA RM L51L03, parabolic boattail ending at 17.5° and 0.44 of the diameter, fins on it, free flight, Mach 1.05 to 1.6: its pressure drag",
     tier: "free flight",
@@ -1108,7 +1119,8 @@ const L51L03_CASES = [
   // Mach 1.4 it reads the 0.151 that figure 11(b) prints. Reynolds numbers don't matter to a pressure drag here.
   {
     id: "l51l03-body-pressure",
-    grade: 1,
+    grade: 2,
+    unknown: "the level of the pressures (up to 0.025 low by the report, which moves this sum by about 0.005)",
     title:
       "NACA RM L51L03, parabolic body of fineness 8.91, fins on its boattail, free flight, Mach 0.8 to 1.6: the body's pressure drag",
     tier: "free flight",
@@ -1134,7 +1146,9 @@ const L51L03_CASES = [
   },
   {
     id: "l51l03-cd",
-    grade: 2,
+    aside:
+      "the total is the mean of three other models; the one whose pressures were measured had about 20% more, unexplained",
+    grade: 3,
     unknown: "the finish (clear lacquer on wood; scored polished)",
     title:
       "NACA RM L51L03, parabolic body of fineness 8.91 with three 45° fins on its boattail, free flight, Mach 0.8 to 1.6: total drag",
@@ -2941,7 +2955,12 @@ const l55h02Case = (id, quantity, title, col, extra) => ({
 });
 const L55H02_CASES = [
   {
+    // Below Mach 2 the points are not this report's: it left its own out ("questionable accelerometer measurements")
+    // and drew the curve of earlier full-scale models. And NACA TN 2944 finds half-scale RM-10s in flight with 4 to 11%
+    // less drag than the full-scale ones, about half the base drag, "not readily explainable".
     ...l55h02Case("cd", "cd", "total drag coasting", (r) => r[1]),
+    grade: 2,
+    unknown: "why half-scale models of the same shape have 4 to 11% less drag (NACA TN 2944)",
     title: "NACA RM L55H02, full-scale RM-10 in flight, Mach 0.92–2.8: total drag coasting",
     pts: [[0.92, 0.167], [1.05, 0.27], ...L55H02.map((r) => [r[0], r[1]])].map(([M, v]) => [M, v, 73e6 * M]),
   },
@@ -3149,7 +3168,8 @@ const L52E06_CASES = [
 ];
 const TN3697_BODY_CASE = {
   id: "tn3697-body",
-  grade: 1,
+  grade: 2,
+  unknown: "why two reports have this same body 6 to 13% apart from Mach 0.75 to 1.2",
   title: "NACA TN 3697 and RM L50I08a, standard test body with rounded-edge flat fins, Mach 0.75–2.0: total drag",
   tier: "free flight",
   role: "check",
@@ -3304,7 +3324,8 @@ const mkOrk = (kind) => {
 const MK_CASES = [
   {
     id: "l50e19a-body",
-    grade: 1,
+    grade: 2,
+    unknown: "why two reports have this same body 6 to 13% apart from Mach 0.75 to 1.2",
     title: "NACA RM L50E19a, the standard test body without wings (rounded-edge flat fins), Mach 0.75–1.5: total drag",
     tier: "free flight",
     role: "check",
@@ -3397,7 +3418,8 @@ const TN3550_CASES = Object.keys(TN3550).map((k) => ({
    constant thickness, 4.5% of the exposed panel's mean chord (26.52 in: 1.193 in thick, bevels 7.29 in), the exposed
    panel taken from where the body is 5.9 in in radius along the root (root chord 35.19 in, span 34.97 in, leading
    edge 14.87 in further back at the tip: 880 sq in a panel, the report's 80%), on a 13 in tube between the parabolic
-   nose and a conical afterbody to the base, with its two tail fins (they cancel: the case is the difference). Figure 5(b): the drag the wing
+   nose and a conical afterbody to the base, with two tail fins (the wingless model flew with four and the report took two off; here both have two, and
+   they cancel). Figure 5(b): the drag the wing
    adds, interference included (the winged model less the wingless one less two tail fins, both flown), on the total
    wing area, read off at 300 dpi (±0.0005 in the report, ±0.0005 more for the reading), here on the body's
    cross-section (× 16.56). The telemetry's "dip" at Mach 0.96–0.97 (figure 6) is left out. Reynolds number 13
@@ -3441,7 +3463,7 @@ const l51a15Ork = (wing) =>
         len: 28,
         d0: 13,
         d1: 6.46,
-        // the two tail fins both models carried (figure 1, roughly; they cancel)
+        // the winged model's two tail fins (figure 1, roughly); the wingless one flew with four, less two in the report
         fins: { n: 2, cr: 14, ct: 8.83, s: 13, sw: 7.5, t: 0.375, edge: "doublewedge", aft: 0 },
       },
     ],
@@ -3498,7 +3520,62 @@ const x653Ork = (fins) =>
   });
 const X653_CP = (pts) => pts.map(([M, x]) => [M, +((1.22 + x) / 4.59).toFixed(4)]),
   X653_CNA = (pts) => pts.map(([M, v]) => [M, +((v * 180) / Math.PI).toFixed(3)]);
+/* The same report's flares (figure 4(c)): the drag a flare adds, less base drag, on the 1.25 in body's cross-section, read
+   on the printed grid at 400 dpi (±0.005; the report's own ±0.013 a model makes ±0.02 on the difference). All are 1.373
+   body diameters long: 10° to 1.48 diameters behind the blunted cone and 2 diameters of tube, less the cylinder of the
+   same length; 20° to 2 diameters behind the pointed 14° cone and 2 diameters of tube, less that body without it (figure
+   3(c); its Mach 2.94 value between the two measured). Below Mach 1.6 the flow had left the 20° flare's corner. */
+const x653FlareOrk = (sharp, d1) =>
+  partsOrk({
+    name: "NASA TM X-653 flare",
+    finish: "polished",
+    nose: sharp
+      ? { len: 2 * X653_D, shape: "conical", param: 1 }
+      : { len: 0.19 * X653_D, shape: "ellipsoid", param: 1 },
+    parts: [
+      ...(sharp ? [] : [{ t: "tail", len: 1.03 * X653_D, d0: 0.485 * X653_D, d1: X653_D }]),
+      { t: "tube", len: 2 * X653_D, d: X653_D, fins: NO_FINS },
+      d1
+        ? { t: "tail", len: 1.373 * X653_D, d0: X653_D, d1: d1 * X653_D }
+        : { t: "tube", len: 1.373 * X653_D, d: X653_D },
+    ],
+  });
+const X653_FLARES = [
+  [
+    10,
+    false,
+    1.484,
+    [
+      [1.2, 0.224],
+      [1.4, 0.215],
+      [1.97, 0.172],
+      [2.94, 0.144],
+      [4.05, 0.091],
+    ],
+  ],
+  [
+    20,
+    true,
+    2,
+    [
+      [1.97, 1.164],
+      [2.94, 1.005],
+      [4.05, 0.793],
+    ],
+  ],
+].map(([deg, sharp, d1, pts]) => ({
+  id: `x653-flare-${deg}`,
+  grade: 1,
+  title: `NASA TM X-653, a ${deg}° flare behind a tube: the pressure drag it adds`,
+  tier: "wind tunnel",
+  role: "check",
+  quantity: "cdFlare",
+  xml: x653FlareOrk(sharp, d1),
+  xmlBody: x653FlareOrk(sharp, 0),
+  pts,
+}));
 const X653_CASES = [
+  ...X653_FLARES,
   {
     id: "x653-finned-cp",
     grade: 2,
@@ -3605,7 +3682,9 @@ const FALCON98_COAST = [
 ];
 const FALCON98_CASE = {
   id: "falcon98-coast",
-  grade: 2,
+  aside:
+    "it needs 0.14 to 0.17 more drag from Mach 1.2 to 1.5 where the NACA standard body, with fins much like it, needs 0.04 to 0.07 less; waiting for a second logged flight",
+  grade: 3,
   unknown: "the finish (painted fiberglass, scored as smooth paint)",
   title: "Falcon 98, Mach 0.4–1.5: total drag in the coast, measured in flight",
   tier: "free flight",
@@ -3625,7 +3704,35 @@ const FALCON98_CASE = {
    scored and reported, but a change that helps the core and hurts the watch list is something to look into, not a
    reason to adopt or reject it. A new report's cases go in the core only if they measure something the core doesn't
    already cover, or cover it better. */
-const isCore = (c) => c.role === "check" && c.grade === 1 && !c.watch;
+const isCore = (c) => c.role === "check" && c.grade === 1 && !c.watch && !c.aside;
+/* From build 355 a case marked aside: (and why) is printed but counted nowhere: its measurement contradicts itself or
+   data that can't both be right. And a point within its quantity's band counts as a match (BANDS): two good tests of
+   the same shape disagree by about that much. The bands for total drag rest on models of one shape that NACA flew more
+   than once (the standard test body, 6 to 13% apart; the RM-10 at two sizes, 4 to 11%); the parts' on the reports'
+   stated accuracy and repeats; the CP's and the slope's on stated accuracy alone (weak). Columns: below Mach 0.8, to
+   1.2, above. Physics is changed only when two independent sources put the app outside, and it matters to a flight. */
+const ERROR_BANDS = {
+  cd: [8, 10, 8],
+  cdFore: [8, 10, 8],
+  cdBase: [0.015, 0.025, 0.02],
+  cdNose: [0.01, 0.02, 0.01],
+  cdAftPressure: [0.01, 0.02, 0.01],
+  cdBodyPressure: [0.01, 0.02, 0.01],
+  cdAft: [0.015, 0.03, 0.02],
+  cdFins: [0.02, 0.03, 0.02],
+  cdFinsPressure: [0.02, 0.03, 0.02],
+  cp: [2, 3, 1.5],
+  cpAt: [2, 3, 1.5],
+  cna: [10, 10, 7],
+  cnAt: [10, 10, 7],
+};
+/** The band for a quantity at a Mach number (total drag's is 15% at the drag rise and above Mach 3), or null. */
+const errorBand = (q, M) => {
+  const b = ERROR_BANDS[q];
+  if (!b) return null;
+  if (/^cd(Fore)?$/.test(q) && ((M >= 0.95 && M <= 1.03) || M > 3)) return 15;
+  return b[M < 0.8 ? 0 : M <= 1.2 ? 1 : 2];
+};
 const CASES = [
   {
     id: "a53d02-cd",
@@ -3660,7 +3767,11 @@ const CASES = [
     role: "tuned",
     quantity: "cp",
     xml: ARCAS.short.xml,
-    pts: Object.entries(ARCAS.short.cp).map(([M, v]) => [+M, v / 100]),
+    // Below Mach 1 the short model is "almost neutral" within ±2° (TN D-4013), a flat spot its own points at 4 to 8°
+    // don't share, and no one knows why: from build 355 those points are left out.
+    pts: Object.entries(ARCAS.short.cp)
+      .filter(([M]) => +M > 1)
+      .map(([M, v]) => [+M, v / 100]),
   },
   {
     id: "arcas-long-cp",
@@ -3838,7 +3949,7 @@ const CASES = [
     role: "check",
     quantity: "cdFore",
     xml: a57Ork(true),
-    pts: A57_BT.map(([M, v]) => [M, v, A57_RE]),
+    pts: A57_BT.filter(A57_WALL).map(([M, v]) => [M, v, A57_RE]),
   },
   {
     id: "a57i09-boattail-pressure",
@@ -3849,7 +3960,7 @@ const CASES = [
     quantity: "cdAftPressure",
     xml: a57Ork(true),
     xmlBody: a57Ork(false),
-    pts: A57_BT.map(([M, , v]) => [M, v]),
+    pts: A57_BT.filter(A57_WALL).map(([M, , v]) => [M, v]),
   },
   ...BOATTAIL_CASES,
   ...E51C06_CASES,
@@ -4069,13 +4180,14 @@ const CASES = [
   {
     id: "aerobee-b2-cp",
     grade: 2,
-    unknown: "read from a contractor's reproduction of the tunnel report; measured at 4° angle of attack",
-    title: "Aerobee 150A sustainer with a 30 in extension (NOL tests, NASA CR-76800): CP, Mach 2.5 to 6.8",
+    unknown: "read from a contractor's reproduction of the tunnel report",
+    title: "Aerobee 150A sustainer with a 30 in extension (NOL tests, NASA CR-76800): CP at 4°, Mach 2.5 to 6.8",
     tier: "wind tunnel (as reproduced)",
     role: "check",
-    quantity: "cp",
+    // figure 35 is marked "α = 4 degrees"; until build 355 it was scored near zero angle
+    quantity: "cpAt",
     xml: AEROBEE_B2_XML,
-    pts: AEROBEE_B2_CP_BASE.map(([M, x]) => [M, (AEROBEE_B2_LEN - x) / AEROBEE_B2_LEN]),
+    pts: AEROBEE_B2_CP_BASE.map(([M, x]) => [M, (AEROBEE_B2_LEN - x) / AEROBEE_B2_LEN, 4]),
   },
   {
     id: "aerobee-b2-cna",
@@ -6205,5 +6317,6 @@ module.exports = {
   ARCAS_CA_SUP,
   ARCAS,
   CASES,
+  errorBand,
   FLIGHTS,
 };

@@ -10,7 +10,7 @@ import { boostId, curBoost, curMotor, firstId, L, motorId, mstats, PROFILE } fro
 import { RANGE_KEYS } from "../files/save.js";
 import { findMotor } from "../motors/clusters.js";
 import { motorStats } from "../motors/motor-files.js";
-import { aero } from "../physics/aerodynamics.js";
+import { aero, radiusAt } from "../physics/aerodynamics.js";
 import { apoRange, lastMC, mcFar95 } from "../physics/monte-carlo.js";
 import { fullStack } from "../physics/staging.js";
 import { coneWindNote } from "./charts.js";
@@ -290,7 +290,12 @@ export function rsoChecks(st, S, m, D, LL) {
       fins = A0.fins || [],
       sq = fins.some((f) => f.edge === "square"),
       full = fins.some((f) => f.edge !== "square"),
-      slim = A0.L / (2 * A0.R) >= 20;
+      slim = A0.L / (2 * A0.R) >= 20,
+      // NACA RM E50D28 and RM L54I03, three tunnels: the app has the RM-10's CP 3.6 to 4.5% of the length too far aft
+      sweptOnTail = fins.some(
+        (f) =>
+          Math.atan2(f.sw, f.s) > (55 * Math.PI) / 180 && radiusAt(A0, f.xLead + f.a) < 0.97 * radiusAt(A0, f.xLead),
+      );
     add(
       "warn",
       sup ? "Supersonic stability" : "Stability near Mach 1",
@@ -306,6 +311,9 @@ export function rsoChecks(st, S, m, D, LL) {
             : full && !sq
               ? " Above Mach 1 these fins use full supersonic theory, which puts the center of pressure up to 7% of the body length ahead of NASA wind-tunnel data for a slender sounding rocket with double-wedge fins and 1–2% ahead for a stubby body with delta fins: on the cautious side."
               : " Above Mach 1, square-edged fins are counted cautiously; the others use full supersonic theory.") +
+        (sup && sweptOnTail
+          ? " This rocket has fins swept back about 55° or more on a tail that narrows. On a NASA research rocket built that way (RM-10), wind tunnels put the center of pressure about half a caliber ahead of this app's estimate from Mach 1.5 to 2: the real margin may be that much smaller."
+          : "") +
         " Leave extra margin, confirm the fins are built as designed, and discuss the flight with your RSO.",
     );
   }

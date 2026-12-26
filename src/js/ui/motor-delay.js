@@ -279,7 +279,7 @@ function nozRender() {
   document.getElementById("noznote").textContent =
     v > 0
       ? `Entered for the ${nm}. The estimate from its thrust is ${fmt(est, "small")} ${u}. Clear the box to use the estimate.`
-      : `Blank: estimated from the ${nm}’s thrust, ${fmt(est, "small")} ${u}. Enter the measured inside diameter of the nozzle’s exit if you have it. It only changes the drag while the motor burns.`;
+      : `Blank: estimated from the ${nm}’s thrust, ${fmt(est, "small")} ${u}. Enter the measured inside diameter of the nozzle’s exit if you have it. It changes the drag while the motor burns and the thrust gained with height, which matters most on large motors and high flights.`;
   document.getElementById("nozsum").textContent = v > 0 ? `nozzle ${fmt(v, "small")} ${u}` : "";
 }
 /* separately mounted motors in the same stage (outboard or pod motors, each in its own mount): each has its own delay,

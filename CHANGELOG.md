@@ -9,8 +9,8 @@ version.
 - **Motor tab:** Motor Delay and Motor temperature are now together in one panel, Motor Settings, which starts
   folded and shows what is set beside its title. Messages that pointed to Motor Delay point to Motor Settings.
 - **Motor tab:** Motor Settings has a new Nozzle exit diameter box. Left blank, the app estimates the size from the
-  motor's thrust as before and shows the estimate greyed in the box; a measured size replaces it. It only changes the
-  drag while the motor burns. The size stays with the motor, is saved in the design file, and each stage of a staged
+  motor's thrust as before and shows the estimate greyed in the box; a measured size replaces it. It changes the drag while
+  the motor burns and the thrust gained as the air thins, over 10% of the apogee on the largest motors. The size stays with the motor, is saved in the design file, and each stage of a staged
   rocket has its own (a three-stage rocket's first stage could not take one from a file before). In a cluster the
   size is one motor's and is used for each motor of that kind; before, a size from a file counted as one nozzle for
   the whole cluster.
@@ -37,6 +37,15 @@ version.
   diameters brought 21 checks closer and moved 12 away; the longer ones and the shapes between bring 16 closer and move 8
   away. The 30 measured flights stay at 6.4%; Falcon 98 (LV-Haack nose) moves most in the second step, by 0.9%. Other
   noses keep the earlier methods.
+- **Drag, flares:** where the body widens behind a tube, the app gave the drag of a cone standing alone above Mach 1. The air
+  meets a flare more like a flat ramp, so short ones have up to twice that. It now follows exact flow theory, checked on
+  two flares measured in a wind tunnel (NASA TM X-653). Only rockets with a flare or a stepped-up fin can that pass Mach
+  1 change: Don't Debate This by 1.5%, Qu8k by 0.9%, lower.
+- **RSO Checklist:** a caution for fins swept back 55° or more on a tail that narrows, above Mach 1. On NASA's RM-10 the app puts
+  the center of pressure about half a caliber too far back.
+- **Validation, reviewed:** six independent reviews of the reports behind the model. Test data that contradicts itself is set
+  aside or graded down, and a check now counts as a match inside the scatter two good tests show between them
+  (VALIDATION.md, "How much weight each check can bear").
 - **Drag, fins:** a square or rounded trailing edge now has its full measured suction from Mach 1 (NACA TN 3819's
   curve), instead of easing into it until Mach 1.2. Square edges measured in flight (NACA RM L50E19a and TN 3550) are
   there by Mach 1; the app had about half of it. Rockets with square or rounded fins that pass Mach 1 come out a little
@@ -50,7 +59,7 @@ version.
   VALIDATION.md has the figures.
 - **Drag, curved tails:** a rocket that is only a nose, tubes and a curved tail is now flown with the tail's own curve; before,
   the tail was turned into a straight cone when the design was read. The tail's pressure drag on three measured bodies is 0.001
-  to 0.011 off, from 0.016 to 0.050. The base drag behind a curved tail now follows how steeply it ends (NACA RM L51F29): 0.001
+  to 0.011 off, from 0.016 to 0.050. The base drag behind a curved tail is lower than behind a cone of the same size (NACA RM L51F29): 0.001
   to 0.011 off on five bodies, from 0.002 to 0.016. Straight tail cones, and all 30 measured flights, don't change.
 - **Drag, tails close behind a nose:** the air behind a nose is still below outside pressure and pulls on a tail that follows
   within about 6 diameters. The app now counts it from about Mach 1. Against CFD of nine whole bodies (SU2, in

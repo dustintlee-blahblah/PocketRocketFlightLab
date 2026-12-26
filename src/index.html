@@ -428,7 +428,7 @@ Opening an OpenRocket or RockSim file sets it from the file's motor (a RASAero f
       <div class="grid" id="g-motortemp"></div>
       <div class="bldh">Nozzle<button class="ib" type="button" data-learn="dragmodel" data-title="Nozzle exit diameter" data-info="The inside diameter of the motor's nozzle at its exit, the wide end the flame comes out of. Measure straight across the opening with calipers or a ruler.
 
-While the motor burns, its exhaust fills this part of the rocket's base, and that part has no base drag. So the setting only changes the drag during the burn: a wider nozzle means a little less drag and a slightly higher flight. After burnout it has no effect.
+While the motor burns, its exhaust fills this part of the rocket's base, and that part has no base drag. The size also sets how much thrust the motor gains with height. Thrust curves are measured near sea level; in thinner air the exhaust meets less pressure across the nozzle's exit, so the motor pushes harder, and a wider exit gains more. On a small motor and a low flight both effects are slight. On a large motor flying to tens of thousands of feet the extra thrust can be worth over 10% of the apogee, so measure the nozzle for those. After burnout the setting has no effect.
 
 Leave it blank and the app estimates the diameter from the motor's thrust; the estimate shows greyed in the box. Motor makers don't publish this size, so a measurement is better than the estimate. In a cluster the size is one motor's, used for each motor of the same kind.
 

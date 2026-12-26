@@ -82,7 +82,7 @@ The code is in `src/js/physics/drag-model.js`.
 | above 1                                            | Bonney's cone correlation (Fleeman, _Tactical Missile Design_); blunt shapes by modified Newtonian.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | A flat face with nothing ahead of it (a flat nose) | 0.8 × stagnation pressure on its area.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | A step up behind a narrower section                | The flow leaves the wall ahead of a step and rides over a pocket of slow air, so the face feels far less than stagnation pressure, and less again when the step is short beside the boundary layer. Above Mach 1.6: NASA TN D-8040 (Patel and Czarnecki, 1975), figure 15, the face's drag coefficient against the step's height over the boundary layer's thickness, measured at Mach 1.61 and 2.20 (0.58 and 0.44 for a tall step, 0.32 and 0.23 at a tenth of the boundary layer), with the report's tall-step theory to Mach 6. Below Mach 0.9: Hoerner, chapter V, figure 10, 0.40 on the mean dynamic pressure the boundary layer leaves the step. Blended between. Where the narrower section is under half the wider one's radius it is blended toward the flat face (a guess: nothing here measures a slim body ahead of a blunt face). |
-| A flare behind a narrower section                  | As above for shoulders, but never more than a flat step of the same height: Bonney's cone correlation runs past stagnation pressure on short, steep flares.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| A flare behind a narrower section                  | A cone standing alone as above, plus a share of what a flat ramp of the same angle has over it (exact oblique shock): 1/(1 + 0.44·x^0.46/k²), x the flare's length over β times the tube's radius, k the tube's radius over the flare's end radius. Fitted to 193 solutions of the exact frictionless flow (`tools/flare-drag`), 4% off on average where the cone alone is 25%; checked on NASA TM X-653's flares (gap 22). Only where a tube of the flare's own starting width is ahead. The added part fades in a straight line to none at Mach 1 from Mach 1.5 (or 0.1 above where the shock leaves the corner), and takes a step's measured relief inside the boundary layer (NASA TN D-8040). Never more than a flat step of the same height.                                                                                               |
 
 ### Boattails (sections that shrink)
 
@@ -510,6 +510,13 @@ Nothing in RASAero II's transonic band is a method to adopt.
    under thrust behind a boattail with a large nozzle and too little on a blunt base with a small one; which way
    and how much depends on the nozzle's size, the jet's pressure and the afterbody (also NACA RM E54D02 on
    parabolic afterbodies and RM E54L14 on a multi-jet base at Mach 1.9, both read in summary only). No method was taken from these.
+   A third test says the same as RM L58A27 with a real motor (NACA RM L54C16, found Dec 25 in a report used here only for
+   its coasting data): solid propellant, Mach 1.59, nozzle 0.435 of the base across. The base pressure coefficient falls
+   by up to 0.175 on the square-ended model and 0.125 on the boattailed ones near a jet pressure equal to the outside
+   air's, and on the boattailed ones is back to its coasting value at twice the outside pressure. A trial that doubles the suction around the nozzle takes 1
+   to 4% off most of the 30 apogees and up to 14%. RM L58A27 found 40% less base drag with the nozzle sticking out a third
+   of a diameter, and hobby nozzles are smaller than either test's. Nothing changed: it needs a flight's acceleration
+   during the burn.
 3. **Transonic center of pressure: not a Mach effect (build 351 audit).** The Arcas short model's CP read about 4–5%
    of length ahead of the app's at Mach 0.8–0.9. Re-reading NASA TN D-4013 shows why: its "−2° ≤ α ≤ 2°" CP comes
    from a range where that model's fins add little lift and the pitching moment is almost flat (figure 7(c); the
@@ -542,7 +549,13 @@ Nothing in RASAero II's transonic band is a method to adopt.
    support it: there the lift is set by the cross-section at the fins' trailing edge, π(s² − a² + a⁴/s²), which for
    the Arcas grows when the body narrows under fin roots that follow it down (a = 1.125 → 0.712 in: +6.8%), so it
    would call for more carryover there, not less. Four rockets don't make a method, and a fraction of the carryover
-   would be a fitted factor, so the subsonic model is unchanged. Its CP errors below Mach 1 run from 7% forward to
+   would be a fitted factor, so the subsonic model is unchanged.
+   **That reason is weaker than it looked (review, Dec 25).** Report 1307's own figures 18 and 19 have about twenty
+   subsonic wing-bodies within 10% with the carryover in, and at 8° the Arcas models' CP is at 76 to 79% of the length,
+   where the app has 70 to 72% and would have 75 to 77% with it: only the flat spot within ±2° speaks against it, and no
+   one knows its cause. Against it: pitch rates logged on one hobby rocket, which already run 5 to 10% below the app's.
+   Adding it would raise the margins shown by about 0.7 caliber, so it waits for a rocket with both a gyro log and a
+   measured (swing-test) inertia. Its CP errors below Mach 1 run from 7% forward to
    5% aft of length; the ± on the stability margin (4.1%, all finned CP measurements) covers that spread.
 5. **Body lift above Mach 1.** The nose-cylinder charts stop at the first change of diameter, so a boattail keeps
    its slender-body value at every speed: MIL-HDBK-762's supersonic boattail chart (figure 5-18) is cut off in the
@@ -891,7 +904,7 @@ Nothing in RASAero II's transonic band is a method to adopt.
     is right on the RM-10 above Mach 1.6 and fails below 1.4.
     RM L51L03's whole rocket then read 9–16% too much above Mach 1.2 (12–19% with (f)). Its figure 11 says where, at Mach
     1.4: body friction 0.055 against about 0.04 (what the report has left over once the other parts are taken off), the
-    nose 0.026 against 0.015 by characteristics, the tail 0.147 against 0.157 measured and 0.134 by characteristics,
+    nose 0.026 (0.022 since the CFD tables, as exact theory has it) against 0.015 by a coarse hand calculation, the tail 0.147 against 0.157 measured and 0.134 by characteristics,
     the fins 0.061 against about 0.05, the base within 0.003. So the excess is spread over the nose, the fins and
     the friction, not in the tail. The report adds that the one model with pressure orifices had about 20% more drag than
     the three whose mean is plotted. None of the 30 measured flights has a curved tail.
@@ -914,7 +927,7 @@ Nothing in RASAero II's transonic band is a method to adopt.
     1.98; the CFD tables have 0.019.
     (g) _Curved tails below Mach 1 (Dec 25)._ The share of the Mach 1.05 drag that a tail has below Mach 1 was fitted to
     cones, whose corner at the start chokes the air early. A tail that leaves the tube smoothly keeps a low drag to about
-    Mach 0.9 and then climbs to Mach 1.05. The shape of that climb is from RM A57I09's S-shaped tail (shares of 0.02 at
+    Mach 0.9 and then climbs to Mach 1.05. The shape of that climb was first taken from RM A57I09's S-shaped tail (shares of 0.02 at
     Mach 0.9, 0.28 at 0.95, 0.48 at 0.97, 0.80 at 1.0). RM L51L03's parabolic tail was read afterwards (figure 11(a), check
     case `l51l03-body-pressure`): its body's pressure drag at Mach 0.8 to 0.93 was up to 0.034 too much in the app and is
     now 0.003 to 0.009 too little, 0.021 too little at Mach 0.95 and right at 0.98 and 1.02. It also shows the 0.15 floor
@@ -923,7 +936,9 @@ Nothing in RASAero II's transonic band is a method to adopt.
     Mach 1.05 the same body's pressure drag reads 0.023 to 0.037 too much, but the report's nose drag there is negative,
     which it calls impossible, and SU2 has 0.177 at Mach 1.4 against the app's 0.180 and 0.151 measured. Still
     open: short, steep cones have too little drag at Mach 0.9 to 1.05 (0.023 to 0.045 below SU2 on one 1.78 diameters long
-    closing to 0.44).
+    closing to 0.44). A57I09's shares are of its
+    Mach 1.05 value, which that tunnel's walls had raised (its points from Mach 1.0 to 1.2 are no longer scored), so what
+    the climb rests on is RM L51L03 and SU2, not A57I09.
 17. **Lift of swept fins on a tapering afterbody: still too much, and the CP too far aft.** Until build 341 every
     fin had thin-airfoil theory's lift slope above Mach 1, 4/β with a rectangular wing's tip loss. That is right
     for an unswept fin and for any fin well past its Mach line, and too much for a swept fin whose leading edge is
@@ -1185,6 +1200,20 @@ Nothing in RASAero II's transonic band is a method to adopt.
     not the reason: NACA Report 1109 (Chapman, Wimbrow and Kester) covers that ratio for these fins and found the
     base pressure of a blunt trailing edge insensitive to it below Mach 3.1. That leaves the fins' friction and the
     rounded leading edge (gap 19).
+
+22. **Flares behind a tube (Dec 25, 2026; changed in build 355).** The app gave a widening section the drag of a cone
+    standing alone. Behind a tube the air turns first as along a flat ramp, with two to four times a cone's pressure,
+    and a short flare never gets back to the cone's: a 10° flare from 0.8 of its end diameter has 0.23, 0.20 and 0.14 on
+    its added area at Mach 1.75, 2 and 3 behind a long tube, against 0.11, 0.11 and 0.09 for the cone. The measurements
+    (NASA TM X-653, figure 4(c), in the library before but used only for stability) sit between the two, because its
+    models had their flares 2 diameters behind the nose, whose low pressure reaches them. Given the 20° model's real
+    shape the exact solver has 0.402, 0.316 and 0.273 at Mach 1.97, 2.94 and 4.05; measured 0.388, 0.335 and 0.264. The
+    app doesn't count that nose effect (0.03 less behind 2 diameters of tube, half that behind 3.4), so on those models
+    it is too high: check cases `x653-flare-10` 0.030 (0.038 with the lone cone) and `x653-flare-20` 0.073 (0.094) on the
+    body's cross-section. Below Mach 1.5 there is no theory for it here, and one report: the 10° flare has 0.187 and
+    0.179 at Mach 1.2 and 1.4 on its added area, the app 0.19 and 0.22. On the flights it moves Don't Debate This from
+    12.4% to 13.7% too low and Qu8k from 14.8% to 13.8% too high; the other 28 by nothing. Their flares are fin cans'
+    ramps, a tenth of the boundary layer high; the relief used for that was measured on steps, not ramps.
 
 ## Further reading for the open gaps
 
