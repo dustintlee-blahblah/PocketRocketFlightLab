@@ -577,8 +577,14 @@ h2 {
   font: 500 0.85rem/1.3 var(--f-body);
   color: var(--muted);
 }
+.aporaw + .aporaw {
+  margin-top: 3px;
+}
 .aporaw .ib {
   margin-left: 5px;
+}
+.aporaw .nw {
+  white-space: nowrap;
 }
 .aporaw b {
   color: var(--ink);

@@ -427,6 +427,8 @@ const ok = (what, cond, got) => {
     out.want = toDisp(t, "alt");
     out.small = document.getElementById("aporaw").hidden ? "" : document.getElementById("aporawv").textContent;
     out.wantSmall = toDisp(read, "alt");
+    out.nar = document.getElementById("aponar").hidden ? "" : document.getElementById("aponarv").textContent;
+    out.wantNar = toDisp((read * 308.15) / 288.15, "alt");
     out.k = {
       raw: await fit({ apo: read }),
       corrected: await fit({ apo: t, apoKind: "corrected" }),
@@ -467,6 +469,7 @@ const ok = (what, cond, got) => {
     Math.abs(num(m.small) - m.wantSmall) < 1 && /−9%/.test(m.small),
     m,
   );
+  ok("Results: the NAR contest height is under that", Math.abs(num(m.nar) - m.wantNar) < 1, m);
   ok("a raw reading calibrates to the true drag", Math.abs(m.k.raw - 1) < 0.01, m.k);
   ok(
     "corrected and GPS heights aren't corrected again",

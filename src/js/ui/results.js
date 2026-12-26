@@ -11,7 +11,7 @@ import { renderTitle } from "../files/unsaved-changes.js";
 import { renderFlightLog } from "../flightlog/flight-log.js";
 import { flightBoost, flightFirst, flightMotor } from "../motors/clusters.js";
 import { stability } from "../physics/aerodynamics.js";
-import { baroReading } from "../physics/atmosphere.js";
+import { baroReading, narHeight } from "../physics/atmosphere.js";
 import { mcAuto, renderApoTol, renderMC } from "../physics/monte-carlo.js";
 import { noseWeightPlan } from "../physics/nose-weight.js";
 import { simulate } from "../physics/simulate.js";
@@ -116,6 +116,7 @@ export function renderResults() {
     renderDragHints();
     document.getElementById("orkref").hidden = true;
     document.getElementById("aporaw").hidden = true;
+    document.getElementById("aponar").hidden = true;
     return;
   }
   document.getElementById("stats").hidden = false;
@@ -167,11 +168,13 @@ export function renderResults() {
     ref.textContent = `${D.refSource || "OpenRocket"} file reports ${fmt(D.orkApogee, "alt")} ${uname("alt")}${D.orkMotor ? " on " + D.orkMotor : ""}; this run is ${diff >= 0 ? "+" : ""}${diff.toFixed(0)}%.`;
   } else ref.hidden = true;
   {
-    // under the true apogee, what a barometric altimeter would show for it in this air
+    // under the true apogee, what a barometric altimeter would show for it in this air, and what NAR contests score then
     const br = document.getElementById("aporaw"),
       baro = st.error || !(st.maxAlt > 0) ? 0 : baroReading(L, st.maxAlt),
       pc = baro ? (baro / st.maxAlt - 1) * 100 : 0;
-    br.hidden = !(baro > 0);
+    br.hidden = document.getElementById("aponar").hidden = !(baro > 0);
+    if (baro > 0)
+      document.getElementById("aponarv").textContent = `${fmt(narHeight(baro, L.tempC), "alt")} ${uname("alt")}`;
     if (baro > 0)
       document.getElementById("aporawv").textContent =
         `${fmt(baro, "alt")} ${uname("alt")}${Math.abs(pc) >= 0.5 ? ` (${pc > 0 ? "+" : "−"}${Math.abs(pc).toFixed(Math.abs(pc) < 1 ? 1 : 0)}%)` : ""}`;

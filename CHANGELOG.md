@@ -23,7 +23,7 @@ version.
   the altimeter already corrected, a GPS height, or one worked out from an accelerometer can be marked as such and is left
   alone; importing a log recognizes them by the column's name. A calibration fitted before
   this says so and can be refitted.
-- **Flight Log:** the height NAR contest rules score is given too (the reading × (273.15 + °C) / 288.15), in the flight's
+- **NAR contest height:** the height NAR contest rules score is given too (the reading × (273.15 + °C) / 288.15), on Results, in the flight's
   details, Flight vs prediction and the CSV. It leaves out the field's elevation, so the drag isn't calibrated to it.
 - **Flight Log:** a logged flight keeps the pressure, humidity and temperatures aloft of its own day; flying it again used
   the current weather's. Importing a log asks for the temperature at the pad.
