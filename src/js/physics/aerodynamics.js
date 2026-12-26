@@ -27,8 +27,10 @@ import { noseTableCd } from "./nose-tables.js";
    Fin edges: stagnation pressure on blunt leading edges (isentropic below Mach 1, Rayleigh pitot above), sweep by the
      independence principle; rounded edges from measured cylinder front halves (NACA TN 2960, NASA CR-149372) and
      modified Newtonian theory above Mach 1.5; Ackeret thin-airfoil wave drag for sharp sections. Blunt trailing
-     edges (square and rounded) below Mach 1: Hoerner's two-dimensional base drag, 0.135/∛C_f (ch. 3).
-   Rail buttons and lugs: Hoerner protuberance drag (Newtonian cylinder above Mach 1), scaled by the 1/7-power turbulent
+     edges (square and rounded) below Mach 1: Hoerner's two-dimensional base drag, 0.135/∛C_f (ch. 3), more on
+     thick ones (TE_THICK).
+   Rail buttons: measured short cylinders on a wall, easing to a long cylinder's drag by Mach 1.2 (buttonCd); lugs:
+     Hoerner protuberance drag; both scaled by the 1/7-power turbulent
      boundary-layer profile.
    Other protuberances (cameras, switch boxes, shrouds): Hoerner's coefficients for three-dimensional protuberances
      (ch. 5, figure 13; a sloped-front box from his steps on a wall, figure 10), scaled the same way.
@@ -1128,18 +1130,35 @@ function plateCf(Re, Lc, k, M, mode, wall) {
   return (smoothCf + w * Math.max(roughCf - smoothCf, 0)) * vanDriestRatio(M, Re, wall);
 }
 /**
- * Drag coefficient of a short cylinder in crossflow (a rail button), on its frontal area.
+ * Drag coefficient of a long cylinder in crossflow, on its frontal area.
  * @param {number} M Mach number
  * @returns {number}
  */
 function cylinderCd(M) {
-  // cylinder in crossflow (rail button): Hoerner's subsonic 1.2 scaled by stagnation pressure;
+  // Hoerner's subsonic 1.2 scaled by stagnation pressure;
   // supersonic by modified Newtonian (2/3·Cp,max) plus base pressure, blended over Mach 1.0–1.3
   const sub = (m) => 1.2 * stagCp(Math.min(m, 1)),
     sup = (m) => (2 / 3) * stagCp(m) + fleemanBase(m);
   if (M <= 1) return sub(M);
   const t = smooth01((M - 1) / 0.3);
   return (1 - t) * sub(1) + t * sup(M);
+}
+/* Rail buttons. Air also spills over the free end of a stub about as tall as it is wide, which below the speed of sound
+   takes off more than a third of a long cylinder's drag. Five wind tunnels measured 0.70 to 0.79 on such cylinders
+   taller than the wall's boundary layer at low speed (tabulated by Pattenden, University of Southampton thesis), and a 42 mm rocket flown
+   from a tower and then with two 1010 buttons, twice each, gives 0.74 ± 0.22 on the boundary layer's mean dynamic
+   pressure at Mach 0.27–0.38 (Karbon, NAR R&D report, 2026). The relief fades through Mach 1: the pressures Robertson
+   (Wyle Laboratories WR 69-3, 1969) measured round a wall cylinder as tall as wide make 0.65, 1.01, 1.23, 1.21 and 1.18 at
+   Mach 0.8, 1, 1.2, 1.4 and 1.6, where the long cylinder's formula in its boundary layer gives 1.21, 1.45, 1.17, 1.11 and
+   1.13. So 0.75 in place of 1.2 to Mach 0.8, eased back to the long cylinder's by Mach 1.2. */
+const STUB_RELIEF = 0.75 / 1.2;
+/**
+ * Drag coefficient of a rail button, on its frontal area, before the boundary-layer factor (blFactor).
+ * @param {number} M Mach number
+ * @returns {number}
+ */
+function buttonCd(M) {
+  return mix(STUB_RELIEF, 1, smooth01((M - 0.8) / 0.4)) * cylinderCd(M);
 }
 /* ---------- a step up in diameter ----------
    The face of a step facing the flow, behind a narrower section. The flow leaves the wall ahead of the step and
@@ -2091,12 +2110,36 @@ function kinVisc(atm) {
    larger of the 2-D value and the two-dimensional base coefficient; across Mach 0.95–1 that is blended into NACA
    TN 3819's measured two-dimensional base pressure (fig. 5), which governs above. (Until build 354 Hoerner's value
    was scaled down across that range and the larger of the two taken, which let the drag dip by up to a fifth
-   between Mach 0.95 and 1.05 before rising again.) */
+   between Mach 0.95 and 1.05 before rising again.)
+   Hoerner's rule was fitted to thin edges buried in thick boundary layers, and thicker edges measure more. Measured
+   suction over the rule's, by the edge's thickness over the chord: about 1 at 1.4% (0.6 with a rough skin, 1.4 smooth) and 1.25 to
+   1.7 at 4% (NACA TN 2074); 1.5 at 2.7% and 1.8 at 4% (TN 3550, each blunt wing less the sharp one); 1.5 at 6% (RM L50E19a,
+   likewise); 1.9 at 10% (ARC R&M 3427). TE_THICK follows them. */
 /* Checked against NACA TN 2074 (Smith & Schaefer, 1950): NACA 0012 sections cut off square at the rear, trailing
    edges 0.68, 1.40 and 4.01% of chord, Reynolds number 6 million. With the 0012's own drag as the friction ahead, the
    formula gives the measured base drag of the 0.68% edge, and reads 29% and 20% low for the 1.40% and 4.01% edges;
    the body correlation it replaces (0.12) read 60% low on the thickest. */
 const FIN_TE_2D = true;
+/* [edge thickness over the mean chord, factor on Hoerner's two-dimensional base drag], held flat past both ends */
+const TE_THICK = [
+  [0.015, 1],
+  [0.04, 1.6],
+  [0.06, 1.7],
+  [0.1, 1.9],
+];
+/**
+ * Factor on Hoerner's base drag for the thickness of a blunt trailing edge.
+ * @param {number} tc edge thickness over the chord
+ * @returns {number}
+ */
+function teThickFactor(tc) {
+  let [x0, y0] = TE_THICK[0];
+  for (const [x, y] of TE_THICK) {
+    if (tc <= x) return x > x0 ? mix(y0, y, Math.max((tc - x0) / (x - x0), 0)) : y;
+    [x0, y0] = [x, y];
+  }
+  return y0;
+}
 /* rounded trailing edges: the flow still breaks away from a rounded edge, but a little later and into a slightly
    narrower wake. NASA TN D-6637 (Prust & Helon, 1972) measured round and square trailing edges of the same thickness
    (11% of the throat width) on turbine stator blades: the round edge added 0.9 points of loss over a sharp edge, the
@@ -2115,7 +2158,7 @@ function finTeCp(M, cb, cf, f) {
   const w = edge2DW(M);
   if (!FIN_TE_2D || w >= 1 || !(cf > 0) || !(f.t > 0)) return cb;
   const cfx = (cf * 2 * f.mac) / f.t;
-  return mix(Math.max(cb, 0.135 / Math.cbrt(cfx)), cb, w);
+  return mix(Math.max(cb, (teThickFactor(f.t / f.mac) * 0.135) / Math.cbrt(cfx)), cb, w);
 }
 /**
  * A round of radius r on the leading edge of a sharp section (a beveled fin or a double wedge), tangent to the section's
@@ -2443,7 +2486,7 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
   }
   for (const bt of A.buttons)
     if (bt.cdo > 0) ovr += bt.cdo;
-    else pressure += (cylinderCd(M) * blFactor(bt.h, bt.x, v, nu) * bt.front) / S;
+    else pressure += (buttonCd(M) * blFactor(bt.h, bt.x, v, nu) * bt.front) / S;
   for (const b of A.bumps || []) if (!b.fly) pressure += (bumpCd(b, M) * blFactor(b.h, b.x, v, nu) * b.front) / S; // a fly-away guide is gone in flight
   for (const lg of A.lugs) {
     if (lg.cdo > 0) {

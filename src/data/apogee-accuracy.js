@@ -12,8 +12,8 @@ export const APO_ACCURACY = {
       lo: 0,
       hi: 0.8,
       n: 9,
-      mean: -0.0126,
-      sd: 0.0403,
+      mean: -0.0129,
+      sd: 0.0391,
       k68: 1.1242,
       k90: 1.9601
     },
@@ -21,8 +21,8 @@ export const APO_ACCURACY = {
       lo: 0.8,
       hi: 1.2,
       n: 7,
-      mean: 0.0029,
-      sd: 0.0829,
+      mean: -0.0038,
+      sd: 0.084,
       k68: 1.1659,
       k90: 2.0773
     },
@@ -30,8 +30,8 @@ export const APO_ACCURACY = {
       lo: 1.2,
       hi: 99,
       n: 9,
-      mean: -0.0377,
-      sd: 0.0814,
+      mean: -0.0378,
+      sd: 0.0817,
       k68: 1.1242,
       k90: 1.9601
     }

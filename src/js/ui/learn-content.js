@@ -619,12 +619,12 @@ export function learnChapters() {
         `<li><b>Sharp edges</b> (airfoil, beveled, double wedge): above the drag rise, wave drag from linear theory for the fin's own outline and section. Short, steep bevels cost more, and sweeping an edge behind the Mach line costs less.</li>` +
         `<li><b>A small round on a sharp edge</b> (the leading-edge radius): what the round adds over the sharp wedge it replaces, by modified Newtonian theory.</li>` +
         `<li><b>Through Mach 1:</b> a measured correlation of 22 wings (NACA Report 1253). A short, stubby fin's drag rises later and peaks lower than a long one's.</li>` +
-        `<li><b>Square and rounded trailing edges</b> leave a small base behind them and take base drag on that area.</li>` +
+        `<li><b>Square and rounded trailing edges</b> leave a small base behind them and take base drag on that area, more of it when the edge is thick for the fin's chord.</li>` +
         `<li><b>Sweep</b> delays everything: the edges feel only the part of the airspeed normal to them.</li></ul>` +
         `<p class="eq">C<sub>D,wave</sub> = K (t/c)² / β,&nbsp;&nbsp; β = √(M² − 1)</p>` +
         `<p>The fin's wave drag on its own area: t/c is the thickness over the chord, K = 4 for a double wedge, 16/3 for an airfoil, and 10 for a beveled fin with 20% bevels. A fin's drag starts to rise at its drag-divergence Mach number, about 0.96 − 1.5·(t/c): around Mach 0.87 for a 6%-thick fin.</p>` +
         `<h3>Rail buttons, lugs and other bumps</h3><p>Anything sticking out of the body adds drag, but less than its size suggests: it sits partly inside the slow air of the boundary layer. The app reduces each item's drag by how deep it sits, using the standard 1/7-power profile of a turbulent boundary layer.</p>` +
-        `<ul><li><b>Rail buttons:</b> a short cylinder across the flow, a drag coefficient of 1.2 on its frontal area below the speed of sound (Hoerner), rising toward modified Newtonian theory above Mach 1.3.</li>` +
+        `<ul><li><b>Rail buttons:</b> a stub about as tall as it is wide, a drag coefficient of 0.75 on its outline at low speed, as wind tunnels and one rocket flown with and without them measured. It nearly doubles through Mach 1, then follows modified Newtonian theory above Mach 1.3.</li>` +
         `<li><b>Launch lugs:</b> pressure on the front face, base drag on the back, and friction through the bore.</li>` +
         `<li><b>Cameras, switch boxes and shrouds</b> (the Protuberance part): Hoerner's measured coefficients for boxes, cylinders and streamlined blisters. A bare 1 in cube on a 4 in rocket adds about 0.09 to Cd; a streamlined one the same size, about 0.005 below Mach 1.</li></ul>` +
         `<p>Items on one side of the body also push the rocket slightly sideways, and the app includes that turn in the flight.</p>` +
@@ -737,7 +737,7 @@ export function learnChapters() {
         `</tbody></table></div>` +
         `<p>The table is where real apogees landed against the app's prediction (negative: lower), over ${APO_ACCURACY.flights} flights from Mach 0.55 to 3.6 measured by altimeters, GPS, accelerometers and optical tracking. With this few flights the ranges are prediction intervals for one more flight: Student's t for that many flights, widened by √(1 + 1/n). They are the ranges behind the ± on Results and the waiver check, and they are worked out again from the flights whenever flights are added (five 1988–89 optical-tracking flights are compared but left out: two of them, one design on one motor, were measured 18% apart, and another's tracking error was 11.7%).</p>` +
         `<ul><li><b>Below Mach 0.8</b> the app is closest: drag here is mostly friction and base drag, both well measured.</li>` +
-        `<li><b>Mach 0.8 to 1.2</b> is the hardest band for every simulator: shocks come and go, and only measurements cover it. One flight (Raven, 22% under its prediction) sets much of this band's spread.</li>` +
+        `<li><b>Mach 0.8 to 1.2</b> is the hardest band for every simulator: shocks come and go, and only measurements cover it. One flight (Raven, 18% under its prediction) sets much of this band's spread.</li>` +
         `<li><b>Above Mach 1.2</b> the app has tended to predict high. The cause is being looked for in the drag model itself, rather than covered with a correction factor.</li></ul>` +
         `<p>Other checks: drag against NACA and NASA wind-tunnel and free-flight data within about 10% from Mach 1.2 to 3; the CP of nine finned rockets within 3.8% of length; and OpenRocket's own example files flown side by side.</p>` +
         tryIt(
