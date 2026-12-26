@@ -32,7 +32,9 @@ How it chooses:
 **Corrections.** `corrections.json` lists entries of the database that are wrong, each with what the database says, what
 it should say and the sources (the maker's data sheet or the certified figures, and a second one). They are put in on
 every build. One is applied only while the database still says what it said when it was checked; otherwise it is
-reported and skipped, to be looked at again. The propellant mass of a Cesaroni motor here is what it loses (loaded less
+reported and skipped, to be looked at again. A correction can also give the total impulse (`impulse`): the curve keeps its
+shape and burn time and its thrust is scaled. That is only for a motor with evidence of its own (the J570W: certified
+figure and two rockets with accelerometers); a certified figure alone is not always better than the curve. The propellant mass of a Cesaroni motor here is what it loses (loaded less
 burned-out weight, so the delay grain too), as in the database's other Cesaroni entries.
 
 Motors whose ids change keep working through `src/data/old-motor-ids.js`, which the script rewrites: each old id
@@ -41,7 +43,7 @@ points at the same motor (same brand and diameter, the same name or common name,
 
 ## The catalog shipped now
 
-1,126 motors from OpenRocket's database version 20260920070751, ten of them corrected and one repeat left out
+1,126 motors from OpenRocket's database version 20260920070751, eleven of them corrected and one repeat left out
 (`corrections.json`): AeroTech 319, Cesaroni 309, AMW 87, Contrail 67,
 Loki 63, Gorilla 52, Hypertek 47, Kosdon 30, Estes 25, Ellis Mountain 24, Quest 19, Sky Ripper 17, Apogee 12,
 Klima 9, RATT Works 9, West Coast Hybrids 6, Roadrunner 5, Tendera 5, Historical 4, Propulsion Polymers 4,

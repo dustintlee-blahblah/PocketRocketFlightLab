@@ -46,6 +46,9 @@ version.
   the Quest D8 weighed 454 g instead of 45.6 g. The J425BS, a repeat of the 784J425 with its thrust in the wrong
   unit, is gone, and designs that use it get the 784J425. All other Cesaroni motors with a data sheet were compared too.
   The corrections are kept in `tools/motor-catalog/corrections.json` and put in again whenever the list is updated.
+- **Motors, AeroTech J570W:** 6% less total impulse (973 N·s, its certified figure, instead of 1,034), 902 g loaded and 536 g
+  of propellant. Its only test curve was too strong: accelerometers on two college rockets measured 954 and about 890 N·s. A
+  rocket on this motor now flies 4 to 6% lower.
 - **Drag, noses:** the pressure drag of noses 2 to 10 diameters long now comes from CFD, up to Mach 3: 71 noses (cones,
   ogives, Von Kármán, LV-Haack, parabolic, ½ and ¾ power, ellipsoids; parabolic ones to 15 diameters) at eleven Mach
   numbers, solved in SU2 and checked against exact cone theory. The scripts are in `tools/su2-nose-tables`. Against noses

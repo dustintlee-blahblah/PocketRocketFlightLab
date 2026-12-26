@@ -1,8 +1,9 @@
 ; Thrust curves for the measured flights in validation/cases.js (FLIGHTS), copied from
 ; data/RASAero/RASAero_Motors.eng in OpenRocket's motor database (https://github.com/openrocket/motor-database,
 ; GPLv3), which is the motor list RASAero II ships with. Using RASAero's own curves keeps the comparison with
-; RASAero's predictions about the aerodynamics, not the motor data. One change: the historical Aerotech J125's
-; weights, which that list gives as a few grams (noted at the motor).
+; RASAero's predictions about the aerodynamics, not the motor data. Two changes: the historical Aerotech J125's
+; weights, which that list gives as a few grams (noted at the motor), and the J570W, whose curve held 1,033.8 N s:
+; scaled to its certified 973.1 N s, with its certified weights (tools/motor-catalog/corrections.json).
 I284W 38 298 10 0.3136 0.55552 AT 
 0.033 370.682
 0.103 483.606
@@ -31,32 +32,32 @@ I284W 38 298 10 0.3136 0.55552 AT
 1.732 10.365
 1.803 0
 ;
-J570W 38 479 0 0.547904 0.886144 AT 
-0.039 1149.8
-0.119 1042.85
-0.199 960.891
-0.279 900.02
-0.36 837.772
-0.441 792.834
-0.521 735.51
-0.602 685.857
-0.682 649.599
-0.762 608.757
-0.844 597.35
-0.924 568.934
-1.004 548.552
-1.084 505.08
-1.165 484.626
-1.246 452.328
-1.326 362.439
-1.406 297.973
-1.487 262.381
-1.568 195.696
-1.648 156.733
-1.729 124.649
-1.809 113.749
-1.89 69.812
-1.971 46.023
+J570W 38 479 0 0.5358 0.902 AT 
+0.039 1082.25
+0.119 981.587
+0.199 904.443
+0.279 847.148
+0.36 788.557
+0.441 746.258
+0.521 692.302
+0.602 645.566
+0.682 611.438
+0.762 572.995
+0.844 562.258
+0.924 535.512
+1.004 516.327
+1.084 475.409
+1.165 456.156
+1.246 425.756
+1.326 341.147
+1.406 280.468
+1.487 246.967
+1.568 184.2
+1.648 147.526
+1.729 117.326
+1.809 107.067
+1.89 65.711
+1.971 43.319
 2.052 0
 ;
 K550W 54 410 0 0.919744 1.48736 AT 

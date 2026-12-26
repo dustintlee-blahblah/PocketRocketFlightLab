@@ -172,10 +172,14 @@ def correct(rows, fixes):
             log.append(f"    NOT APPLIED, {len(hit)} entries: {name}")
             continue
         r = hit[0]
-        if "now" in c and all(r[k] == v for k, v in c["now"].items()):
+        imp = c.get("impulse")  # {"was", "now"}, N s: the curve keeps its shape and burn time, its thrust is scaled
+        I = impulse(r["t"], r["f"])
+        if "now" in c and all(r[k] == v for k, v in c["now"].items()) and (not imp or abs(I - imp["now"]) <= 0.1):
             log.append(f"    already right: {name}")
             continue
         off = {k: r[k] for k, v in c["was"].items() if abs(r[k] - v) > 0.05}
+        if imp and abs(I - imp["was"]) > 0.5:
+            off["impulse"] = round(I, 1)
         if off:
             log.append(f"    NOT APPLIED, the database now says {off}: check it again: {name}")
             continue
@@ -188,6 +192,8 @@ def correct(rows, fixes):
             rows = [x for x in rows if x is not r]
             log.append(f'    left out, the same motor as {c["same_as"]}: {name}')
             continue
+        if imp:
+            r["f"] = [round(x * imp["now"] / I, 4) for x in r["f"]]
         r.update({k: float(v) if isinstance(v, (int, float)) else v for k, v in c["now"].items()})
         log.append(f"    corrected: {name}")
     return rows, same, log
