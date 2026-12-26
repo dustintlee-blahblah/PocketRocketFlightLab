@@ -2,6 +2,7 @@
  * Reading altimeter files (see the note below): the columns, their units, and the flight's figures (apogee, speeds,
  * descent rates, events) worked out from them.
  */
+import { stdHeight } from "../physics/atmosphere.js";
 /* ---------- altimeter files: Featherweight, Altus Metrum, Eggtimer, PerfectFlite or any text/CSV log ----------
    The file's columns are found from its own header: a time column, an altitude (or pressure) column and, if there is one,
    a velocity column. The units come from the header or the brand's usual units, and everything is shown for checking first. */
@@ -394,12 +395,8 @@ export function altCompute(P, map) {
   if (map.isP) {
     const p0 = [...Hh.slice(0, Math.min(10, Hh.length))].sort((a, b) => a - b)[Math.min(10, Hh.length) >> 1];
     if (!(p0 > 0)) return { error: "The pressure column doesn't look like pressure." };
-    /**
-     * Height from pressure (standard atmosphere).
-     */
-    const hs = (p) => 44330.8 * (1 - Math.pow(p / 101325, 0.1902632)),
-      z0 = hs(p0);
-    Hh = Hh.map((p) => (p > 0 ? hs(p) - z0 : NaN));
+    const z0 = stdHeight(p0);
+    Hh = Hh.map((p) => (p > 0 ? stdHeight(p) - z0 : NaN));
   }
   const S = altMed3(Hh);
   const head = S.slice(0, Math.max(3, Math.min(10, S.length >> 4)))

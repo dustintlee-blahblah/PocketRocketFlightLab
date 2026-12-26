@@ -56,6 +56,26 @@ function isaT(H) {
   return T;
 }
 /**
+ * Height the U.S. Standard Atmosphere 1976 gives a pressure, layer by layer: what a barometric altimeter works out.
+ * @param {number} p pressure, Pa
+ * @returns {number} geopotential height above sea level, m
+ */
+export function stdHeight(p) {
+  let pb = 101325,
+    T = 288.15;
+  for (let i = 0; ; i++) {
+    const [base, lapse] = ISA_LAYERS[i],
+      dH = i + 1 < ISA_LAYERS.length ? ISA_LAYERS[i + 1][0] - base : Infinity,
+      H = lapse
+        ? (T / lapse) * (Math.pow(p / pb, (-ISA_R * lapse) / ISA_G) - 1)
+        : ((ISA_R * T) / ISA_G) * Math.log(pb / p);
+    if (H <= dH) return base + H;
+    const T2 = T + lapse * dH;
+    pb *= lapse ? Math.pow(T2 / T, -ISA_G / (ISA_R * lapse)) : Math.exp((-ISA_G * dH) / (ISA_R * T));
+    T = T2;
+  }
+}
+/**
  * Cache for atmosphere(): the launch conditions it was last set up for (ATM_KEY) and the values worked out at
  * the pad for them (ATM_BASE), so the per-height calculation stays cheap.
  */
@@ -226,13 +246,12 @@ export function atmosphere(L, h) {
 
 /**
  * What a barometric altimeter would report at a height above the pad. It turns the pressure it reads into height with
- * the standard atmosphere, whatever the day's temperature, and zeroes itself on the pad, so in air warmer than
+ * the standard atmosphere's layers, whatever the day's temperature, and zeroes itself on the pad, so in air warmer than
  * standard it reads low (about 1% for every 3 °C) and in colder air high.
  * @param {object} L launch conditions (as for atmosphere)
  * @param {number} h true height above the pad, m
  * @returns {number} indicated height above the pad, m
  */
 export function baroReading(L, h) {
-  const hStd = (p) => 44330.8 * (1 - Math.pow(p / 101325, 0.190263));
-  return hStd(atmosphere(L, h).p) - hStd(atmosphere(L, 0).p);
+  return stdHeight(atmosphere(L, h).p) - stdHeight(atmosphere(L, 0).p);
 }

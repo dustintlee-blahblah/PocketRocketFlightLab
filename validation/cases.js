@@ -5155,9 +5155,11 @@ const FLIGHTS = [
     ras: 41098.0,
   },
   {
+    // a 1992 rec.models.rockets FAQ gives the track's error as 11.7%, over the 10% Tripoli allows
     title: "Kline-Rogers L500 rocket, USXRL-89",
     grade: 3,
-    unknown: "the finish; an experimental motor's thrust curve",
+    noRange: true,
+    unknown: "the finish; an experimental motor's thrust curve; the optical track's error was 11.7%",
     file: "L500Roc.CDX1",
     nose: {
       len: 10.0,
@@ -5591,7 +5593,8 @@ const FLIGHTS = [
      the same thrust curve with the propellant and loaded weight of the other J125 record in that list (Aerotech,
      same size): see validation/flight-motors.eng. The four 1988–89 flights (optical tracking, the old single-use
      motors) are compared but left out of the app's ± (noRange: validation/flights.js --accuracy): the two
-     Laser/LOC-2.1 flights, one design on one motor, were measured 18% apart. */
+     Laser/LOC-2.1 flights, one design on one motor, were measured 18% apart. The 1989 L500 flight is left out
+     too: its track's error was 11.7%. */
   {
     // Ray Kinsel, 13 June 2008 (the day and site of "Rabia, short fin can"); data from the builder. The file puts the
     // fins' leading edge 88 in from the tip, 17.75 in ahead of its 8.25 in fin can (whose length is the fins' root

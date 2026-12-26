@@ -355,6 +355,32 @@ const ok = (what, cond, got) => {
   ok("Open design file: a log opens in the Flight Log", m.alt, m);
   await p.evaluate(() => (document.getElementById("altmodal").hidden = true));
 
+  // height from pressure: the U.S. Standard Atmosphere 1976's own pressures at its layers, and a pressure log past them
+  m = await p.evaluate(() => {
+    const table = [
+        [101325, 0],
+        [54019.9, 5000],
+        [22632.1, 11000],
+        [5474.89, 20000],
+        [868.019, 32000],
+        [110.906, 47000],
+        [66.9389, 51000],
+        [3.95642, 71000],
+      ],
+      std = Math.max(...table.map(([q, H]) => Math.abs(stdHeight(q) - H)));
+    let csv = "time (s),pressure (Pa)\n";
+    for (let i = 0; i <= 1200; i++) {
+      const t = i / 10,
+        H = 1200 + (t < 5 ? 0 : Math.max(18000 * (1 - ((t - 65) / 60) ** 2), 0)), // 18 km above a pad at 1,200 m
+        q = H <= 11000 ? 101325 * (1 - H / 44330.77) ** 5.25588 : 22632.1 * Math.exp(-(H - 11000) / 6341.62);
+      csv += `${t},${q.toFixed(3)}\n`;
+    }
+    const P = altParse(csv, "p.csv");
+    return { std, apo: altCompute(P, P.map).apo };
+  });
+  ok("standard heights of the layers' pressures within 5 m", m.std < 5, m);
+  ok("a pressure log past the tropopause reads its true height", Math.abs(m.apo / 18000 - 1) < 0.003, m);
+
   ok("no page errors", !errs.length, errs);
   fs.rmSync(dir, { recursive: true, force: true });
   await browser.close();

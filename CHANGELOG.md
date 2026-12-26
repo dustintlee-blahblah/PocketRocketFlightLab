@@ -30,6 +30,10 @@ version.
   stability margin by 0.3% of the length or less; the margin at rail exit in wind rises by about 0.1–0.2 calibers, and
   fewer landing-dispersion flights tumble (34 against 45 of 780 runs on the validation rockets with 0.2° of motor
   misalignment).
+- **Barometric altimeters above 36,000 ft:** the reading the app predicts for a barometric altimeter, and the height it works
+  out from a log that holds only pressure, now follow the standard atmosphere's layers. They used the lowest layer's
+  formula at every height, which reads low above 36,089 ft above sea level: 2,500 ft low at 60,000 ft. True apogees, drag
+  and lower flights don't change.
 - **Motors, wrong data corrected:** eleven entries of the built-in list were wrong in the OpenRocket motor database it
   comes from. Checked against Cesaroni's data sheets and ThrustCurve.org: the Cesaroni H255 (229 N·s) was 86 g too
   heavy, the H118 44 g too light, and the J210, I255, I242 (548 N·s), N1800 and N1100 burned too little propellant
@@ -87,9 +91,9 @@ version.
   fins, digital data, Mach 0.6–3.95; TR R-474's ogive-cylinder N2C1, Mach 0.6 and 2, as a tuned case). Six more
   measured flights from RASAero II's example folder, whose files were only in RASAero I's format: Hubbub (L1080,
   Mach 0.97), two Laser/LOC-2.1 flights on the old J125 (Mach 1.1), two EZI-65 flights on the old J100 and J125, and
-  Brad McGarvey's J350 flight at LDRS-26. The apogee check now has 30 flights: the app 6.4% (bias +3.2%), RASAero II
-  5.6% (−2.1%). The apogee ± in Results now comes from 26 of them (the four 1988–89 optical-tracking flights on
-  old motors are compared but left out): below Mach 0.8 it is about as before (a G80 example: +110/−200 ft from
+  Brad McGarvey's J350 flight at LDRS-26. The apogee check now has 30 flights: the app 6.3% (bias +3.2%), RASAero II
+  5.7% (−2.0%). The apogee ± in Results now comes from 25 of them (the five 1988–89 optical-tracking flights
+  are compared but left out; the L500's own track had an error of 11.7%): below Mach 0.8 it is about as before (a G80 example: +110/−200 ft from
   +120/−200), and from Mach 0.8 to 1.2 a little narrower (−16.9%/+17.5% at 90%, from −20.3%/+19.3%).
 
 ## Build 354 (2026-12-06)
