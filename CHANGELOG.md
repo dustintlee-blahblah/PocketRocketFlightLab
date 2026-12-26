@@ -52,6 +52,14 @@ version.
   the tail was turned into a straight cone when the design was read. The tail's pressure drag on three measured bodies is 0.001
   to 0.011 off, from 0.016 to 0.050. The base drag behind a curved tail now follows how steeply it ends (NACA RM L51F29): 0.001
   to 0.011 off on five bodies, from 0.002 to 0.016. Straight tail cones, and all 30 measured flights, don't change.
+- **Drag, tails close behind a nose:** the air behind a nose is still below outside pressure and pulls on a tail that follows
+  within about 6 diameters. The app now counts it from about Mach 1. Against CFD of nine whole bodies (SU2, in
+  `tools/su2-long-tails`) the body's pressure drag from Mach 1.2 to 2.4 is 0.002 off, from 0.006. The measurements are split:
+  15 checks closer, 15 further. Short rockets with a tail cone that pass Mach 1 come out a little lower.
+- **Drag, curved tails below Mach 1:** a curved tail that leaves the tube smoothly keeps its low drag up to about Mach 0.9; the
+  app had it climbing from Mach 0.75, like a cone. On a body measured in flight (NACA RM L51L03) the pressure drag at Mach
+  0.8 to 0.93 is within 0.009, from up to 0.034 too much. Straight tail cones don't change with this one, and the 30 measured
+  flights don't change with either.
 - **Accuracy figures corrected:** the Arcas model with fins at Mach 1.5–4.6 is about 12% too much drag. The app and
   the documents still showed 5.5%, a figure from an earlier build.
 - **Validation, charts re-read:** the check cases were laid over the original charts again. Corrected: the diamond and

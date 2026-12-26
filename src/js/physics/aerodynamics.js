@@ -480,26 +480,29 @@ function pmMach(nu) {
   return (lo + hi) / 2;
 }
 /**
- * Pressure drag of a boattail behind a cylinder at Mach M, on the cross-section it starts from.
+ * Pressure drag of a boattail at Mach M, on the cross-section it starts from: behind an endless cylinder, or with the
+ * whole body from the nose tip worked through first.
  * @param {(x:number)=>number} rOf radius at distance x from the boattail's start, m
  * @param {number} len its length, m
  * @param {number} M Mach number (above 1)
+ * @param {number} [ahead] length of body ahead to work through, m (rOf then takes negative x too); 0 for an endless tube
  * @returns {number}
  */
-function boattailWave(rOf, len, M) {
+function boattailWave(rOf, len, M, ahead = 0) {
   const be = Math.sqrt(M * M - 1),
     nu0 = pmAngle(M),
     q = 0.7 * M * M,
     p0 = Math.pow(1 + 0.2 * M * M, 3.5),
     xi = [],
-    k = [];
+    k = [],
+    r1 = Math.max(rOf(0), 1e-9),
+    nA = ahead > 0 ? Math.min(Math.ceil((ahead / r1) * 10), 200) : 0;
   let drag = 0,
     cpPrev = 0,
-    rPrev = Math.max(rOf(0), 1e-9);
-  const r1 = rPrev;
-  for (let j = 1; j <= BT_N; j++) {
-    const x0 = (len * (j - 1)) / BT_N,
-      x = (len * j) / BT_N,
+    rPrev = Math.max(rOf(-ahead), 1e-9 * r1);
+  for (let j = 1; j <= nA + BT_N; j++) {
+    const x0 = j <= nA ? -ahead + (ahead * (j - 1)) / nA : (len * (j - 1 - nA)) / BT_N,
+      x = j <= nA ? -ahead + (ahead * j) / nA : (len * (j - nA)) / BT_N,
       r = Math.max(rOf(x), 1e-9 * r1);
     xi.push(x0 - be * rPrev);
     let v = 0;
@@ -529,7 +532,7 @@ function boattailWave(rOf, len, M) {
     // near the axis of an afterbody that closes to a point linear theory's recompression has no limit; the rise is
     // held to the free stream's own pressure (it matters only on such afterbodies above Mach 3, where nothing is measured)
     cp = Math.min(cp, 1 / q);
-    drag -= (j === 1 ? cp : (cp + cpPrev) / 2) * (rPrev * rPrev - r * r);
+    if (j > nA) drag -= (j === nA + 1 ? cp : (cp + cpPrev) / 2) * (rPrev * rPrev - r * r);
     cpPrev = cp;
     rPrev = r;
   }
@@ -537,19 +540,47 @@ function boattailWave(rOf, len, M) {
 }
 /**
  * A boattail's pressure drag at each Mach number of BT_M, for aero() (the outline is fixed, so it is worked once).
+ * Close behind a nose the air is still below free-stream pressure, and that pulls on the tail too: `alone` is the tail
+ * behind an endless tube, `all` the tail with its nose and tube ahead of it. Only for a nose and tubes of the tail's own
+ * diameter; faded out from 6 to 8 diameters of tube, where the two agree.
+ * `corner` is how much of a corner the tail starts with: its slope there over its mean slope, 1 for a cone and 0 for a
+ * curved tail that leaves the tube smoothly.
  * @param {object} sg the body's last segment (a shrinking transition)
- * @returns {number[]}
+ * @param {object[]} segs all of the body's segments, nose first
+ * @returns {{alone:number[], all:number[], corner:number}}
  */
-function boattailTable(sg) {
-  return BT_M.map((M) => boattailWave((x) => segR(sg, x), sg.len, M));
+function boattailTable(sg, segs) {
+  const alone = BT_M.map((M) => boattailWave((x) => segR(sg, x), sg.len, M)),
+    ahead = segs.slice(0, segs.indexOf(sg)),
+    nose = ahead[0],
+    tube = ahead.slice(1).reduce((a, s) => a + s.len, 0),
+    plain =
+      nose &&
+      nose.kind === "nose" &&
+      Math.abs(nose.r2 - sg.r1) < 0.01 * sg.r1 &&
+      ahead.slice(1).every((s) => s.kind === "tube" && Math.abs(s.r1 - sg.r1) < 0.01 * sg.r1);
+  const near = 1 - smooth01((tube / (2 * sg.r1) - 6) / 2); // of no account 6 to 8 diameters behind the nose
+  const corner = Math.min(Math.max((sg.r1 - segR(sg, 0.02 * sg.len)) / (0.02 * (sg.r1 - sg.r2)), 0), 1);
+  if (!plain || near <= 0) return { alone, all: alone, corner };
+  const L = nose.len + tube,
+    rOf = (x) => (x >= 0 ? segR(sg, x) : x >= -tube ? sg.r1 : segR(nose, x + L));
+  return {
+    alone,
+    corner,
+    all: BT_M.map((M, i) => alone[i] + near * Math.max(boattailWave(rOf, sg.len, M, L) - alone[i], 0)),
+  };
 }
 /**
  * A boattail's pressure drag coefficient on the cross-section it starts from, at any Mach number.
- * @param {number[]} tab from boattailTable
+ * Below Mach 1.05 it is a share of the Mach 1.05 value. A cone's corner chokes the air early, so its share climbs from
+ * Mach 0.75; without a corner the drag stays low to Mach 0.9 and then climbs to Mach 1.05 (the shares measured on RM
+ * A57I09's S-shaped tail; RM L51L03's parabolic one, not used to set it, is met within 0.01 but for 0.02 at Mach 0.95).
+ * @param {number[]} tab `alone` or `all` from boattailTable
  * @param {number} M Mach number
+ * @param {number} [corner] from boattailTable
  * @returns {number}
  */
-function boattailCd(tab, M) {
+function boattailCd(tab, M, corner = 1) {
   const top = BT_M.length - 1;
   if (M >= BT_M[top]) return tab[top] * (BT_M[top] / M) ** 2; // past the table: with the vacuum limit, 1/M²
   let c = tab[0];
@@ -558,9 +589,23 @@ function boattailCd(tab, M) {
     while (i < top && BT_M[i] < M) i++;
     c = tab[i - 1] + ((tab[i] - tab[i - 1]) * (M - BT_M[i - 1])) / (BT_M[i] - BT_M[i - 1]);
   }
-  if (M >= 1) return c;
-  return c * (BT_SUB + (1 - BT_SUB) * Math.pow(Math.min(Math.max((M - BT_RISE_M) / (1 - BT_RISE_M), 0), 1), 3));
+  if (M >= BT_M[0]) return c;
+  const cone = M >= 1 ? 1 : Math.pow(Math.min(Math.max((M - BT_RISE_M) / (1 - BT_RISE_M), 0), 1), 3),
+    smooth = smooth01((M - 0.9) / 0.15);
+  return c * (BT_SUB + (1 - BT_SUB) * (corner * cone + (1 - corner) * smooth));
 }
+/**
+ * A boattail's pressure drag coefficient with the nose's low pressure acting on it (see boattailTable). The part the nose
+ * adds is held at its Mach 1.2 value down to Mach 1, where linear theory's own reach grows without limit, and is gone at
+ * Mach 0.95: SU2 runs of whole bodies have it by Mach 1 to 1.05 and none below 0.95.
+ * @param {{alone:number[], all:number[], corner:number}} t from boattailTable
+ * @param {number} M Mach number
+ * @returns {number}
+ */
+const boattailBoth = (t, M) =>
+  boattailCd(t.alone, M, t.corner) +
+  Math.max(boattailCd(t.all, Math.max(M, 1.2)) - boattailCd(t.alone, Math.max(M, 1.2)), 0) *
+    smooth01((M - 0.95) / 0.05);
 /**
  * Transonic blend weight: 0 below Mach 0.8, rising smoothly to 1 at Mach 1.
  */
@@ -1724,7 +1769,7 @@ export function aero(D) {
            keeps its base at or above free-stream pressure below Mach 0.95, which a separated tail cone could not. */
         attT: bt > 0 ? 1 - boattailSeparated(bt * (180 / Math.PI)) : 0,
         // the boattail's pressure drag against Mach number (boattailTable), on the cross-section it starts from
-        wave: bt > 0 && boattailSeparated(bt * (180 / Math.PI)) < 1 ? boattailTable(ls) : null,
+        wave: bt > 0 && boattailSeparated(bt * (180 / Math.PI)) < 1 ? boattailTable(ls, segs) : null,
         fins: fins
           .filter((f) => f.pod == null)
           .map((f) => tn3819FinTerm(f, L, 2 * radiusAtSegs(segs, f.xLead + f.a, R))),
@@ -2167,7 +2212,7 @@ export function cdParts(A, v, atm, nozzleArea = 0, skinT = 0) {
      of what NACA RM E51C06 and RM L51L03 measured), and gave none below Mach 0.88. Only the attached share of a
      cone steeper than 15° counts (the rest is already base area, above). */
   if (A.baseB && A.baseB.attT > 0 && A.baseB.wave && !lastOvr)
-    pressure += (A.baseB.attT * boattailCd(A.baseB.wave, M) * Math.PI * A.baseB.rF * A.baseB.rF) / S;
+    pressure += (A.baseB.attT * boattailBoth(A.baseB.wave, M) * Math.PI * A.baseB.rF * A.baseB.rF) / S;
   for (const f of A.fins) {
     if (f.cdo > 0) continue;
     const Mn = M * f.cosL,

@@ -1104,6 +1104,34 @@ const L51L03_CASES = [
       [1.6, 0.133],
     ],
   },
+  // figure 11(a)'s total (nose and boattail, from the measured pressures), read on its printed grid to about ±0.002; at
+  // Mach 1.4 it reads the 0.151 that figure 11(b) prints. Reynolds numbers don't matter to a pressure drag here.
+  {
+    id: "l51l03-body-pressure",
+    grade: 1,
+    title:
+      "NACA RM L51L03, parabolic body of fineness 8.91, fins on its boattail, free flight, Mach 0.8 to 1.6: the body's pressure drag",
+    tier: "free flight",
+    role: "check",
+    quantity: "cdBodyPressure",
+    xml: L51L03(null),
+    pts: [
+      [0.8, 0.028],
+      [0.85, 0.031],
+      [0.9, 0.034],
+      [0.93, 0.042],
+      [0.95, 0.082],
+      [0.98, 0.111],
+      [1.02, 0.173],
+      [1.05, 0.172],
+      [1.1, 0.165],
+      [1.2, 0.162],
+      [1.3, 0.158],
+      [1.4, 0.151],
+      [1.5, 0.142],
+      [1.6, 0.135],
+    ].map(([M, v]) => [M, v, 31e6 * M]),
+  },
   {
     id: "l51l03-cd",
     grade: 2,
