@@ -4,7 +4,7 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
-## Build 356 (not yet released)
+## Build 356 (2026-12-27)
 
 - **3D flight view, launch sites anywhere in the world:** outside the United States the ground is now a photo of the site
   on the land's real shape, out to 40 km. In France, Spain, Switzerland, Austria and the Netherlands it is the country's
