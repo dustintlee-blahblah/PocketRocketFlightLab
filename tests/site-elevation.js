@@ -264,7 +264,7 @@ const CORS = { "access-control-allow-origin": "*" };
   ok("built-in: 20, each with an elevation", g.n === 20 && Object.values(g.sites).every((v) => v.elev > 0), g);
   ok(
     "built-in: the four asked for",
-    g.sites["LC-39A, Cape Canaveral"].lat === 28.6082703 &&
+    g.sites["LC-39A, Cape Canaveral"].lon === -80.6038381 &&
       g.sites["Everest Base Camp"].lon === 86.8528847 &&
       g.sites["SLC-4E, Vandenberg SFB"].elev === 150 &&
       g.sites["Baikonur Cosmodrome, Kazakhstan"].lat === 45.9646061,

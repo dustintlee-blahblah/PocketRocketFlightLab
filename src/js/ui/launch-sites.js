@@ -50,9 +50,9 @@ export let siteCur;
 /* well-known launch fields, each added once to the saved sites (names you already use, and fields within about a
    mile of a site you've saved, are skipped; a field you delete doesn't come back). Coordinates and elevations are from
    each club's own site page where it gives them, or as flown from by the app's author; the rest, and those a club gives
-   only roughly, are the ground's height from the USGS or Copernicus maps (LC-39A's is its pad's, from NASA: the point
-   itself is in the flame trench). A field added to this list in a later build carries that list's number, so
-   an app already in use picks up just the new ones. */
+   only roughly, are the ground's height from the USGS or Copernicus maps (LC-39A's is its pad's, from NASA; the point is
+   on the pad's east side, beside the flame trench). A field added to this list in a later build carries that list's
+   number, so an app already in use picks up just the new ones. */
 /** The number of the list below: raised each time fields are added to it. */
 const SITE_PRESETS_VER = 3;
 /**
@@ -83,7 +83,7 @@ const SITE_PRESETS = [
   ["Everest Base Camp", 28.0024941, 86.8528847, 5286, 3],
   ["Frank Hunt Field, UT", 40.218224, -112.246072, 1542.9, 2],
   ["Jean Dry Lake, NV (Tripoli Vegas)", 35.786389, -115.25, 844.9],
-  ["LC-39A, Cape Canaveral", 28.6082703, -80.6041246, 14.6, 3],
+  ["LC-39A, Cape Canaveral", 28.6082703, -80.6038381, 14.6, 3],
   ["Lucerne Dry Lake, CA (ROC)", 34.495, -116.96, 868.7],
   ["Manchester, MI (JMRC)", 42.1802, -83.9498, 304.8, 2],
   ["Mojave Desert, CA (FAR)", 35.346945, -117.807858, 630.0, 2],
