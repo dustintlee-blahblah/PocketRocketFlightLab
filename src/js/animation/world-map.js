@@ -622,8 +622,10 @@ export async function placeHeight(lat, lon) {
         hi = v;
       for (let a = Math.max(0, i - 3); a <= Math.min(S - 1, i + 3); a++)
         for (let b = Math.max(0, j - 3); b <= Math.min(S - 1, j + 3); b++) {
-          lo = Math.min(lo, h[a * S + b]);
-          hi = Math.max(hi, h[a * S + b]);
+          const u = h[a * S + b];
+          if (u <= LOW || u >= HIGH) continue; // a hole in the tile
+          lo = Math.min(lo, u);
+          hi = Math.max(hi, u);
         }
       return { v, relief: hi - lo };
     },

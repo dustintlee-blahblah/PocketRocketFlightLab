@@ -241,6 +241,63 @@ const CORS = { "access-control-allow-origin": "*" };
   await p.waitForTimeout(1500);
   g = await now();
   ok("a site chosen while it was looked up: the site's stands", g.elev === 34 && g.saved === 34, g);
+
+  /* the built-in sites: a fresh start, and an app that has the earlier lists' */
+  const start = async (seed) => {
+    await p.evaluate((s) => {
+      for (const k of ["rfs-sites", "rfs-site", "rfs-site-base", "rfs-site-presets", "rfs-elev-wait"])
+        localStorage.removeItem(k);
+      if (!s) return;
+      for (const k in s) localStorage.setItem(k, JSON.stringify(s[k]));
+      if (s.elev) localStorage.setItem("rfs-launch", JSON.stringify({ ...L, ...s.elev }));
+    }, seed);
+    await p.goto("file://" + html);
+    await p.waitForFunction(() => typeof window.openExample === "function");
+    return p.evaluate(() => ({
+      sites: Object.fromEntries(JSON.parse(localStorage.getItem("rfs-sites")).map((x) => [x.name, x.v])),
+      n: JSON.parse(localStorage.getItem("rfs-sites")).length,
+      elev: L.elev,
+      save: !document.getElementById("sitesave").hidden,
+    }));
+  };
+  g = await start(null);
+  ok("built-in: 20, each with an elevation", g.n === 20 && Object.values(g.sites).every((v) => v.elev > 0), g);
+  ok(
+    "built-in: the four asked for",
+    g.sites["LC-39A, Cape Canaveral"].lat === 28.6082703 &&
+      g.sites["Everest Base Camp"].lon === 86.8528847 &&
+      g.sites["SLC-4E, Vandenberg SFB"].elev === 150 &&
+      g.sites["Baikonur Cosmodrome, Kazakhstan"].lat === 45.9646061,
+    g.sites,
+  );
+  const BR = { elev: 1219.2, lat: 40.870683, lon: -119.10695 };
+  g = await start({
+    "rfs-site-presets": 2,
+    "rfs-site": "Black Rock Desert, NV (AeroPac)",
+    "rfs-site-base": { name: "Black Rock Desert, NV (AeroPac)", v: BR },
+    "rfs-sites": [
+      { name: "Black Rock Desert, NV (AeroPac)", v: BR, preset: true },
+      { name: "Bonneville Salt Flats, UT", v: { elev: 1290, lat: 40.791281, lon: -113.821553 }, preset: true },
+      { name: "Swan Falls, ID (Tripoli Idaho)", v: { elev: null, lat: 43.2375, lon: -116.324167 }, preset: true },
+      { name: "My Everest", v: { elev: 5300, lat: 28.0043, lon: 86.8557 } },
+    ],
+    elev: BR,
+  });
+  ok(
+    "saved before: corrected, in force too",
+    g.sites["Black Rock Desert, NV (AeroPac)"].elev === 1190.6 && g.elev === 1190.6 && !g.save,
+    g,
+  );
+  ok("saved before: a missing one filled in", g.sites["Swan Falls, ID (Tripoli Idaho)"].elev === 944.6, g);
+  ok("one the user changed is left alone", g.sites["Bonneville Salt Flats, UT"].elev === 1290, g);
+  ok(
+    "new ones added, but not beside a site already saved, nor ones deleted since",
+    !!g.sites["LC-39A, Cape Canaveral"] &&
+      !g.sites["Everest Base Camp"] &&
+      !g.sites["Frank Hunt Field, UT"] &&
+      g.n === 7,
+    g,
+  );
   ok("no page errors", !errs.length, errs);
   console.log(`site elevation: ${checks} checks, ${fails} failed`);
   await browser.close();

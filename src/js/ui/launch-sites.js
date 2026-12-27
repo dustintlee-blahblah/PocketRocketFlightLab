@@ -49,32 +49,50 @@ const sitesGet = () => {
 export let siteCur;
 /* well-known launch fields, each added once to the saved sites (names you already use, and fields within about a
    mile of a site you've saved, are skipped; a field you delete doesn't come back). Coordinates and elevations are from
-   each club's own site page where it gives them, or as flown from by the app's author; elev null: looked up from map
-   data the first time the site is chosen. A field added to this list in a later build carries that list's number, so
+   each club's own site page where it gives them, or as flown from by the app's author; the rest, and those a club gives
+   only roughly, are the ground's height from the USGS or Copernicus maps (LC-39A's is its pad's, from NASA: the point
+   itself is in the flame trench). A field added to this list in a later build carries that list's number, so
    an app already in use picks up just the new ones. */
 /** The number of the list below: raised each time fields are added to it. */
-const SITE_PRESETS_VER = 2;
+const SITE_PRESETS_VER = 3;
 /**
- * Well-known launch fields: [name, latitude, longitude, elevation m or null, the list number it was added in (1 if
+ * Elevations given with earlier lists that were wrong or missing: [name, the one given, m or null]. A saved site that
+ * still has it gets the list's own.
+ */
+const SITE_PRESETS_WAS = [
+  ["Black Rock Desert, NV (AeroPac)", 1219.2],
+  ["Bonneville Salt Flats, UT", 1316.7],
+  ["Brothers, OR (OROC)", 1371.6],
+  ["Church Hill, MD (MDRA Higgs Farm)", null],
+  ["Seymour, TX (Tripoli North Texas)", null],
+  ["Swan Falls, ID (Tripoli Idaho)", null],
+  ["Tripoli Minnesota field, MN", null],
+];
+/**
+ * Well-known launch fields: [name, latitude, longitude, elevation m, the list number it was added in (1 if
  * not given)].
  */
 const SITE_PRESETS = [
   ["Argonia, KS (KLOUDBusters)", 37.170278, -97.736667, 384.0],
-  ["Black Rock Desert, NV (AeroPac)", 40.870683, -119.10695, 1219.2],
-  ["Bonneville Salt Flats, UT", 40.791281, -113.821553, 1316.7],
-  ["Brothers, OR (OROC)", 43.799278, -120.650169, 1371.6],
-  ["Church Hill, MD (MDRA Higgs Farm)", 39.078542, -75.876346, null],
+  ["Baikonur Cosmodrome, Kazakhstan", 45.9646061, 63.3049882, 108, 3],
+  ["Black Rock Desert, NV (AeroPac)", 40.870683, -119.10695, 1190.6],
+  ["Bonneville Salt Flats, UT", 40.791281, -113.821553, 1285.3],
+  ["Brothers, OR (OROC)", 43.799278, -120.650169, 1382.5],
+  ["Church Hill, MD (MDRA Higgs Farm)", 39.078542, -75.876346, 17],
   ["Clio, MI (Alkay Airport)", 43.14434, -83.796643, 217.6, 2],
+  ["Everest Base Camp", 28.0024941, 86.8528847, 5286, 3],
   ["Frank Hunt Field, UT", 40.218224, -112.246072, 1542.9, 2],
   ["Jean Dry Lake, NV (Tripoli Vegas)", 35.786389, -115.25, 844.9],
+  ["LC-39A, Cape Canaveral", 28.6082703, -80.6041246, 14.6, 3],
   ["Lucerne Dry Lake, CA (ROC)", 34.495, -116.96, 868.7],
   ["Manchester, MI (JMRC)", 42.1802, -83.9498, 304.8, 2],
   ["Mojave Desert, CA (FAR)", 35.346945, -117.807858, 630.0, 2],
   ["Pueblo, CO (SCORE)", 38.155458, -104.808906, 1669.4],
-  ["Seymour, TX (Tripoli North Texas)", 33.501037, -99.338722, null],
+  ["Seymour, TX (Tripoli North Texas)", 33.501037, -99.338722, 418.5],
+  ["SLC-4E, Vandenberg SFB", 34.6319679, -120.6106722, 150, 3],
   ["Spaceport America, NM", 32.99028, -106.96972, 1400.6],
-  ["Swan Falls, ID (Tripoli Idaho)", 43.2375, -116.324167, null],
-  ["Tripoli Minnesota field, MN", 45.546058, -92.92464, null],
+  ["Swan Falls, ID (Tripoli Idaho)", 43.2375, -116.324167, 944.6],
+  ["Tripoli Minnesota field, MN", 45.546058, -92.92464, 254],
 ];
 /**
  * Draws the site picker and its buttons.
@@ -770,6 +788,20 @@ export function start() {
       if (S.some((x) => x.name.toLowerCase() === P[0].toLowerCase() || near(x.v || {}, P))) continue;
       S.push({ name: P[0], v: { elev: P[3], lat: P[1], lon: P[2] }, preset: true });
     }
+    if (have && have < 3)
+      for (const [name, was] of SITE_PRESETS_WAS) {
+        const P = SITE_PRESETS.find((q) => q[0] === name),
+          x = S.find((s) => s.name === name && s.preset);
+        // one whose place or elevation has been changed is the user's own
+        if (!x || (x.v.elev ?? null) !== was || x.v.lat !== P[1] || x.v.lon !== P[2]) continue;
+        x.v = { ...x.v, elev: P[3] };
+        if (siteCur !== name || was == null || L.elev !== was) continue;
+        // in use, with that elevation in force
+        L.elev = P[3];
+        store.set("rfs-launch", L);
+        const b = store.get("rfs-site-base", null);
+        if (b && b.name === name) store.set("rfs-site-base", { ...b, v: { ...b.v, elev: P[3] } });
+      }
     S.sort((a, b) => a.name.localeCompare(b.name));
     store.set("rfs-sites", S);
     store.set("rfs-site-presets", SITE_PRESETS_VER);
