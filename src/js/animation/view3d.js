@@ -9,6 +9,7 @@
 import { ANIM, animAt } from "./animation.js";
 import { animFlashes, animNotices } from "./scenery.js";
 import { sitePhoto, sitePhotoAgain, sitePhotoState } from "./site-photo.js";
+import { mapCredit } from "./world-map.js";
 import { esc } from "../core/helpers.js";
 import { store } from "../core/storage.js";
 import { lastSim } from "../ui/results.js";
@@ -681,15 +682,13 @@ function photoTextures() {
   const note = document.getElementById("anim3dcredit");
   if (note) {
     note.hidden = !(V3.tex.near || V3.tex.far);
-    const S = (ph && ph.src) || { photo: "usgs", land: "usgs" },
-      US = "U.S. Geological Survey",
-      sat = `<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016)`,
-      photo = S.photo === "usgs" ? US : S.photo === "world" ? sat : `${US}; ${sat}`,
-      land = S.land === "usgs" ? US : "Mapzen terrain tiles, sources in Settings, About",
+    const S = (ph && ph.src) || { photo: ["usgs"], land: ["usgs"] },
+      photo = mapCredit(S.photo),
+      land = mapCredit(S.land),
       html = !V3.land
         ? `Imagery: ${photo}`
         : photo === land
-          ? `Imagery and terrain: ${US}`
+          ? `Imagery and terrain: ${photo}`
           : `Imagery: ${photo}. Terrain: ${land}`;
     if (note.innerHTML !== html) note.innerHTML = html;
   }

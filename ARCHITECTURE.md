@@ -31,9 +31,8 @@ version and, wrapped in an Android WebView, the Android app.
   (`tools/check-module-tops.js`).
 - **No framework.** The UI is HTML in `src/index.html`, updated with plain DOM calls; drawings are `<canvas>`.
 - **Offline first.** Everything works without a network except the weather forecast and a saved site's elevation lookup
-  (Open-Meteo), the launch-site photo and terrain (USGS; EOX and the AWS Terrain Tiles outside the United States), Check for updates (GitHub), links to maps and web pages
-  and, in the web
-  version, the fonts and the PDF library from a CDN. The Android build bundles those (see `android/app/build.gradle`),
+  (Open-Meteo), the launch-site photo and terrain (USGS; the services in `animation/world-map.js` outside the
+  United States), Check for updates (GitHub), links to maps and web pages and, in the web version, the fonts and the PDF library from a CDN. The Android build bundles those (see `android/app/build.gradle`),
   and so does the installable web app for iPhones (`tools/build-pwa.js`), whose service worker (`pwa/sw.js`) keeps the
   whole app on the phone.
 - **SI inside, display units at the edges.** Every value in the design, the conditions and the physics is in SI units
@@ -151,7 +150,9 @@ computed. In outline (AERODYNAMICS.md has every term, its source at each speed, 
 - **3D flight view** (`animation/view3d.js`): the animation drawn with WebGL, with no library: one pass for the sky and
   the ground, then the rocket's model (built from the 2D animation's outline), rail, flame, smoke, parachute and
   dropped stages. `animation/site-photo.js` fetches the launch site's aerial photo and ground heights from the USGS, or
-  from worldwide sources where the USGS has none (`animation/world-map.js`), and keeps them on the device; the heights become the terrain the photo is laid on.
+  from other sources where the USGS has none, chosen by the site's coordinates (`animation/world-map.js`: a country's own
+  photos, or a satellite mosaic; Mapterhorn's heights checked against Mapzen's), and keeps them on the device; the heights
+  become the terrain the photo is laid on. A record whose better source didn't answer is marked `again` and mended later.
 - **Motors** (`motors/`): the built-in catalog (`data/motor-catalog.js`, generated; see `tools/motor-catalog/`), RASP
   `.eng` and RockSim `.rse` files, and clusters and airstarts combined into one motor per stage.
 - **Wind Tunnel** (`ui/wind-tunnel.js`, on the Rocket tab): the design's drag, normal force and CP against Mach number

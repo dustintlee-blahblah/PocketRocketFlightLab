@@ -257,13 +257,27 @@ under it from the USGS 3D Elevation Program
 USGS-authored data and maps are in the U.S. public domain; the app credits the USGS on the picture. Map services and data
 available from U.S. Geological Survey, National Geospatial Program.
 
-Elsewhere the photo is EOxCloudless, https://cloudless.eox.at, by EOX IT Services GmbH (contains modified Copernicus
-Sentinel data 2016), licensed under Creative Commons Attribution 4.0 International
-(https://creativecommons.org/licenses/by/4.0/), credited on the picture. It also fills the ground a USGS photo
-leaves blank (near a border, and over some military bases).
+Some countries' own aerial photos are used there, each credited on the picture:
+- Netherlands: Beeldmateriaal.nl (https://www.beeldmateriaal.nl), served by PDOK, CC BY 4.0.
+- Austria: basemap.at (https://basemap.at), CC BY 4.0.
+- Spain: PNOA, CC BY 4.0 scne.es (https://www.scne.es), served by the Instituto Geográfico Nacional.
+- France: IGN, BD ORTHO (https://geoservices.ign.fr/bdortho), Licence Ouverte / Open Licence 2.0.
+- Switzerland: © swisstopo (https://www.swisstopo.admin.ch), SWISSIMAGE.
 
-The heights elsewhere are the Terrain Tiles by Mapzen, a Linux Foundation project, on the Registry of Open Data on AWS
-(https://registry.opendata.aws/terrain-tiles/). The app replaces stray heights and leaves out the sea floor. Their sources
+Everywhere else the photo is EOxCloudless, https://cloudless.eox.at, by EOX IT Services GmbH (contains modified
+Copernicus Sentinel data 2016), licensed under Creative Commons Attribution 4.0 International
+(https://creativecommons.org/licenses/by/4.0/), credited on the picture. It also fills the ground the other photos
+leave blank (near a border, and over some military bases). The app crops the photos to the site and joins them there.
+
+The heights elsewhere are © Mapterhorn, from the sources listed at https://mapterhorn.com/attribution, and, where no
+country's own survey is among them, from Copernicus GLO-30: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014
+and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights
+reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for
+any use of the Copernicus WorldDEM-30.
+
+They are checked against, and where they are wrong or missing replaced by, the Terrain Tiles by Mapzen, a Linux
+Foundation project, on the Registry of Open Data on AWS (https://registry.opendata.aws/terrain-tiles/). The app replaces
+stray heights and leaves out the sea floor. Their sources
 (https://github.com/tilezen/joerd/blob/master/docs/attribution.md):
 - SRTM, GMTED2010 and 3DEP: courtesy of the U.S. Geological Survey.
 - ETOPO1: U.S. National Oceanic and Atmospheric Administration.

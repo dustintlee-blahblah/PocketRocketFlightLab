@@ -6,13 +6,18 @@ version.
 
 ## Build 356 (not yet released)
 
-- **3D flight view, launch sites anywhere in the world:** outside the United States the ground is now a satellite photo
-  on the land's real shape, out to 40 km. Before, those sites showed a blur on flat ground, though the app said the
-  photo and terrain were saved; such a site is fetched again the next time it is chosen or the 3D view opens. The
-  satellite photo is about 10 m to a pixel, so hills and fields show but a launch pad doesn't. U.S. sites keep the sharper U.S. Geological
-  Survey photo and terrain; where that photo is blank, near a border or over some military bases (Vandenberg, Edwards), it is filled in from the satellite's.
-- **Launch site photo and terrain:** a request that the U.S. Geological Survey's service fails, as it now and then does,
-  is asked again right away.
+- **3D flight view, launch sites anywhere in the world:** outside the United States the ground is now a photo of the site
+  on the land's real shape, out to 40 km. In France, Spain, Switzerland, Austria and the Netherlands it is the country's
+  own aerial photo, sharp enough to show the pad; elsewhere it is a satellite photo of about 10 m to a pixel, so hills and
+  fields show but a pad doesn't. Before, those sites showed a blur on flat ground, though the app said the photo and
+  terrain were saved; such a site is fetched again the next time it is chosen or the 3D view opens.
+- **U.S. sites keep the U.S. Geological Survey's photo and terrain.** Where that photo is blank, near a border or over some
+  military bases (Vandenberg, Edwards), it is filled in from the satellite's. If the Survey's terrain service doesn't
+  answer, the app waits for it instead of using something coarser.
+- **Terrain outside the United States is checked:** two sets of heights are compared, and stray or broken patches in one
+  are replaced from the other.
+- **Launch site photo and terrain:** a request that fails is asked again right away, a saved site shows at once while
+  anything missing is fetched, and a deleted site's photo is no longer saved again if it was still being fetched.
 
 ## Build 355 (2026-12-26)
 
