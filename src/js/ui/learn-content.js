@@ -50,7 +50,7 @@ export const LEARN_BANDS = {
       `<li><b>Nose:</b> almost no pressure drag if it blends smoothly into the body (Hoerner's shoulder-angle rule).</li>` +
       `<li><b>Base:</b> the base pressure measured in flight in NASA TR R-100. A boattail shrinks the base, and a burning motor's exhaust fills the nozzle's share of it.</li>` +
       `<li><b>Fins:</b> a square leading edge costs 0.4 of the stagnation pressure on its face (Hoerner); a rounded one about 0.11 of the dynamic pressure on its face, as measured on the front of a cylinder (NACA TN 2960). Their lift is Barrowman's (Diederich's formula with the Prandtl–Glauert correction).</li></ul>` +
-      `<p><b>Where it shows:</b> most model rockets and many Level 1 and 2 flights never leave this band. Finish, fillets and the base matter most here. Across the check cases the drag is within about 10%; calibrating to your own altimeter readings closes most of the rest.</p>`,
+      `<p><b>Where it shows:</b> most model rockets and many Level 1 and 2 flights never leave this band. Finish, fillets and the base matter most here. Across the check cases the drag is within about 12%; calibrating to your own altimeter readings closes most of the rest.</p>`,
     links: [["validation", "Validation"]],
   },
   trans: {
@@ -59,9 +59,9 @@ export const LEARN_BANDS = {
       `<p>Parts of the airflow reach the speed of sound before the rocket does: over the nose shoulder and the fins first. <b>Shock waves form</b>, drag rises steeply and peaks just past Mach 1, and the center of pressure moves. No theory covers this band, so every simulator works from measurements here.</p>` +
       `<ul><li><b>Nose:</b> tables worked out with CFD (SU2) for noses 2 to 10 diameters long, read for your nose's shape and slenderness. Other noses use NASA TR R-100's measured curves.</li>` +
       `<li><b>Fins:</b> a measured correlation of 22 wings through Mach 1 (NACA Report 1253). A fin's drag starts to rise near Mach 0.96 − 1.5 × its thickness ratio: about Mach 0.87 for a 6%-thick fin. A short, stubby fin's drag rises later and peaks lower.</li>` +
-      `<li><b>Base:</b> the measured base pressure peaks just past Mach 1. Fins near the base add suction from Mach 0.95 (NACA TN 3819), when their sections close toward the trailing edge; flat fins with square or rounded trailing edges don't (NACA TN 2360, RM L52E06).</li>` +
+      `<li><b>Base:</b> the measured base pressure peaks just past Mach 1. Fins near the base add suction from Mach 0.95 (NACA TN 3819), when their sections close toward the trailing edge; flat fins with square or rounded trailing edges don't (NACA TN 2360, RM L52E06). From Mach 1 a rounded trailing edge drags as much as a square one.</li>` +
       `<li><b>Fin lift</b> is blended from Barrowman's subsonic value at Mach 0.9 to supersonic theory at 1.5.</li></ul>` +
-      `<p><b>Where it shows:</b> this is the weakest band of every rocket simulator. Across the check cases, wind-tunnel models measured without their base drag are about 20% off here; whole rockets, about 7%. The ± beside the apogee on Results widens for flights that top out here, and the RSO Checklist flags transonic flights.</p>`,
+      `<p><b>Where it shows:</b> this is the weakest band of every rocket simulator. Across the check cases, wind-tunnel models measured without their base drag are about 17% off here; whole rockets, about 7%. The ± beside the apogee on Results widens for flights that top out here, and the RSO Checklist flags transonic flights.</p>`,
     links: [
       ["mach", "Flying through Mach 1"],
       ["validation", "Validation"],
@@ -76,7 +76,7 @@ export const LEARN_BANDS = {
       `<li><b>Boattails:</b> TR R-100's equation for conical afterbodies to Mach 2, linear theory past 2.5.</li>` +
       `<li><b>Base:</b> NACA TN 3819 above Mach 2, with the extra suction from fins near the base and blunt fin trailing edges.</li>` +
       `<li><b>Friction</b> falls as the air near the skin heats (the Van Driest II method), and the skin's own temperature is followed through the flight.</li></ul>` +
-      `<p><b>Where it shows:</b> sharp, thin fin edges and slender noses pay off here. Well past Mach 1 the fins lose lift faster than the nose, so the CP creeps forward and the margin shrinks. Across the check cases the drag is within about 9% from Mach 1.2 to 3 and about 11% from 3 to 5.</p>`,
+      `<p><b>Where it shows:</b> sharp, thin fin edges and slender noses pay off here. Well past Mach 1 the fins lose lift faster than the nose, so the CP creeps forward and the margin shrinks. Across the check cases the drag is within about 10% from Mach 1.2 to 5.</p>`,
     links: [
       ["mach", "Flying through Mach 1"],
       ["validation", "Validation"],
@@ -371,7 +371,7 @@ export function learnChapters() {
         MOTORS +
         `<ul><li><b>Total impulse</b> is the motor's whole push added up over its burn, in newton-seconds (N·s). It is what the letter measures, and it sets how high a given rocket can go.</li>` +
         `<li><b>Average thrust</b> is the number after the letter: an F50 averages about 50 newtons. More thrust for the same impulse means a shorter, harder push: faster off the rail, but more drag at the higher speed.</li>` +
-        `<li><b>The thrust curve</b> is the motor's push second by second. Some motors kick hard at the start and taper off; others push evenly. The app flies the real measured curve, not just the average.</li>` +
+        `<li><b>The thrust curve</b> is the motor's push second by second. Some motors kick hard at the start and taper off; others push evenly. The app flies the real measured curve, not just the average. The built-in curves come from ThrustCurve.org, through OpenRocket's motor list, with entries found to be wrong corrected from makers' data sheets and certification tests. Each motor still varies a little from the next.</li>` +
         `<li><b>The delay</b> is the number at the end (the 6 in F50-6). It is the seconds from burnout until the ejection charge fires. Ideally that is close to the time from burnout to apogee. Too short, and the chute comes out while the rocket is still climbing fast. Too long, and it comes out on the way down, fast.</li></ul>` +
         `<p>Motors also add weight. A loaded motor can be a large share of a small rocket's weight, and it burns off as the flight goes, so the rocket gets lighter as it climbs.</p>` +
         `<p>Letters through G are model rockets. H and above are high power and need certification: Level 1 for H and I, Level 2 for J to L, Level 3 for M and up. A few F and G motors need Level 1 too: any with more than 80 N of average thrust.</p>` +
@@ -578,7 +578,8 @@ export function learnChapters() {
         `<li><b>Charge before apogee:</b> the logged top altitude isn't a full apogee. The rocket came apart still climbing; compare the coast up to the charge instead, and pick a longer delay next time.</li>` +
         `<li><b>Charge well after apogee:</b> the rocket was falling, which is harder on the recovery.</li>` +
         `<li><b>Acceleration at the altimeter's limit:</b> many small altimeters read acceleration only to about 23 g, and work out top speed from it. A flight that pulls harder reads low on both.</li>` +
-        `<li><b>Barometric altimeters</b> turn pressure into height assuming a standard day. On a hot day the real height is higher than they say, by about 1% for every 3 °C (5 °F) above standard. Enter the day's temperature with the flight and the app corrects the reading, and compares and calibrates with the true height.</li></ul>` +
+        `<li><b>Barometric altimeters</b> turn pressure into height assuming a standard day. On a hot day the real height is higher than they say, by about 1% for every 3 °C (5 °F) above standard. Enter the day's temperature with the flight and the app corrects the reading, and compares and calibrates with the true height. GPS heights, and heights worked out from an accelerometer alone, don't have this error: say which kind it is under The logged altitude is.</li>` +
+        `<li><b>Three heights on Results:</b> the large number is the true height above the pad. Under it are what a barometric altimeter would read for that flight, uncorrected, and the height NAR contest rules would score. A waiver is about true height.</li></ul>` +
         tryIt(
           "tap Compare with a real flight in the Flight Log on the Results tab, and import the altimeter's file or enter what its display showed: Flight vs prediction shows the curves, each event's error and what the differences point at.",
         ),
@@ -619,7 +620,7 @@ export function learnChapters() {
         `<li><b>Sharp edges</b> (airfoil, beveled, double wedge): above the drag rise, wave drag from linear theory for the fin's own outline and section. Short, steep bevels cost more, and sweeping an edge behind the Mach line costs less.</li>` +
         `<li><b>A small round on a sharp edge</b> (the leading-edge radius): what the round adds over the sharp wedge it replaces, by modified Newtonian theory.</li>` +
         `<li><b>Through Mach 1:</b> a measured correlation of 22 wings (NACA Report 1253). A short, stubby fin's drag rises later and peaks lower than a long one's.</li>` +
-        `<li><b>Square and rounded trailing edges</b> leave a small base behind them and take base drag on that area, more of it when the edge is thick for the fin's chord.</li>` +
+        `<li><b>Square and rounded trailing edges</b> leave a small base behind them and take base drag on that area, more of it when the edge is thick for the fin's chord. A rounded one has about 0.7 of a square one's below Mach 1, and as much from Mach 1 (ARC R&amp;M 3427 and SU2).</li>` +
         `<li><b>Sweep</b> delays everything: the edges feel only the part of the airspeed normal to them.</li></ul>` +
         `<p class="eq">C<sub>D,wave</sub> = K (t/c)² / β,&nbsp;&nbsp; β = √(M² − 1)</p>` +
         `<p>The fin's wave drag on its own area: t/c is the thickness over the chord, K = 4 for a double wedge, 16/3 for an airfoil, and 10 for a beveled fin with 20% bevels. A fin's drag starts to rise at its drag-divergence Mach number, about 0.96 − 1.5·(t/c): around Mach 0.87 for a 6%-thick fin.</p>` +
@@ -645,14 +646,14 @@ export function learnChapters() {
           [
             "Drag, CP and lift, Tomahawk and Cajun sounding rockets, Mach 2.3 to 4.6 (check)",
             "NASA TM X-1684 and TM X-1771, wind tunnel",
-            "drag 5% to 11%, high; CP within 2.4% of body length; lift within 12%",
+            "drag 6% high to Mach 3, 4% to 16% high above; CP within 2.4% of body length; lift within 12%",
           ],
           [
-            "Drag, Aerobee 150A, Mach 0.1 to 5 (check)",
-            "JPL wind-tunnel data (NASA TM X-55123)",
-            "8.8% under thrust, 13.8% coasting (both low)",
+            "Drag, Aerobee 150A, Mach 2.15 to 7.2 (check)",
+            "Aerojet's wind-tunnel tests (Barrowman, 1967)",
+            "8.5%, high",
           ],
-          ["Drag, boattailed bodies in flight, Mach 0.8 to 2 (check)", "NASA TR R-100", "19.7% and 21.0%, high"],
+          ["Drag, boattailed bodies in flight, Mach 0.8 to 2 (check)", "NASA TR R-100", "20.4% and 19.6%, high"],
           [
             "Drag that swept wings add, Mach 1.1 to 1.7 (check)",
             "NACA TN 3697, six wings in free flight",
@@ -673,7 +674,7 @@ export function learnChapters() {
           .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
           .join("") +
         `</tbody></table></div>` +
-        `<p>The weakest band is transonic. Across all check cases, whole-rocket drag is within about 7% between Mach 0.8 and 1.2, 9% between Mach 1.2 and 3 and 11% from Mach 3 to 5, on average, and a single rocket can be 20% off. Wind-tunnel models measured without their base drag are about 20% off between Mach 0.8 and 1.2, where shock waves come and go and no theory holds.</p>` +
+        `<p>The weakest band is transonic. Across all check cases, whole-rocket drag is within about 7% between Mach 0.8 and 1.2 and 10% from Mach 1.2 to 5, on average, and a single rocket can be 20% off. Wind-tunnel models measured without their base drag are about 17% off between Mach 0.8 and 1.2, where shock waves come and go and no theory holds.</p>` +
         `<h3>Calibrating to your own flights</h3><p>No drag model knows your rocket's real finish, fillets and seams. After a flight, tap Compare with a real flight in the Flight Log, enter your altimeter's reading or import its file, save the flight and tick Use for calibration: the app scales its drag so the prediction matches your flights, and every later run of that rocket uses it.</p>` +
         tryIt(
           "open the Wind Tunnel and the Drag table on the Rocket tab to see the parts for your own rocket at every speed.",

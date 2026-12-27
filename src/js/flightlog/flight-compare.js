@@ -159,6 +159,25 @@ function fcMeasured(f) {
   return M;
 }
 /**
+ * How much longer the rocket would have climbed when the charge fired, s, from its climb over the second before. An
+ * altimeter fires within a moment of apogee, and the charge's own jolt to the pressure can put the log's highest sample
+ * half a second later: that isn't a charge before apogee.
+ * @param {object} M from fcMeasured
+ * @returns {number} NaN without a curve reaching back that far
+ */
+function fcClimbLeft(M) {
+  const C = M.curve;
+  if (!C || !C.h || M.tEj == null || !(M.tEj - 1.1 > C.t[0])) return NaN;
+  const at = (t) => {
+    let i = 1;
+    while (i < C.t.length - 1 && C.t[i] < t) i++;
+    return C.h[i - 1] + ((C.h[i] - C.h[i - 1]) * (t - C.t[i - 1])) / (C.t[i] - C.t[i - 1] || 1);
+  };
+  // a tenth of a second before the charge, clear of its jolt; the mean speed over that second is half a second old
+  const mean = at(M.tEj - 0.1) - at(M.tEj - 1.1);
+  return mean / 9.81 - 0.6;
+}
+/**
  * Opens Flight vs prediction for a flight.
  * @param {object} f the flight
  * @param {boolean} [draft] not saved yet (from an imported file): offers Save to Flight Log
@@ -215,7 +234,7 @@ function fcRender() {
     return;
   }
   const E = P.ev,
-    early = M.ap2e != null && M.ap2e < -0.3,
+    early = M.ap2e != null && M.ap2e < -0.3 && !(fcClimbLeft(M) < 0.5),
     late = M.ap2e != null && M.ap2e > 1.5,
     alti = M.alti || null,
     lim = alti ? altAtLimit(alti, M.peakG, E.peakG) : false,

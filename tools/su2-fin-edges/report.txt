@@ -1,0 +1,73 @@
+SOLVER SETTINGS TRIED (using gg_wang): log residual, front's drag
+  gg          sst 0.6: -5.88, 0.189  sst 1.2: -5.18, 0.838  lm 0.6: -5.89, 0.200
+  gg_wang     sst 0.6: -5.88, 0.195  sst 1.2: -5.18, 0.839  lm 0.6: -5.89, 0.206
+  gg_frozen   sst 0.6: -5.88, 0.188  sst 1.2: -5.18, 0.838  lm 0.6: -5.89, 0.200
+  gg_fixed    sst 0.6: -5.88, 0.189  sst 1.2: -5.17, 0.838  lm 0.6: -5.87, 0.194
+  gg_none     sst 0.6: -5.88, 0.194  sst 1.2: -5.18, 0.837  lm 0.6: -5.89, 0.206
+  wls_wang    sst 0.6: -2.56, 0.165  sst 1.2: -4.97, 0.839  lm 0.6: -2.59, 0.202
+AGAINST MEASUREMENTS
+laminar until it breaks down (SST with Langtry-Menter transition):
+  corners rounded by 1/8 of the thickness, air back on the side at: measured 2.96 t, SU2 3.29 t
+  corners rounded by 1/4 of the thickness, air back on the side at: measured 2.38 t, SU2 1.85 t
+  below Mach 1 (within 35% on both): PASSED
+  half-round front, Mach 1.5 and 1.7: measured 1.00 to 1.07, SU2 1.014 and 1.081 (allowed 0.95 to 1.12): PASSED
+turbulent from the front (SST):
+  corners rounded by 1/8 of the thickness, air back on the side at: measured 2.96 t, SU2 3.42 t
+  corners rounded by 1/4 of the thickness, air back on the side at: measured 2.38 t, SU2 1.87 t
+  below Mach 1 (within 35% on both): PASSED
+  half-round front, Mach 1.5 and 1.7: measured 1.00 to 1.07, SU2 1.014 and 1.081 (allowed 0.95 to 1.12): PASSED
+
+96 runs finished, 92 settled.
+  not settled: back20_round_sst Mach 2 (drag moved 0.0992 over the last 1000 steps, residual -4.42)
+  not settled: back20_square_sst Mach 2 (drag moved 0.0813 over the last 1000 steps, residual -4.38)
+  not settled: back44_round_sst Mach 2 (drag moved 0.1230 over the last 1000 steps, residual -4.41)
+  not settled: back44_square_sst Mach 2 (drag moved 0.1449 over the last 1000 steps, residual -4.39)
+
+ROUND FRONT: pressure drag on the edge's frontal area, at the Mach number square to the edge (* not settled)
+                                   0.2     0.3    0.45     0.6     0.7     0.8     0.9       1     1.1     1.2     1.5     1.7
+app now                          0.110   0.110   0.147   0.220   0.320   0.420   0.570   0.650   0.730   0.830   1.021   1.062
+SU2 without friction                 -   0.013   0.012   0.069   0.227   0.383   0.522   0.643   0.748   0.836   1.007       -
+1/16 in, laminar first               -   0.169   0.186   0.236       -   0.409       -   0.654       -   0.844       -       -
+1/8 in, laminar first            0.083   0.120   0.145   0.205   0.285   0.400   0.530   0.649   0.753   0.839   1.014   1.081
+1/4 in, laminar first                -   0.085   0.111   0.184       -   0.397       -   0.648       -   0.838       -       -
+1/16 in, turbulent                   -   0.136   0.169   0.227       -   0.408       -   0.653       -   0.843       -       -
+1/8 in, turbulent                0.048   0.096   0.128   0.195   0.283   0.399   0.529   0.649   0.752   0.839   1.014   1.081
+1/4 in, turbulent                    -   0.053   0.067   0.146       -   0.391       -   0.648       -   0.838       -       -
+1/8 in, corners r = t/4, lam.        -   0.277   0.324   0.393       -   0.543       -   0.759       -   0.941       -       -
+1/8 in, corners r = t/4, turb.       -   0.293   0.342   0.403       -   0.546       -   0.758       -   0.940       -       -
+
+WHERE THE AIR COMES BACK TO THE SIDE, thicknesses behind the front (0: it never left)
+                                   0.2     0.3    0.45     0.6     0.7     0.8     0.9       1     1.1     1.2     1.5     1.7
+1/16 in, laminar first               -   2.164   1.894   2.182       -   3.655       -   2.785       -   0.000       -       -
+1/8 in, laminar first            1.791   1.480   1.419   1.794   2.381   3.476   9.164   2.848   2.820   0.000   0.000   0.000
+1/4 in, laminar first                -   1.093   1.081   1.536       -   3.370       -   2.310       -   0.000       -       -
+1/16 in, turbulent                   -   1.706   1.726   2.117       -   3.701       -   0.000       -   0.000       -       -
+1/8 in, turbulent                1.374   1.250   1.289   1.724   2.404   3.503   0.000   0.000   0.000   0.000   0.000   0.000
+1/4 in, turbulent                    -   0.832   0.766   1.262       -   2.942       -   0.000       -   0.000       -       -
+
+BACKS: pressure drag on the edge's frontal area (turbulent)
+                                  1.05     1.1     1.2     1.5       2
+side 20 t, square                0.610   0.533   0.456   0.345  0.242*
+side 20 t, round                 0.641   0.562   0.479   0.355  0.241*
+side 44 t, square                0.520   0.461   0.405   0.319  0.226*
+side 44 t, round                 0.550   0.489   0.428   0.330  0.226*
+round over square (the app uses 0.70 at every speed):
+  side 20 t                       1.05    1.05    1.05    1.03    1.00
+  side 44 t                       1.06    1.06    1.06    1.04    1.00
+
+DOES THE MESH MATTER? (as run, finer mesh)
+  back44_round_sst     Mach 1.2  back       0.428   0.423
+  back44_square_sst    Mach 1.2  back       0.405   0.404
+  plate25_lm           Mach 0.2  returns    1.851   1.635
+  plate25_sst          Mach 0.2  returns    1.866   1.728
+  round8_lm            Mach 0.3  front      0.120   0.104
+  round8_lm            Mach 0.6  front      0.205   0.192
+  round8_lm            Mach 0.9  front      0.530   0.526
+  round8_lm            Mach 1.1  front      0.753   0.750
+  round8_sst           Mach 0.3  front      0.096   0.093
+  round8_sst           Mach 0.6  front      0.195   0.188
+  round8_sst           Mach 0.9  front      0.529   0.526
+  round8_sst           Mach 1.1  front      0.752   0.750
+
+Largest first-cell y+ 1.53 (should be under about 1).
+SU2 time, all runs added up: 33.1 hours (4 at a time here).

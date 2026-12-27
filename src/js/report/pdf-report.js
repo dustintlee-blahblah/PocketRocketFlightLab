@@ -4,10 +4,11 @@
  * Coordinates in the PDF are points (1/72 in) from the top left.
  */
 import { BLD } from "../builder/builder-ui.js";
-import { bldLayout } from "../builder/model.js";
+import { BLD_FINISH, bldLayout } from "../builder/model.js";
 import { APP_BUILD } from "../core/start.js";
 import { mstats, NOSE_PRESETS, PROFILE } from "../design/defaults.js";
 import { flownProfiles } from "../files/drag-profile.js";
+import { FINISH_RS } from "../files/ork-parts.js";
 import { DESIGN_EXT } from "../files/other-formats.js";
 import { SOURCE } from "../files/save.js";
 import { isIos } from "../files/zip.js";
@@ -15,13 +16,13 @@ import { SYS_LABEL } from "../motors/catalog.js";
 import { aero, finOutline, radiusAt, segR } from "../physics/aerodynamics.js";
 import { noseSpec } from "../physics/geometry.js";
 import { apoRange, apoRound, lastMC, MC_K68, MC_K95, mcBearing } from "../physics/monte-carlo.js";
-import { airInertia } from "../physics/simulate.js";
+import { airInertia, nozzleEstimate } from "../physics/simulate.js";
 import { fullStack, isThree } from "../physics/staging.js";
 import { recPlanText } from "../recovery/recovery-plan.js";
 import { chartEvents, niceTicks } from "../ui/charts.js";
 import { supNote } from "../ui/donate.js";
 import { TGT_NAME } from "../ui/motor-tab.js";
-import { compass, driftDir, lastSim, resultGroups, stageGroups } from "../ui/results.js";
+import { altimeterApogees, compass, driftDir, lastSim, resultGroups, stageGroups } from "../ui/results.js";
 import { CERT_NAME, resultFlags, windRows } from "../ui/rso-checklist.js";
 import { fmt, fromDisp, speedAlsoText, toDisp, uname } from "../ui/units.js";
 /* ---------- PDF flight report ---------- */
@@ -138,30 +139,44 @@ function pdfSafe(s) {
     .replace(/≥/g, ">=")
     .replace(/≤/g, "<=")
     .replace(/×/g, "x")
+    .replace(/−/g, "-")
+    .replace(/→/g, "to")
     .replace(/µ/g, "u")
     .replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u00B7]/g, "");
 }
 /**
- * Surface finish names for the report: [roughness, label].
+ * The finish for the report: the builder's name for it, or its roughness, and whether some parts have their own.
+ * @param {object} RD the design flown
+ * @returns {string}
  */
-const PDF_FINISHES = [
-  ["0.5e-6", "Smooth molded composite (0.5 µm)"],
-  ["1.5e-6", "Polished metal (1.5 µm)"],
-  ["6e-6", "Smooth paint, sanded (6 µm)"],
-  ["10e-6", "Matte or camouflage paint (10 µm)"],
-  ["30e-6", "Hobby spray paint (30 µm, est.)"],
-  ["100e-6", "Bare paper or phenolic tube (100 µm, est.)"],
-  ["300e-6", "Raw fiberglass weave or balsa (300 µm, est.)"],
-];
+function finishText(RD) {
+  const um = `${+(RD.finish * 1e6).toPrecision(3)} µm`,
+    f = BLD_FINISH.find(([k]) => FINISH_RS[k] != null && Math.abs(FINISH_RS[k] - RD.finish) < 1e-9),
+    own = (RD.segments || []).some((g) => g.rs != null && Math.abs(g.rs - RD.finish) > 1e-9);
+  return `${f ? `${f[1].replace(/[:(].*/, "").trim()}, ` : ""}${um}${own ? "; some parts differ" : ""}`;
+}
 /**
- * Rail guide names for the report: [preset, label].
+ * What guides the rocket on the pad, for the report: its rail buttons and launch lugs, counted.
+ * @param {object} RD the design flown
+ * @returns {string}
  */
-const PDF_RAIL_GUIDES = [
-  ["none", "None"],
-  ["1010", "1010 buttons ×2"],
-  ["1515", "1515 buttons ×2"],
-  ["custom", "From design file"],
-];
+function guidesText(RD) {
+  if (RD.railPreset !== "custom")
+    return RD.railPreset === "none" ? "None" : `2 rail buttons for a ${RD.railPreset} rail`;
+  const n = (a, one) => (a && a.length ? `${a.length} ${one}${a.length > 1 ? "s" : ""}` : "");
+  return [n(RD.buttons, "rail button"), n(RD.lugs, "launch lug")].filter(Boolean).join(", ") || "None";
+}
+/**
+ * A motor's nozzle exit diameter as the run used it: the size entered in Motor Settings, or the app's estimate.
+ * @param {object} mm motor, or a cluster with members
+ * @param {number} [dia] entered exit diameter, m
+ * @returns {string}
+ */
+function nozzleText(mm, dia) {
+  if (dia > 0) return `${fmt(dia, "small")} ${uname("small")}, entered`;
+  const est = 2 * Math.sqrt(nozzleEstimate(mm && mm.members ? mm.members[0].m : mm) / Math.PI);
+  return est > 0 ? `${fmt(est, "small")} ${uname("small")}, estimated` : "—";
+}
 /**
  * Builds the flight report for the last run.
  * @returns {jsPDF} the document
@@ -303,14 +318,6 @@ function buildReportPdf() {
   const A = aero(RD),
     ns = noseSpec(RD);
   const noseLabel = (NOSE_PRESETS.find((p) => p[0] === String(RD.noseShape)) || [0, `${ns.shape} ${ns.param}`])[1];
-  const finishLabel = (PDF_FINISHES.find((o) => Math.abs(+o[0] - RD.finish) < 1e-12) || [
-    0,
-    (RD.finish * 1e6).toFixed(0) + " um",
-  ])[1];
-  const railLabel =
-    RD.railPreset === "custom"
-      ? "From design file"
-      : (PDF_RAIL_GUIDES.find((o) => o[0] === RD.railPreset) || [0, RD.railPreset])[1];
   const left = [
     [st.staged ? "Sustainer length" : "Total length", `${fmt(RD.length, "len")} ${uname("len")}`],
     ["Body diameter", `${fmt(2 * A.R, "small")} ${uname("small")}`],
@@ -340,8 +347,8 @@ function buildReportPdf() {
       `${fmt(airInertia(RD.dryInertia, RD.inertiaMass, RD.dryMass, RD.length), "moi")} ${uname("moi")}${RD.dryInertia > 0 ? (RD.inertiaSource === "file" ? ", from file" : "") : ", estimated"}`,
     ],
     [st.staged ? "CP (sustainer alone)" : "CP", `${fmt(S.cp, "len")} ${uname("len")} from tip`],
-    ["Surface finish", finishLabel],
-    ["Rail guides", railLabel],
+    ["Surface finish", finishText(RD)],
+    ["Rail guides", guidesText(RD)],
     ...(flownProfiles(RD).length
       ? [
           [
@@ -385,6 +392,7 @@ function buildReportPdf() {
     ["Average / peak thrust", `${fmt(ms.avg, "force", 1)} / ${fmt(ms.Fmax, "force", 1)} ${uname("force")}`],
     ["Burn time", `${ms.tb.toFixed(2)} s`],
     ["Loaded / propellant weight", `${fmt(m.totalMass, "mass")} / ${fmt(m.propMass, "mass")} ${uname("mass")}`],
+    ["Nozzle exit diameter", nozzleText(m, RD.nozzleDia)],
     ["Field elevation", `${fmt(RL.elev, "alt")} ${uname("alt")}`],
     ["Temperature", `${fmt(RL.tempC, "temp", 0)} ${uname("temp")}`],
     ...(RL.pressure > 0 || RL.humidity > 0
@@ -432,6 +440,14 @@ function buildReportPdf() {
           [
             "Winds aloft",
             `${RL.aloft.length} levels to ${fmt(Math.max(...RL.aloft.map((r) => r.alt)), "alt")} ${uname("alt")}, up to ${fmt(Math.max(...RL.aloft.map((r) => r.speed)), "wind")} ${uname("wind")}${RL.aloftSrc ? ` (${RL.aloftSrc})` : ""}`,
+          ],
+        ]
+      : []),
+    ...((RL.tempAloft || []).length
+      ? [
+          [
+            "Temperatures aloft",
+            `${RL.tempAloft.length} levels to ${fmt(Math.max(...RL.tempAloft.map((r) => r.z)), "alt")} ${uname("alt")} above the pad`,
           ],
         ]
       : []),
@@ -521,6 +537,7 @@ function buildReportPdf() {
     const bR = [
       ["Booster motor", `${mb.mfr || ""} ${mb.cn && mb.cn !== mb.name ? mb.cn + " (" + mb.name + ")" : mb.name}`],
       ["Booster impulse / burn", `${bms.I.toFixed(1)} N·s (${bms.cls}), ${bms.tb.toFixed(2)} s`],
+      ["Booster nozzle exit", nozzleText(mb, RD.bNozzleDia)],
       ["Booster size", `${fmt(RD.bLength, "len")} × ${fmt(RD.bDiameter, "small")} ${uname("small")}`],
       [
         "Booster weight / CG",
@@ -570,6 +587,7 @@ function buildReportPdf() {
             "First-stage motor",
             `${m1.mfr || ""} ${m1.cn && m1.cn !== m1.name ? m1.cn + " (" + m1.name + ")" : m1.name}, ${s1s.I.toFixed(1)} N·s (${s1s.cls})`,
           ],
+          ["First-stage nozzle exit", nozzleText(m1, c.bNozzleDia)],
           [
             "First-stage size / weight",
             `${fmt(c.bLength, "len")} × ${fmt(c.bDiameter, "small")} ${uname("small")}, ${fmt(c.bDryMass, "mass")} ${uname("mass")}`,
@@ -606,7 +624,7 @@ function buildReportPdf() {
   // ---- apogee hero
   font("normal", 9);
   col(C.muted);
-  T("PREDICTED APOGEE, ABOVE GROUND", MX, y);
+  T("PREDICTED TRUE APOGEE, ABOVE GROUND", MX, y);
   font("bold", 34);
   col(C.ink);
   const ap = st.error ? "—" : `${fmt(st.maxAlt, "alt")} ${uname("alt")}`;
@@ -633,6 +651,14 @@ function buildReportPdf() {
   ];
   rightLines.forEach((s, i) => T(s, PW - MX, y + 6 + i * 14, { align: "right" }));
   y += 66;
+  // what a barometric altimeter would show for that height in this air, and what NAR contests score then (as on Results)
+  const AA = altimeterApogees(st, RL);
+  if (AA) {
+    font("normal", 9.5);
+    col(C.muted);
+    T(`Baro altimeter would read ${AA.baro}, uncorrected. NAR contest height ${AA.nar}.`, MX, y);
+    y += 16;
+  }
   if (RD.orkApogee) {
     font("normal", 9.5);
     col(C.muted);

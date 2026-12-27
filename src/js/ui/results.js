@@ -169,19 +169,34 @@ export function renderResults() {
   } else ref.hidden = true;
   {
     // under the true apogee, what a barometric altimeter would show for it in this air, and what NAR contests score then
-    const br = document.getElementById("aporaw"),
-      baro = st.error || !(st.maxAlt > 0) ? 0 : baroReading(L, st.maxAlt),
-      pc = baro ? (baro / st.maxAlt - 1) * 100 : 0;
-    br.hidden = document.getElementById("aponar").hidden = !(baro > 0);
-    if (baro > 0)
-      document.getElementById("aponarv").textContent = `${fmt(narHeight(baro, L.tempC), "alt")} ${uname("alt")}`;
-    if (baro > 0)
-      document.getElementById("aporawv").textContent =
-        `${fmt(baro, "alt")} ${uname("alt")}${Math.abs(pc) >= 0.5 ? ` (${pc > 0 ? "+" : "−"}${Math.abs(pc).toFixed(Math.abs(pc) < 1 ? 1 : 0)}%)` : ""}`;
+    const A = altimeterApogees(st, lastSim.L);
+    document.getElementById("aporaw").hidden = document.getElementById("aponar").hidden = !A;
+    if (A) {
+      document.getElementById("aporawv").textContent = A.baro;
+      document.getElementById("aponarv").textContent = A.nar;
+    }
   }
   renderFlightLog();
   drawChart();
   drawProfile();
+}
+
+/**
+ * What a barometric altimeter would show for a run's apogee, uncorrected, and the height NAR contests score for that
+ * reading, as text with units (Results and the PDF report).
+ * @param {object} st the run's figures
+ * @param {object} L the launch conditions it was flown in
+ * @returns {{baro:string, nar:string}|null} null when there is no apogee
+ */
+export function altimeterApogees(st, L) {
+  const h = st.error || !(st.maxAlt > 0) ? 0 : baroReading(L, st.maxAlt);
+  if (!(h > 0)) return null;
+  const pc = (h / st.maxAlt - 1) * 100,
+    off = Math.abs(pc);
+  return {
+    baro: `${fmt(h, "alt")} ${uname("alt")}${off >= 0.5 ? ` (${pc > 0 ? "+" : "−"}${off.toFixed(off < 1 ? 1 : 0)}%)` : ""}`,
+    nar: `${fmt(narHeight(h, L.tempC), "alt")} ${uname("alt")}`,
+  };
 }
 
 /**

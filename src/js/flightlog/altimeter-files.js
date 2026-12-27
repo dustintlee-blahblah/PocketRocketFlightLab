@@ -57,7 +57,7 @@ function altSplit(l, d) {
  * Reads an altimeter file into a table, with a first guess at which columns are which.
  * @param {string} text
  * @param {string} fname
- * @returns {object} {brand, cols, data, raw, rate, preUnit, hasHeader, fname, map}, or {error}
+ * @returns {object} {brand, cols, data, fired, raw, rate, preUnit, hasHeader, fname, map}, or {error}
  */
 export function altParse(text, fname) {
   text = String(text || "").replace(/^\uFEFF/, "");
@@ -113,16 +113,29 @@ export function altParse(text, fname) {
   const data = rows.map((i) => altSplit(lines[i], d).map((x) => (altNum(x) ? +x : NaN)));
   const pre = lines.slice(0, rows[0]).join("\n");
   const rm = pre.match(/(\d+(?:\.\d+)?)\s*(?:samples?\s*(?:\/|per)\s*s(?:ec(?:ond)?)?|sps|hz)\b/i);
+  // PerfectFlite's files say above the numbers when each output fired, on the file's own clock ("Drogue At: 10.45 Seconds")
+  const firedAt = (what) => {
+    const f = pre.match(new RegExp(`^\\s*#?\\s*${what} at\\s*:\\s*(\\d+(?:\\.\\d+)?)\\s*s(?:ec(?:ond)?s?)?\\b`, "im"));
+    return f && +f[1] > 0 ? +f[1] : null;
+  };
   const P = {
     brand,
     cols,
     data,
+    fired: { drogue: firedAt("drogue"), main: firedAt("main") },
     raw: rows.map((i) => altSplit(lines[i], d)),
     rate: rm ? +rm[1] : brand.id === "perfectflite" ? 20 : 10,
     preUnit: /\bmeters?\b|\bmetres?\b/i.test(pre) ? "m" : /\bfeet\b|\bft\b/i.test(pre) ? "ft" : null,
     hasHeader: !!header,
     fname: fname || "",
   };
+  // a Blue Raven's high-rate file has the gyros and accelerometers alone; no height can be read from it
+  const hs = cols.join(" ").toLowerCase();
+  if (P.hasHeader && /gyro/.test(hs) && /accel/.test(hs) && !/alt|height|agl|press|baro/.test(hs))
+    return {
+      error:
+        "This file has the gyros and accelerometers only, with no height. A Blue Raven saves two files for a flight: import the low-rate one, with LR in its name.",
+    };
   P.map = altGuess(P);
   return P;
 }
@@ -357,12 +370,24 @@ function altGuess(P) {
   return map;
 }
 /**
- * Median of three, to drop single-sample spikes (an ejection charge's pressure blip).
+ * A running median, to drop spikes (an ejection charge's pressure blip): over three samples, or, in a faster log, up to
+ * nine spread over a sixth of a second, since a blip lasts as long however fast it is sampled (and some logs write each
+ * pressure twice).
  * @param {number[]} a
+ * @param {number} dt time between samples, s
  * @returns {number[]}
  */
-function altMed3(a) {
-  return a.map((v, i) => (i && i < a.length - 1 ? [a[i - 1], v, a[i + 1]].sort((x, y) => x - y)[1] : v));
+function altMedian(a, dt) {
+  const half = Math.max(1, Math.floor(0.08 / dt + 1e-6)),
+    n = Math.min(4, half),
+    step = Math.floor(half / n);
+  return a.map((v, i) => {
+    const w = [v];
+    // the same number either side, fewer near the ends
+    for (let k = 1; k <= n && i - k * step >= 0 && i + k * step < a.length; k++)
+      w.push(a[i - k * step], a[i + k * step]);
+    return w.sort((x, y) => x - y)[w.length >> 1];
+  });
 }
 /**
  * The flight's figures from the file's columns.
@@ -399,7 +424,7 @@ export function altCompute(P, map) {
     const z0 = stdHeight(p0);
     Hh = Hh.map((p) => (p > 0 ? stdHeight(p) - z0 : NaN));
   }
-  const S = altMed3(Hh);
+  const S = altMedian(Hh, (T[T.length - 1] - T[0]) / (T.length - 1));
   const head = S.slice(0, Math.max(3, Math.min(10, S.length >> 4)))
       .slice()
       .sort((a, b) => a - b),
@@ -559,6 +584,17 @@ export function altCompute(P, map) {
       ev.mainEst = false;
     }
   });
+  // or from the times the file's heading gives
+  if (P.fired) {
+    const at0 = (t) => (t != null && t > tL && t <= T[T.length - 1] ? t - tL : null),
+      d = at0(P.fired.drogue),
+      m = at0(P.fired.main);
+    if (ev.drogue == null && d != null) ev.drogue = d;
+    if (ev.main == null && m != null) {
+      ev.main = m;
+      ev.mainEst = false;
+    }
+  }
   if (ev.burn == null) {
     let ib = i0;
     for (let i = i0; i <= iA; i++) if (isFinite(vel[i]) && vel[i] > (vel[ib] || -1e9)) ib = i;

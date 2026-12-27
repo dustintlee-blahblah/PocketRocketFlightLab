@@ -59,7 +59,7 @@ try{if(sessionStorage.getItem("rfs-active")!=="1")document.documentElement.class
   <div class="sp-foot">
     <div class="sp-dev">Developed by Dustin Lee</div>
     <div class="sp-copy">© 2026 Dustin Lee · Free software, GNU GPLv3</div>
-    <div class="sp-copy">v1.0 · build <span id="spbuild">354</span></div>
+    <div class="sp-copy">v1.0 · build <span id="spbuild">355</span></div>
     <div class="sp-bar" aria-hidden="true"><i></i></div>
   </div>
 </div>
@@ -651,7 +651,10 @@ The size stays with this motor: it is saved in the design file, and choosing ano
         <li>White, F. M., <i>Viscous Fluid Flow</i>: fully rough flat-plate friction.</li>
         <li>Nikuradse, J., 1933: smooth and fully rough roughness regimes.</li>
         <li>Stoney, W. E., <i>Collection of Zero-Lift Drag Data on Bodies of Revolution from Free-Flight Investigations</i>, NASA TR R-100, 1961: measured transonic and supersonic nose drag by shape and fineness, and the body&rsquo;s base pressure up to Mach 2.</li>
-        <li>SU2 8.6.0, the open-source flow solver (su2code.github.io): the app&rsquo;s own runs of 35 noses, Mach 0.6 to 5, behind the nose drag tables.</li>
+        <li>SU2 8.6.0, the open-source flow solver (su2code.github.io): the app&rsquo;s own runs of 71 noses, Mach 0.6 to 5, behind the nose drag tables, and of rounded and square fin edges.</li>
+        <li>Nash, J. F., Quincey, V. G. and Callinan, J., ARC R&amp;M 3427: base pressure of blunt trailing edges, square and rounded, below and near Mach 1.</li>
+        <li>Robertson, J. E., Wyle Laboratories WR 69-3, 1969, and Karbon, K., NAR Research and Development report, 2026: the drag of rail buttons.</li>
+        <li>U.S. Model Rocket Sporting Code, 20.2.3: the NAR contest height.</li>
         <li>Fleeman, E. L., <i>Tactical Missile Design</i>, AIAA: supersonic drag of body flares, after Bonney, <i>Engineering Supersonic Aerodynamics</i>, 1950, and the base drag behind rail buttons.</li>
         <li>Love, E. S., <i>Base Pressure at Supersonic Speeds on Two-Dimensional Airfoils and on Bodies of Revolution With and Without Fins Having Turbulent Boundary Layers</i>, NACA TN 3819, 1957: base drag of the body above Mach 2, and above Mach 1 of fin trailing edges and the effect of fins at the base.</li>
         <li>Lees, L., 1955: modified Newtonian pressure on rounded fin edges and rail buttons.</li>
@@ -670,7 +673,7 @@ The size stays with this motor: it is saved in the design file, and choosing ano
       <h3>Trademarks</h3>
       <p>RockSim is a trademark of Apogee Components, Inc. RASAero is a product of Rogers Aeroscience. OpenRocket, Featherweight, Blue Raven, Altus Metrum, Eggtimer, PerfectFlite, StratoLogger, Missile Works, Apogee Components, AeroTech, Cesaroni Technology, Loki Research and ThrustCurve are names or trademarks of their respective owners, used here only to identify the files, devices and motors the app works with. Pocket Rocket Flight Lab is not affiliated with, sponsored by or endorsed by any of them.</p>
       <h3>Motor data</h3>
-      <p>The built-in motors are every motor in OpenRocket's motor database (1,126 motors from 27 makers): the curves published on ThrustCurve.org, about half of them from motor certification tests and the rest from makers and flyers, and the older motors in the RASAero motor list. Where a motor has more than one curve, the one closest to its certified figures is used, certification curves first. Other motors can be loaded from .eng, .rse or .zip files. <a href="https://www.thrustcurve.org/" target="_blank" rel="noopener">thrustcurve.org</a></p>
+      <p>The built-in motors are every motor in OpenRocket's motor database (1,126 motors from 27 makers): the curves published on ThrustCurve.org, about half of them from motor certification tests and the rest from makers and flyers, and the older motors in the RASAero motor list. Where a motor has more than one curve, the one closest to its certified figures is used, certification curves first. Entries found to be wrong are corrected from makers’ data sheets and certification test results. Other motors can be loaded from .eng, .rse or .zip files. <a href="https://www.thrustcurve.org/" target="_blank" rel="noopener">thrustcurve.org</a></p>
       <h3>Parts library</h3>
       <p>The builder’s parts library (about 3,700 body tubes, nose cones, transitions, couplers, rings, bulkheads, launch lugs, parachutes and streamers from 19 makers) is built from the openrocket-database project, © 2014–2022 Dave Cook, Apache License 2.0, and from the sizes, weights, drag coefficients and descent ratings that Fruity Chutes, Rocketman, Spherachutes, b2 Rocketry and Top Flight Recovery publish for their parachutes. Sizes and weights are the makers’ published or measured figures and can be wrong; check a part against the one in your hand. Makers’ names and part numbers belong to their makers, who are not affiliated with this app. <a href="https://github.com/dbcook/openrocket-database" target="_blank" rel="noopener">github.com/dbcook/openrocket-database</a></p>
       <h3>Launch site photo and terrain</h3>

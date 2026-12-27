@@ -4,8 +4,31 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
-## Build 355 (not yet released)
+## Build 355 (2026-12-26)
 
+**What you'll notice**
+
+- **The large number on Results is the true height above the pad.** Under it are what a barometric altimeter would read for that
+  flight, and the height NAR contest rules would score.
+- **Predictions move a little.** Most of the measured flights change by less than 1.5%; the most by 8%, on a motor whose
+  thrust curve was corrected. Rockets with rail buttons mostly come out a little higher, and rockets with rounded or square
+  fins that pass Mach 1 a little lower.
+- **27 motors had wrong data and are corrected.** A rocket on one of them can move more. Those likely to matter most are the AeroTech
+  J570W, M6000ST, H148R, H123W and HP-G138T and the Cesaroni H255, H118, J210 and I170.
+- **The Flight Log corrects altimeter readings for the day's temperature.** If you calibrated a rocket's drag to an uncorrected
+  reading, its flight log will offer to refit it.
+
+**Everything that changed**
+
+- **PDF flight report:** the true apogee, the altimeter reading and the NAR contest height, as on Results. It also gives the
+  nozzle exit diameter, the temperatures aloft, the finish by the names the builder uses, and how many rail buttons and
+  launch lugs the rocket has (it said "From design file").
+- **Flight data file (CSV):** a column with what a barometric altimeter would read at each moment.
+- **Flight Log, PerfectFlite files:** the times the charges fired are taken from the file's heading. Before, they were
+  worked out from the curve, which could put the main far too early and call a charge at apogee an early one.
+- **Flight Log, fast logs:** a blip in the pressure as a charge fires is no longer taken for the apogee (one Blue Raven log read
+  3,598 ft at an apogee of about 3,540). A Blue Raven's high-rate file, which has no height in it, says so and asks
+  for the low-rate one.
 - **Motor tab:** Motor Delay and Motor temperature are now together in one panel, Motor Settings, which starts
   folded and shows what is set beside its title. Messages that pointed to Motor Delay point to Motor Settings.
 - **Motor tab:** Motor Settings has a new Nozzle exit diameter box. Left blank, the app estimates the size from the
@@ -47,10 +70,10 @@ version.
   cylinder's drag; wind tunnels on short ones, and a rocket flown with buttons and from a tower, measured about 0.6 of it.
 - **Drag, rounded trailing edges:** from Mach 1 a rounded fin trailing edge has as much drag as a square one, not 70% of it. A
   wind tunnel test (ARC R&M 3427) and SU2 agree on it. Rockets with rounded fins that pass Mach 1 come out a little lower: Rabia
-  1.1%, Torrent and Raven 0.8%. Slower flights don't change. The 30 flights are at 6.1%.
+  1.1%, Torrent and Raven 0.8%. Slower flights don't change.
 - **Drag, thick square and rounded trailing edges:** more below Mach 1 when the edge is thicker than 1.5% of the fin's chord,
   up to 1.9 times at 10%, as four wind-tunnel and flight reports measured. The two changes pull opposite ways: apogees of the 30
-  measured flights move by −1.7 to +1.3 points and their mean error stays 6.3%.
+  measured flights move by −1.7 to +1.3 points.
 - **Barometric altimeters above 36,000 ft:** the reading the app predicts for a barometric altimeter, and the height it works
   out from a log that holds only pressure, now follow the standard atmosphere's layers. They used the lowest layer's
   formula at every height, which reads low above 36,089 ft above sea level: 2,500 ft low at 60,000 ft. True apogees, drag
@@ -80,7 +103,7 @@ version.
   numbers, solved in SU2 and checked against exact cone theory. The scripts are in `tools/su2-nose-tables`. Against noses
   measured alone (NACA Report 1386) the app is 0.005 in drag coefficient off on average, from 0.007. The noses to 6
   diameters brought 21 checks closer and moved 12 away; the longer ones and the shapes between bring 16 closer and move 8
-  away. The 30 measured flights stay at 6.4%; Falcon 98 (LV-Haack nose) moves most in the second step, by 0.9%. Other
+  away. Of the measured flights Falcon 98 (LV-Haack nose) moves most in the second step, by 0.9%. Other
   noses keep the earlier methods.
 - **Drag, flares:** where the body widens behind a tube, the app gave the drag of a cone standing alone above Mach 1. The air
   meets a flare more like a flat ramp, so short ones have up to twice that. It now follows exact flow theory, checked on
@@ -94,11 +117,10 @@ version.
 - **Drag, fins:** a square or rounded trailing edge now has its full measured suction from Mach 1 (NACA TN 3819's
   curve), instead of easing into it until Mach 1.2. Square edges measured in flight (NACA RM L50E19a and TN 3550) are
   there by Mach 1; the app had about half of it. Rockets with square or rounded fins that pass Mach 1 come out a little
-  lower: Raven 0.6%, Rabia 0.5%, Falcon 98 0.2%. Slower rockets, and fins with sharp trailing edges, don't change. The 30
-  flights are at 6.35%, from 6.41%.
+  lower: Raven 0.6%, Rabia 0.5%, Falcon 98 0.2%. Slower rockets, and fins with sharp trailing edges, don't change.
 - **Drag, airfoil fins:** the suction that fins with airfoil sections add to the base between Mach 1 and 2 is now taken over the
   same body curve it is added to; before, up to 0.02 was counted twice. Twelve checks move, all slightly (seven closer, two
-  further). The 30 flights stay at 6.35%.
+  further). The 30 flights hardly move.
 - **Validation:** six check cases corrected after their reports were read again (the Aerobee's and Tomahawk's fin positions among
   them), and seven added: a rocket with thick flat fins, three thin fins in a wind tunnel, and the bases of five curved tails.
   VALIDATION.md has the figures.
@@ -125,10 +147,9 @@ version.
   fins, digital data, Mach 0.6–3.95; TR R-474's ogive-cylinder N2C1, Mach 0.6 and 2, as a tuned case). Six more
   measured flights from RASAero II's example folder, whose files were only in RASAero I's format: Hubbub (L1080,
   Mach 0.97), two Laser/LOC-2.1 flights on the old J125 (Mach 1.1), two EZI-65 flights on the old J100 and J125, and
-  Brad McGarvey's J350 flight at LDRS-26. The apogee check now has 30 flights: the app 6.3% (bias +3.4%), RASAero II
-  5.7% (−2.0%). The apogee ± in Results now comes from 25 of them (the five 1988–89 optical-tracking flights
-  are compared but left out; the L500's own track had an error of 11.7%): below Mach 0.8 it is about as before (a G80 example: +110/−200 ft from
-  +120/−200), and from Mach 0.8 to 1.2 a little narrower (−17.8%/+17.1% at 90%, from −20.3%/+19.3%).
+  Brad McGarvey's J350 flight at LDRS-26. The apogee check now has 30 flights: the app's mean error is 6.1% (bias +2.9%), RASAero II's 5.7% (−2.0%). On the 24 flights build 354 was checked on, the app's is 5.3%, from 5.6%. The apogee ± in Results now comes from 25 of them (the five 1988–89 optical-tracking flights
+  are compared but left out; the L500's own track had an error of 11.7%): below Mach 0.8 it is
+  about as before, and from Mach 0.8 to 1.2 narrower (−13%/+14% at 90%, from −20%/+19%).
 
 ## Build 354 (2026-12-06)
 

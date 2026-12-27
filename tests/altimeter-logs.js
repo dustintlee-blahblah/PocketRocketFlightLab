@@ -109,6 +109,20 @@ const ok = (what, cond, got) => {
         (t, o) => `${t.toFixed(2)},${Math.round(A(o, t) / FT + rnd() * 2)},${Math.round(V(o, t) / FT)},70,9.1`,
       ),
     });
+    // a .pf2: the times the outputs fired are in its heading, on a clock with half a second of pad time; the first fires
+    // 0.45 s before the top, as altimeters do near apogee
+    out.push({
+      name: "flight-2.pf2",
+      brand: "perfectflite",
+      truth: sts(normal),
+      fired: { drogue: normal.st.tApo - 0.45, main: normal.st.tApo + 9 },
+      text: write(
+        normal,
+        `PerfectFlite SL100\nApogee: ${Math.round(normal.st.maxAlt / FT)}' AGL\nMain Setting: 400' AGL\nApogee Delay: 0 Seconds\nDrogue At: ${(normal.st.tApo + 0.05).toFixed(2)} Seconds\nMain At: ${(normal.st.tApo + 9.5).toFixed(2)} Seconds\nComments: \n\nData: (Time, Altitude, Velocity, Temperature (F), Voltage)`,
+        (t, o) =>
+          `${t.toFixed(2)}, ${Math.round(A(o, Math.max(0, t - 0.5)) / FT + rnd() * 2)}, ${Math.round(V(o, Math.max(0, t - 0.5)) / FT)}, 70, 9.1`,
+      ),
+    });
     out.push({
       name: "rrc3_flight.csv",
       brand: "missileworks",
@@ -160,7 +174,16 @@ const ok = (what, cond, got) => {
       if (P.error) return { err: P.error };
       const C = altCompute(P, P.map);
       if (C.error) return { err: C.error };
-      return { brand: P.brand.id, apo: C.apo, vmax: C.vmax, tApo: C.tApo, drogue: C.ev.drogue, est: C.ev.drogueEst };
+      return {
+        brand: P.brand.id,
+        apo: C.apo,
+        vmax: C.vmax,
+        tApo: C.tApo,
+        drogue: C.ev.drogue,
+        est: C.ev.drogueEst,
+        main: C.ev.main,
+        mainEst: C.ev.mainEst,
+      };
     }, L0);
     const w = L0.name;
     ok(`${w}: read`, !r.err, r.err);
@@ -169,7 +192,15 @@ const ok = (what, cond, got) => {
     ok(`${w}: apogee within 1%`, Math.abs(r.apo / L0.truth.apo - 1) < 0.01, [r.apo, L0.truth.apo]);
     ok(`${w}: top speed within 3%`, Math.abs(r.vmax / L0.truth.vmax - 1) < 0.03, [r.vmax, L0.truth.vmax]);
     const early = L0.truth.tDep < L0.truth.tApo - 0.5;
-    if (early) {
+    if (L0.fired) {
+      const near = (a, b) => a != null && Math.abs(a - b) < 0.3;
+      ok(
+        `${w}: charges at the times its heading gives`,
+        near(r.drogue, L0.fired.drogue) && near(r.main, L0.fired.main),
+        r,
+      );
+      ok(`${w}: not marked as worked out`, !r.est && !r.mainEst, r);
+    } else if (early) {
       ok(`${w}: charge before apogee found`, r.drogue != null && r.drogue < r.tApo, [r.drogue, r.tApo]);
       ok(`${w}: charge within 0.8 s`, r.drogue != null && Math.abs(r.drogue - L0.truth.tDep) < 0.8, [
         r.drogue,
@@ -177,6 +208,26 @@ const ok = (what, cond, got) => {
       ]);
     } else ok(`${w}: no charge before apogee`, r.drogue == null || r.drogue > r.tApo - 0.3, [r.drogue, r.tApo]);
   }
+
+  // a file of gyros and accelerometers alone is turned away, not read as a height
+  const hr = await p.evaluate(() => {
+    let s = "Flight_Time_(s),Gyro_X,Gyro_Y,Gyro_Z,Accel_X,Accel_Y,Accel_Z\n";
+    for (let i = 0; i < 400; i++) s += `${(i * 0.002).toFixed(3)},${i % 7},1.5,${i},8.${i % 10},0.02,0.01\n`;
+    return altParse(s, "BlRv_HR.csv").error || "";
+  });
+  ok("a file with no height says so", /low-rate/.test(hr), hr);
+  // a blip in the pressure, as a charge makes, isn't the apogee, however fast the log
+  const blip = await p.evaluate(() => {
+    let s = "Flight_Time_(s),Baro_Altitude_AGL_(feet)\n";
+    for (let i = 0; i < 1500; i++) {
+      const t = (i - (i % 2)) * 0.02 - 1,
+        h = t < 0 ? 0 : t < 10 ? 1000 - 10 * (10 - t) ** 2 : Math.max(0, 1000 - 60 * (t - 10));
+      s += `${(i * 0.02 - 1).toFixed(2)},${(h + (t > 10.2 && t < 10.25 ? 90 : 0)).toFixed(1)}\n`;
+    }
+    const P = altParse(s, "BlRv_LR.csv");
+    return altCompute(P, P.map).apo / 0.3048;
+  });
+  ok("a pressure blip isn't the apogee", Math.abs(blip - 1000) < 6, blip);
 
   // the log screen and Flight vs prediction, from the Flight Log's import
   let m;
@@ -242,6 +293,23 @@ const ok = (what, cond, got) => {
   await p.waitForTimeout(800);
   m = await p.evaluate(() => ({ n: flList().length, cal: !!document.querySelector('#cmpbtns [data-c="cal"]') }));
   ok("saved to the Flight Log", m.n === 1 && m.cal, m);
+  await p.click('#cmpbtns [data-c="close"]');
+
+  // a charge a moment before the log's highest sample isn't called a charge before apogee
+  const pf = logs.find((l) => l.fired),
+    pff = path.join(dir, pf.name);
+  fs.writeFileSync(pff, pf.text);
+  await p.click("#flcmp");
+  await p.setInputFiles("#flaltfile", pff);
+  await p.waitForTimeout(1500);
+  await p.click("#altok");
+  await p.waitForTimeout(1500);
+  m = await p.evaluate(() => ({
+    open: !document.getElementById("cmpmodal").hidden,
+    early: [...document.querySelectorAll(".cmpban b")].some((b) => /before apogee/.test(b.textContent)),
+    rows: [...document.querySelectorAll(".cmpt tbody tr td:first-child")].map((x) => x.textContent),
+  }));
+  ok("a charge at apogee isn't called early", m.open && !m.early && m.rows.includes("Apogee"), m);
   await p.click('#cmpbtns [data-c="close"]');
 
   // an altimeter's display readings, at its acceleration limit, entered by hand

@@ -33,7 +33,9 @@ The screenshots are taken from the built app by `node tools/screenshots.js`.
   Works, Jolly Logic, Apogee) or the readings off an altimeter's display, Flight vs prediction (each
   event against the design flown the same way, a charge before apogee and an altimeter at its
   acceleration limit called out), and drag calibration to real flights, from the apogee or from the
-  drag an altimeter's accelerometer measured in the coast
+  drag an altimeter's accelerometer measured in the coast. A barometric altimeter's reading is corrected for the
+  day's air first
+- True apogee on Results, with what a barometric altimeter would read for it and the height NAR contests would score
 - Weather forecast for the launch site, including winds aloft to about 100,000 ft
 - Your NAR and Tripoli digital membership cards in Settings → Profile, kept on the phone and shown full screen at
   the RSO table, with a reminder when the app opens in the last 30 days before a card expires
@@ -307,7 +309,9 @@ A build signed with a different key can't update an installed copy of the offici
 - **Motors:** every motor in the [OpenRocket motor database](https://github.com/openrocket/motor-database) (1,126
   motors from 27 makers), which collects the curves published on [ThrustCurve.org](https://www.thrustcurve.org/) and
   the older motors in the RASAero motor list; one curve per motor, the one closest to the certified figures,
-  certification curves first.
+  certification curves first. 27 entries found to be wrong are corrected from makers' data sheets and certification
+  tests, and 39 use a curve marked public domain in place of an unmarked one
+  ([tools/motor-catalog](tools/motor-catalog/README.md); licenses in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
   Other motors can be loaded from `.eng`, `.rse` or `.zip` files.
 - **Weather:** NOAA GFS forecasts through [Open-Meteo](https://open-meteo.com/), data under CC BY 4.0.
   Open-Meteo's free API is for non-commercial use; a commercial version of this app would need an

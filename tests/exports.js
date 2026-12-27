@@ -114,6 +114,12 @@ const num = (s) => parseFloat(String(s).replace(/[^\d.-]/g, ""));
     ok(`${w}: PDF names the motor`, text.replace(/\s+/g, "").includes(String(R.motor).replace(/\s+/g, "")), R.motor);
     const apoDigits = String(R.apo).match(/[\d,]+/)[0];
     ok(`${w}: PDF's apogee is the Results tab's (${apoDigits})`, text.includes(apoDigits), apoDigits);
+    // the altimeter reading and NAR contest height under the apogee are the Results tab's
+    const alts = await p.evaluate(() => ["aporawv", "aponarv"].map((i) => document.getElementById(i).textContent));
+    for (const a of alts) {
+      const d = (a.match(/[\d,.]+/) || [""])[0];
+      ok(`${w}: PDF has the altimeter reading and NAR height (${d})`, d && text.includes(d), a);
+    }
     const chute = await p.evaluate(() => !lastSim.st.noChute);
     if (chute) {
       ok(
@@ -154,6 +160,14 @@ const num = (s) => parseFloat(String(s).replace(/[^\d.-]/g, ""));
     const ti = head.findIndex((h) => /^time/i.test(h)),
       ai = head.findIndex((h) => /^altitude/i.test(h));
     ok(`${w}: flight data has time and altitude columns`, ti >= 0 && ai >= 0, head.slice(0, 6));
+    const bi = head.findIndex((h) => /^barometric altimeter/i.test(h)),
+      baroTop = Math.max(...rows.map((r) => +r[bi]).filter(isFinite)),
+      baroShown = num((alts[0].match(/[\d,.]+/) || [""])[0]);
+    ok(
+      `${w}: flight data's highest altimeter reading is the one shown (${baroShown})`,
+      Math.abs(baroTop / baroShown - 1) < 0.01,
+      baroTop,
+    );
     if (ti >= 0)
       ok(
         `${w}: flight data, time runs forward`,
