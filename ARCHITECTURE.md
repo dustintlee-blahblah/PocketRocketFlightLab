@@ -31,7 +31,7 @@ version and, wrapped in an Android WebView, the Android app.
   (`tools/check-module-tops.js`).
 - **No framework.** The UI is HTML in `src/index.html`, updated with plain DOM calls; drawings are `<canvas>`.
 - **Offline first.** Everything works without a network except the weather forecast and a saved site's elevation lookup
-  (Open-Meteo), the launch-site photo and terrain (USGS), Check for updates (GitHub), links to maps and web pages
+  (Open-Meteo), the launch-site photo and terrain (USGS; EOX and the AWS Terrain Tiles outside the United States), Check for updates (GitHub), links to maps and web pages
   and, in the web
   version, the fonts and the PDF library from a CDN. The Android build bundles those (see `android/app/build.gradle`),
   and so does the installable web app for iPhones (`tools/build-pwa.js`), whose service worker (`pwa/sw.js`) keeps the
@@ -150,8 +150,8 @@ computed. In outline (AERODYNAMICS.md has every term, its source at each speed, 
   one. The part keeps its maker and part number (`cat`), saved in the design file as `prflmaker` and `prflpartno`.
 - **3D flight view** (`animation/view3d.js`): the animation drawn with WebGL, with no library: one pass for the sky and
   the ground, then the rocket's model (built from the 2D animation's outline), rail, flame, smoke, parachute and
-  dropped stages. `animation/site-photo.js` fetches the launch site's aerial photo and ground heights from the USGS and
-  keeps them on the device; the heights become the terrain the photo is laid on.
+  dropped stages. `animation/site-photo.js` fetches the launch site's aerial photo and ground heights from the USGS, or
+  from worldwide sources where the USGS has none (`animation/world-map.js`), and keeps them on the device; the heights become the terrain the photo is laid on.
 - **Motors** (`motors/`): the built-in catalog (`data/motor-catalog.js`, generated; see `tools/motor-catalog/`), RASP
   `.eng` and RockSim `.rse` files, and clusters and airstarts combined into one motor per stage.
 - **Wind Tunnel** (`ui/wind-tunnel.js`, on the Rocket tab): the design's drag, normal force and CP against Mach number

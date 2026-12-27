@@ -681,7 +681,17 @@ function photoTextures() {
   const note = document.getElementById("anim3dcredit");
   if (note) {
     note.hidden = !(V3.tex.near || V3.tex.far);
-    note.textContent = V3.land ? "Imagery and terrain: U.S. Geological Survey" : "Imagery: U.S. Geological Survey";
+    const S = (ph && ph.src) || { photo: "usgs", land: "usgs" },
+      US = "U.S. Geological Survey",
+      sat = `<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016)`,
+      photo = S.photo === "usgs" ? US : S.photo === "world" ? sat : `${US}; ${sat}`,
+      land = S.land === "usgs" ? US : "Mapzen terrain tiles, sources in Settings, About",
+      html = !V3.land
+        ? `Imagery: ${photo}`
+        : photo === land
+          ? `Imagery and terrain: ${US}`
+          : `Imagery: ${photo}. Terrain: ${land}`;
+    if (note.innerHTML !== html) note.innerHTML = html;
   }
 }
 /* ---------- the flight in the picture's axes ---------- */
