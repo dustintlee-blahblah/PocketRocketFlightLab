@@ -22,6 +22,11 @@ version.
   for use without a connection (and what kind of photo it is), or not fetched, with **Try again**. "Saved" is said only once
   it is; a device out of storage says so. In the 3D view a failed photo or terrain can be tapped to try again, and both
   are tried again by themselves when the connection comes back.
+- **Field elevation is looked up by itself, anywhere in the world,** when coordinates are typed, taken from the device's
+  location, or given to a new site. Before, only a site added at other coordinates than the ones in use had its own
+  looked up; otherwise the last place's stayed. The line above the fields says what was put in and offers the one before
+  back; an elevation already within 30 m (100 ft) of the map's is kept when a site is added. The heights are from national
+  surveys where there are some, checked against a second source.
 - **Launch site photo and terrain come together** instead of one after the other, so a site is ready sooner. A request that
   fails is asked again right away, a saved site shows at once while anything missing is fetched, a saved photo is never
   replaced by a worse one, and a deleted site's photo is no longer saved again if it was still being fetched.

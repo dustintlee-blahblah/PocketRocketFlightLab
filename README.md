@@ -84,7 +84,7 @@ Good to know:
   share sheet appears.
 - **CAD export:** the 3D library (10 MB) downloads the first time you export a CAD file. Do that once while online
   if you'll want it offline later.
-- **Internet:** only the weather forecast, a saved site's elevation lookup, the launch-site photo, Check for
+- **Internet:** only the weather forecast, a launch site's elevation lookup, the launch-site photo, Check for
   updates and links use the internet. The GPS button uses the phone's own GPS.
 - **Updates:** they install by themselves when you open the app while online, and take effect the next time you
   open it. To update right away, use Settings > **Check for updates**.
@@ -280,7 +280,7 @@ cd android
 ```
 
 Build the page first (`node build.js`). The Android build copies `web/pocket-rocket-flight-lab.html` into the app and switches it to the bundled fonts
-and PDF library, so the app works offline (only the weather forecast, a saved site's elevation lookup, the launch-site photo,
+and PDF library, so the app works offline (only the weather forecast, a launch site's elevation lookup, the launch-site photo,
 Check for updates and links to maps and web pages use the internet).
 
 ## Releasing

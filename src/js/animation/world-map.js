@@ -11,7 +11,7 @@
  *
  * None needs a key, and all may be kept on the device. Credits: CREDITS here, on the picture; in full in THIRD_PARTY_NOTICES.md and Settings, About.
  */
-import { prFetchBytes } from "../weather/forecast.js";
+import { prFetchBytes, prFetchText } from "../weather/forecast.js";
 /** Earth's radius in the web maps' projection, m, and the width of one 256-pixel tile's pixel at zoom 0. */
 const MERC_R = 6378137,
   MERC_PX = (2 * Math.PI * MERC_R) / 256;
@@ -593,4 +593,57 @@ export async function worldHeights(lat, lon, squares) {
       return h;
     });
   return { sq, land: [...land], again: false };
+}
+/** How long the elevation of a place is waited for, ms. */
+const PLACE_WAIT = 20000;
+/**
+ * The ground's height at a place, the world over: Mapterhorn's (national surveys where there are some, else Copernicus
+ * GLO-30), checked against Open-Meteo's elevation service (Copernicus GLO-90, a height for each 90 m), which stands in
+ * where Mapterhorn's is broken or missing. The two are independent services; both answer in about half a second.
+ * @param {number} lat degrees
+ * @param {number} lon degrees
+ * @returns {Promise<number>} m above sea level, to 0.1 m
+ */
+export async function placeHeight(lat, lon) {
+  const fine = async () => {
+      const n = 2 ** 12,
+        S = MAPTERHORN.size,
+        X = ((lon + 180) / 360) * n,
+        Y = ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n,
+        tx = Math.min(n - 1, Math.floor(X)),
+        ty = Math.floor(Y);
+      if (!(ty >= 0 && ty < n)) throw new Error("no heights"); // past the web maps' edge, by the poles
+      const h = await heightTile(MAPTERHORN.url(12, tx, ty), S),
+        j = Math.min(S - 1, Math.floor((X - tx) * S)),
+        i = Math.min(S - 1, Math.floor((Y - ty) * S)),
+        v = h[i * S + j];
+      // the land's own relief around it, over about the 90 m the other's heights stand for
+      let lo = v,
+        hi = v;
+      for (let a = Math.max(0, i - 3); a <= Math.min(S - 1, i + 3); a++)
+        for (let b = Math.max(0, j - 3); b <= Math.min(S - 1, j + 3); b++) {
+          lo = Math.min(lo, h[a * S + b]);
+          hi = Math.max(hi, h[a * S + b]);
+        }
+      return { v, relief: hi - lo };
+    },
+    coarse = async () => {
+      const a = JSON.parse(
+          await prFetchText(
+            `https://api.open-meteo.com/v1/elevation?latitude=${(+lat).toFixed(5)}&longitude=${(+lon).toFixed(5)}`,
+          ),
+        ),
+        v = a && Array.isArray(a.elevation) && a.elevation[0] != null ? +a.elevation[0] : NaN;
+      if (!isFinite(v)) throw new Error("no elevation");
+      return v;
+    },
+    [A, B] = await Promise.all([fine, coarse].map((f) => within(f(), PLACE_WAIT).catch(() => null))),
+    sound = A && A.v > LOW && A.v < HIGH;
+  let v;
+  if (sound && B != null) v = Math.abs(A.v - B) <= 60 + Math.min(A.relief, 300) ? A.v : B;
+  else if (B != null) v = B;
+  // alone, it has at least to be like the ground beside it
+  else if (sound && A.relief < 300) v = A.v;
+  else throw new Error("no elevation");
+  return Math.round(v * 10) / 10;
 }

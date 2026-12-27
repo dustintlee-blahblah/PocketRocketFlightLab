@@ -24,7 +24,7 @@ export function infoBtn(title, txt, learn) {
  * Help text for the form fields, by key (a function where the text depends on the design).
  */
 const FIELD_INFO = {
-  elev: "Height of the launch site above sea level. It sets the air pressure and density the rocket starts in, unless you enter a barometer reading under Ambient conditions.",
+  elev: "Height of the launch site above sea level. It sets the air pressure and density the rocket starts in, unless you enter a barometer reading under Ambient conditions.\n\nWith a connection it’s looked up from the site’s coordinates, anywhere in the world. If the club gives its own figure, enter that.",
   lon: "The launch site’s longitude in degrees. Use a negative number west of Greenwich (all of North and South America) and a positive number east of it (for example −111.9 for Salt Lake City, 151.2 for Sydney).\n\nIt’s used to fetch the weather forecast for the site (Ambient conditions) and is written into OpenRocket files you save.",
   lat: "The launch site’s latitude in degrees. Use a positive number north of the equator and a negative number south of it (for example 40.7 for New York, −33.9 for Sydney).\n\nIt sets how much the earth’s rotation (the Coriolis effect) bends the flight, which matters mostly for high, long flights.",
   waiver:

@@ -91,6 +91,9 @@ jobs:
       - name: Launch site photo and terrain (USGS in the United States, worldwide sources elsewhere; stand-in services)
         run: node tests/site-photo.js
 
+      - name: Field elevation looked up from a site's coordinates (stand-in services)
+        run: node tests/site-elevation.js
+
       - name: Flight loads (shear and bending against closed forms; the Results panel and the Wind Tunnel figure)
         run: node tests/flight-loads.js
 

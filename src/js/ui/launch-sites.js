@@ -3,14 +3,15 @@
  * weather. The chosen site stays in force when another rocket is opened.
  */
 import { photoKey, sitePhotoDrop, sitePhotoReady } from "../animation/site-photo.js";
+import { placeHeight } from "../animation/world-map.js";
 import { esc } from "../core/helpers.js";
 import { store } from "../core/storage.js";
-import { L } from "../design/defaults.js";
+import { L, units } from "../design/defaults.js";
 import { downloadsNS } from "../report/pdf-report.js";
 import { renderForms } from "./forms.js";
 import { changed } from "./state.js";
-import { fmt, uname } from "./units.js";
-import { parseLatLon, prFetchText } from "../weather/forecast.js";
+import { DIMS, fmt, toDisp, uname } from "./units.js";
+import { parseLatLon, wxSiteNote } from "../weather/forecast.js";
 /* ---------- launch sites and field-day mode ---------- */
 /**
  * The saved-sites manager's state: open, the site being renamed, the site waiting for delete confirmation.
@@ -94,6 +95,7 @@ export function siteRender() {
     document.getElementById("sitemanage").hidden = false;
   }
   if (SITEMGR.open) siteMgrRender();
+  if (elevSaid != null && (L.elev ?? null) !== elevSaid) elevSay("");
   // the site's settings changed on this tab since it was chosen
   const x = S.find((x) => x.name === siteCur),
     msg = document.getElementById("sitemsg");
@@ -149,6 +151,8 @@ function siteBase(x) {
 export function siteElevStale() {
   const b = store.get("rfs-site-elev-stale", null),
     x = siteCur && sitesGet().find((s) => s.name === siteCur);
+  if (elevOwed())
+    return `The field elevation couldn’t be looked up for these coordinates: the ${elevText(L.elev)} under Range may be another place’s. Enter this field’s there.`;
   if (!b || !x || b.name !== x.name || x.v.elev != null || (L.elev ?? null) !== b.elev) return "";
   return `${x.name} has no field elevation set: the ${fmt(L.elev || 0, "alt")} ${uname("alt")} under Range is left from before. Enter this field’s elevation there and tap Save Changes.`;
 }
@@ -207,6 +211,8 @@ function siteApply(name) {
   store.set("rfs-site", siteCur);
   const m = document.getElementById("sitemsg");
   m.dataset.keep = "1";
+  elevAsk = null; // whatever was being looked up was for another place
+  elevSay("");
   if (x) {
     for (const k of SITE_KEYS) if (x.v[k] !== undefined && x.v[k] !== null) L[k] = x.v[k];
     renderForms();
@@ -226,39 +232,152 @@ function siteApply(name) {
   siteRender();
   delete m.dataset.keep;
 }
+/* ---------- field elevation from map data ---------- */
+/** The lookup in hand, so that one overtaken by another place or another entry changes nothing. */
+let elevAsk = null;
+/** The elevation the line above the Range fields speaks of: once it is changed, the line goes. */
+let elevSaid = null;
+/** An elevation as shown, with its unit. */
+const elevText = (e) => `${fmt(e || 0, "alt")} ${uname("alt")}`;
 /**
- * Looks up the elevation of a site saved without one from map data (Open-Meteo's elevation service, 90 m terrain model;
- * see the note above) and keeps it with the site.
+ * Says something about the field elevation, above the Range fields.
+ * @param {string} text "" for nothing
+ * @param {string} [label] a button after it
+ * @param {function():void} [act] what the button does
+ */
+function elevSay(text, label, act) {
+  const el = document.getElementById("siteelevmsg");
+  if (!el) return;
+  elevSaid = text ? (L.elev ?? null) : null;
+  el.hidden = !text;
+  el.firstElementChild.textContent = text;
+  const b = el.lastElementChild;
+  b.hidden = !label;
+  b.textContent = label || "";
+  b.onclick = act || null;
+}
+/**
+ * Puts a field elevation in force, in its field too (that one alone: something may be being typed in another).
+ * @param {number|null} e m
+ */
+function elevSet(e) {
+  L.elev = e;
+  const el = document.getElementById("f-elev");
+  if (el) {
+    el.value = e == null ? "" : +toDisp(e, "alt").toFixed(DIMS[units].alt[2] ?? 2);
+    el.dataset.shown = el.value;
+  }
+  changed();
+  wxSiteNote();
+}
+/**
+ * Keeps an elevation with a saved site.
+ * @param {string} name
+ * @param {number} e m
+ */
+function siteElevKeep(name, e) {
+  store.set(
+    "rfs-sites",
+    sitesGet().map((s) => (s.name === name ? { ...s, v: { ...s.v, elev: e } } : s)),
+  );
+  if (siteCur === name) siteBaseSet(name);
+}
+/**
+ * Looks up the field elevation of the coordinates in force, anywhere in the world (placeHeight), and puts it in. What was
+ * there before can be put back. Without a connection it is asked for again when there is one.
+ * @param {object} [how]
+ * @param {number} [how.near] an elevation already there that is this close (m) is kept: it may be the club's own figure
+ * @param {string} [how.name] the saved site to keep it with
+ */
+async function elevLookup({ near = 0, name = "" } = {}) {
+  const lat = L.lat,
+    lon = L.lon,
+    was = L.elev ?? null,
+    ask = (elevAsk = {});
+  if (lat == null || lon == null) return;
+  const still = () => elevAsk === ask && L.lat === lat && L.lon === lon && (L.elev ?? null) === was;
+  elevSay("Looking up the field elevation…");
+  try {
+    const e = await placeHeight(lat, lon);
+    if (!still()) return;
+    store.set("rfs-elev-wait", null);
+    if (was && Math.abs(e - was) <= near) return elevSay("");
+    elevSet(e);
+    if (name) siteElevKeep(name, e);
+    const back = () => {
+      elevSet(was);
+      if (name) siteElevKeep(name, was);
+      siteRender();
+      elevSay("");
+    };
+    siteRender();
+    if (was && Math.abs(e - was) >= 1)
+      elevSay(`Field elevation set to ${elevText(e)} from map data.`, `Go back to ${elevText(was)}`, back);
+    else elevSay(`Field elevation set to ${elevText(e)} from map data.`);
+  } catch (err) {
+    if (!still()) return;
+    store.set("rfs-elev-wait", { lat, lon, elev: was, near, name });
+    elevSay(
+      `Couldn’t look up the field elevation (no connection?). The ${elevText(was)} below may be another place’s.`,
+      "Try again",
+      () => elevLookup({ near, name }),
+    );
+  }
+}
+/**
+ * The elevation lookup still owed to the coordinates in force: it failed, and no elevation has been entered since.
+ * @returns {object|null}
+ */
+function elevOwed() {
+  const w = store.get("rfs-elev-wait", null);
+  return w && w.lat === L.lat && w.lon === L.lon && (L.elev ?? null) === w.elev ? w : null;
+}
+/**
+ * New coordinates have been typed, or taken from the device's location: another place's elevation is looked up.
+ * @param {number|null} lat those before, degrees
+ * @param {number|null} lon
+ */
+export function siteMoved(lat, lon) {
+  const none = lat == null || lon == null;
+  if (!none && samePlace(lat, lon, L.lat, L.lon) && L.elev && !elevOwed()) return;
+  // an elevation entered before there were any coordinates is likely this field's
+  elevLookup({ near: none ? 30 : 0 });
+}
+/** Whether two places are within about 100 m. */
+const samePlace = (la, lo, lb, lp) => Math.abs(la - lb) < 0.001 && Math.abs(lo - lp) < 0.001;
+/**
+ * Looks up the elevation of a site saved without one, as elevLookup does, and keeps it with the site.
  * @param {object} x site
  */
 async function siteElevLookup(x) {
-  const m = document.getElementById("sitemsg");
+  const m = document.getElementById("sitemsg"),
+    ask = (elevAsk = {}),
+    was = L.elev ?? null,
+    say = (t) => {
+      m.dataset.keep = "1";
+      m.textContent = t;
+      siteRender();
+      delete m.dataset.keep;
+    };
+  elevSay("");
   m.textContent = `Using ${x.name}. Looking up its field elevation…`;
   try {
-    const j = JSON.parse(
-      await prFetchText(
-        `https://api.open-meteo.com/v1/elevation?latitude=${(+x.v.lat).toFixed(5)}&longitude=${(+x.v.lon).toFixed(5)}`,
-      ),
+    const e = await placeHeight(x.v.lat, x.v.lon),
+      now = sitesGet().find((s) => s.name === x.name);
+    // another elevation, or other coordinates, may have been saved with it meanwhile
+    if (!now || now.v.elev != null || now.v.lat !== x.v.lat || now.v.lon !== x.v.lon) return;
+    if (elevAsk === ask && siteCur === x.name && (L.elev ?? null) === was) elevSet(e);
+    else return siteElevKeep(x.name, e);
+    store.set("rfs-elev-wait", null);
+    siteElevKeep(x.name, e);
+    say(
+      `Using ${x.name}: coordinates set, and field elevation ${elevText(e)} from map data. Check it against the club’s figure if you have one.`,
     );
-    const e = j && Array.isArray(j.elevation) ? +j.elevation[0] : NaN;
-    if (!isFinite(e)) throw new Error("no elevation");
-    const S = sitesGet().map((s) => (s.name === x.name ? { ...s, v: { ...s.v, elev: Math.round(e * 10) / 10 } } : s));
-    store.set("rfs-sites", S);
-    if (siteCur === x.name) {
-      L.elev = Math.round(e * 10) / 10;
-      siteBaseSet(x.name);
-      renderForms();
-      changed();
-    }
-    m.dataset.keep = "1";
-    m.textContent = `Using ${x.name}: coordinates set, and field elevation ${fmt(e, "alt")} ${uname("alt")} from map data. Check it against the club’s figure if you have one.`;
-    siteRender();
-    delete m.dataset.keep;
   } catch (e) {
-    m.dataset.keep = "1";
-    m.textContent = `Using ${x.name}: coordinates set. Its field elevation couldn’t be looked up (it needs an internet connection), so the elevation under Range is still the one from before (${fmt(L.elev || 0, "alt")} ${uname("alt")}): enter this field’s and tap Save Changes.`;
-    siteRender();
-    delete m.dataset.keep;
+    if (elevAsk === ask && siteCur === x.name && (L.elev ?? null) === was)
+      say(
+        `Using ${x.name}: coordinates set. Its field elevation couldn’t be looked up (it needs an internet connection), so the elevation under Range is still the one from before (${elevText(L.elev)}): enter this field’s and tap Save Changes.`,
+      );
   }
 }
 /**
@@ -305,7 +424,8 @@ function siteAdd(name, coord) {
     );
     v.lat = r.lat;
     v.lon = r.lon;
-    if (moved) v.elev = null; // another place: its own elevation, looked up when it is chosen
+    // another place, or an elevation never set or never looked up: its own, looked up when it is chosen
+    if (moved || !v.elev || elevOwed()) v.elev = null;
   }
   const S = sitesGet();
   S.push({ name, v });
@@ -313,6 +433,8 @@ function siteAdd(name, coord) {
   store.set("rfs-sites", S);
   SITEMGR.add = false;
   siteApply(name);
+  // the elevation in use is kept with the site if the map's is much the same
+  if (v.lat != null && v.elev != null) elevLookup({ near: 30, name });
   return "";
 }
 /**
@@ -667,4 +789,11 @@ export function start() {
     siteBtnUpdate();
   }
   document.getElementById("sitemanage").onclick = () => siteMgrToggle(!SITEMGR.open);
+  // the connection is back: an elevation still owed is looked up
+  window.addEventListener("online", () => {
+    const w = elevOwed(),
+      x = siteCur && sitesGet().find((s) => s.name === siteCur);
+    if (x && x.v.elev == null && x.v.lat != null && siteElevStale()) siteElevLookup(x);
+    else if (w) elevLookup(w);
+  });
 }

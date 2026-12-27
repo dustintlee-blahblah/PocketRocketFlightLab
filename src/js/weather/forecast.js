@@ -17,7 +17,7 @@ import { drawProfile, renderSeries } from "../ui/charts.js";
 import { setUnits } from "../ui/events.js";
 import { showInfo } from "../ui/field-help.js";
 import { renderForms } from "../ui/forms.js";
-import { siteCur, siteRender } from "../ui/launch-sites.js";
+import { siteCur, siteMoved, siteRender } from "../ui/launch-sites.js";
 import { compass } from "../ui/results.js";
 import { changed, renderDragTable } from "../ui/state.js";
 import { fmt, toDisp, uname } from "../ui/units.js";
@@ -219,6 +219,7 @@ function siteCoordSet() {
     return false;
   }
   m.style.color = "";
+  const was = [L.lat, L.lon];
   L.lat = r.lat;
   L.lon = r.lon;
   el.value = fmtLatLon(r.lat, r.lon);
@@ -226,6 +227,7 @@ function siteCoordSet() {
   changed();
   if (typeof siteRender === "function") siteRender();
   sitePhotoReady(L.lat, L.lon);
+  siteMoved(...was);
   wxSiteNote();
   return true;
 }
