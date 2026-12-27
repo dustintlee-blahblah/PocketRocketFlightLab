@@ -264,6 +264,11 @@ Copernicus Sentinel data 2016), licensed under Creative Commons Attribution 4.0 
 (https://creativecommons.org/licenses/by/4.0/), credited on the picture. It also fills the ground the other photos
 leave blank (near a border, and over some military bases). The app crops the photos to the site and joins them there.
 
+In England the app shades the satellite photo with the Environment Agency's Lidar Composite Digital Surface Model, last
+return, 1 m (https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178): © Environment Agency copyright
+and/or database right 2022. All rights reserved. Contains public sector information licensed under the Open Government
+Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
 The heights elsewhere are © Mapterhorn, from the sources listed at https://mapterhorn.com/attribution, and, where no
 country's own survey is among them, from Copernicus GLO-30: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014
 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights

@@ -6,7 +6,16 @@
  * A site's photo is fetched once, when the 3D view first opens there with a connection, and kept on the device, so it
  * is there at the field without one.
  */
-import { askTwice, canvasJpeg, mercSquare, worldHeights, worldPhoto, worldPhotos } from "./world-map.js";
+import {
+  askTwice,
+  canvasJpeg,
+  lidarNear,
+  lidarShade,
+  mercSquare,
+  worldHeights,
+  worldPhoto,
+  worldPhotos,
+} from "./world-map.js";
 import { store } from "../core/storage.js";
 /** Half the width of each square on the ground, m, and the picture's size, px. */
 const PHOTO_NEAR = 400,
@@ -342,10 +351,26 @@ async function photoFetch(lat, lon, us) {
         if (P.share < BLANK_SHARE) break;
       }
       out[k] = bytes || (await canvasJpeg(P.c.canvas));
+      // England has no photos of its own: its lidar survey sharpens the satellite's
+      if (whose.includes("eox") && lidarNear(lat, lon))
+        try {
+          const shaded = await lidarShade(P.c.canvas, lat, lon, half, k);
+          if (shaded) {
+            out[k] = shaded;
+            whose.push("ea");
+          }
+        } catch (e) {
+          out.again = true;
+        }
       whose.forEach((id) => used.add(id));
     }),
   );
-  return { near: out.near, far: out.far, photo: from.map((S) => S.id).filter((id) => used.has(id)), again: out.again };
+  return {
+    near: out.near,
+    far: out.far,
+    photo: [...from.map((S) => S.id), "ea"].filter((id) => used.has(id)),
+    again: out.again,
+  };
 }
 /**
  * Whether a square of heights from the USGS has none: outside its cover the service answers zero everywhere.

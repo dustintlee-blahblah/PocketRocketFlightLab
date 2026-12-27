@@ -2,7 +2,9 @@
  * The launch site's photo and terrain where the U.S. Geological Survey has none.
  *
  * Photos: a country's own aerial survey where one is open to all (France, Spain, Switzerland, Austria, the
- * Netherlands), and elsewhere EOX's satellite mosaic (EOxCloudless 2016, about 10 m to a pixel).
+ * Netherlands), and elsewhere EOX's satellite mosaic (EOxCloudless 2016, about 10 m to a pixel). England has no open
+ * photos, so there the satellite's colours are shaded with the Environment Agency's lidar survey, which shows hedges,
+ * trees, tracks and buildings.
  *
  * Heights: Mapterhorn's tiles (Copernicus GLO-30 with national surveys merged in), checked against the older Terrain
  * Tiles on AWS (Mapzen). Each set has places that are hundreds or thousands of metres wrong, not the same ones.
@@ -176,6 +178,77 @@ export const worldPhotos = (lat, lon) => [
  */
 export const worldPhoto = (S, lat, lon, half, px) =>
   S.wms ? wms(S.wms, lat, lon, half, px) : tiled(S, lat, lon, half, px);
+/**
+ * England's lidar survey as a picture (the Environment Agency's Lidar Composite Digital Surface Model, last return, 1 m
+ * to a pixel, lit from the northwest): its service and layer, a box around England, each picture's size (the near one
+ * has no more detail than this) and how strongly it shades, and how long it is waited for (now and then it takes over
+ * a minute).
+ */
+const LIDAR = {
+  url: "https://environment.data.gov.uk/spatialdata/lidar-composite-digital-surface-model-last-return-dsm-1m/wms",
+  layer: "Lidar_Composite_Hillshade_LZ_DSM_1m",
+  box: [49.8, -6.5, 55.9, 1.8],
+  px: { near: 1024, far: 2048 },
+  strength: { near: 0.7, far: 0.35 },
+  wait: 40000,
+};
+/** The shade level ground has in it. */
+const LIDAR_LEVEL = 129;
+/**
+ * Whether a place is in the box around England (which takes in Wales and some of Scotland, where the survey is empty).
+ * @param {number} lat degrees
+ * @param {number} lon degrees
+ * @returns {boolean}
+ */
+export const lidarNear = (lat, lon) =>
+  lat >= LIDAR.box[0] && lon >= LIDAR.box[1] && lat <= LIDAR.box[2] && lon <= LIDAR.box[3];
+/**
+ * Shades a satellite picture with England's lidar survey. Ground the survey doesn't have stays as it was.
+ * @param {CanvasImageSource} img the satellite picture
+ * @param {number} lat degrees
+ * @param {number} lon degrees
+ * @param {number} half half the square's width on the ground, m
+ * @param {"near"|"far"} k which of the site's two pictures
+ * @returns {Promise<Uint8Array|null>} a JPEG; null where the survey has nothing
+ */
+export async function lidarShade(img, lat, lon, half, k) {
+  const px = LIDAR.px[k],
+    bytes = await Promise.race([
+      askTwice(
+        `${LIDAR.url}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${LIDAR.layer}&STYLES=&CRS=EPSG:3857&FORMAT=image/png&TRANSPARENT=TRUE&WIDTH=${px}&HEIGHT=${px}&BBOX=${mercSquare(lat, lon, half).bbox}`,
+      ),
+      new Promise((res, rej) => setTimeout(() => rej(new Error("no answer")), LIDAR.wait)),
+    ]),
+    pixels = (im) => {
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = px;
+      const c = cv.getContext("2d", { willReadFrequently: true });
+      c.imageSmoothingQuality = "high";
+      c.drawImage(im, 0, 0, px, px);
+      return { cv, c, im: c.getImageData(0, 0, px, px) };
+    },
+    s = pixels(await createImageBitmap(new Blob([bytes]))).im.data,
+    P = pixels(img),
+    d = P.im.data,
+    across = 4 * 4, // four pixels along, and four down
+    down = 4 * px * 4;
+  let any = false;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = s[i];
+    // where it has no survey the picture is clear, or one even near-black; a real shadow isn't so even
+    if (
+      !s[i + 3] ||
+      (v < 10 && (s[i + across] === v || s[i - across] === v) && (s[i + down] === v || s[i - down] === v))
+    )
+      continue;
+    any = true;
+    const f = ((v - LIDAR_LEVEL) / 127) * LIDAR.strength[k];
+    for (let e = i; e < i + 3; e++) d[e] += f < 0 ? d[e] * f : (255 - d[e]) * f * 0.5;
+  }
+  if (!any) return null;
+  P.c.putImageData(P.im, 0, 0);
+  return canvasJpeg(P.cv);
+}
 /** What each source of photos and heights asks to be credited as, on the picture: [before, link's text, address, after]. */
 const CREDITS = {
   usgs: ["U.S. Geological Survey"],
@@ -190,6 +263,12 @@ const CREDITS = {
   es: ["PNOA CC BY 4.0 ", "scne.es", "https://www.scne.es", ""],
   fr: ["IGN, ", "BD ORTHO", "https://geoservices.ign.fr/bdortho", ""],
   ch: ["© ", "swisstopo", "https://www.swisstopo.admin.ch", ""],
+  ea: [
+    "lidar © ",
+    "Environment Agency",
+    "https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178",
+    " 2022",
+  ],
   mapterhorn: ["© ", "Mapterhorn", "https://mapterhorn.com/attribution", ""],
   mapzen: ["Mapzen terrain tiles, sources in Settings, About"],
 };

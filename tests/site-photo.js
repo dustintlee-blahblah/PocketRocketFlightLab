@@ -78,7 +78,15 @@ const CORS = { "access-control-allow-origin": "*" };
     ownHalf = await draw(
       `cv.width = cv.height = 2048; const c = cv.getContext("2d"); c.fillStyle = "rgb(40,60,200)"; c.fillRect(0, 0, 2048, 2048); c.fillStyle = "#fff"; c.fillRect(1024, 0, 1024, 2048);`,
     ),
-    ownTile = await plain("rgb(40,60,200)", 256);
+    ownTile = await plain("rgb(40,60,200)", 256),
+    // England's lidar: light in the west, dark in the middle, then ground without a survey, clear and near-black
+    lidar = await draw(
+      `cv.width = cv.height = 1024; const c = cv.getContext("2d"); c.fillStyle = "rgb(230,230,230)"; c.fillRect(0, 0, 400, 1024);
+       c.fillStyle = "rgb(30,30,30)"; c.fillRect(400, 0, 200, 1024); c.fillStyle = "rgb(5,5,5)"; c.fillRect(720, 0, 304, 1024); return "image/png";`,
+    ),
+    noLidar = await draw(
+      `cv.width = cv.height = 1024; const c = cv.getContext("2d"); c.fillStyle = "rgb(5,5,5)"; c.fillRect(0, 0, 1024, 1024); return "image/png";`,
+    );
   // a tile of heights by the pixel's place in the world: f(m east of the site, m south of it), as JavaScript
   const tile = (z, x, y, size, W) =>
     draw(
@@ -114,6 +122,7 @@ const CORS = { "access-control-allow-origin": "*" };
     ["es", /www\.ign\.es/],
     ["fr", /data\.geopf\.fr/],
     ["ch", /wms\.geo\.admin\.ch/],
+    ["ea", /environment\.data\.gov\.uk/],
   ];
   await p.route(/^https?:/, async (r) => {
     const u = r.request().url(),
@@ -138,6 +147,7 @@ const CORS = { "access-control-allow-origin": "*" };
       if (m && z > (S.zmax || 13)) return r.fulfill({ status: 404, headers: CORS, body: "" });
       return send(await tile(z, x, y, m ? 512 : 256, { ...S.at, K: S.K || 1, f: m ? S.mh : S.mz }), "image/png");
     }
+    if (kind === "ea") return send(S.lidar || noLidar, "image/png");
     if (kind === "at") return S.at_ ? send(ownTile) : r.fulfill({ status: 404, headers: CORS, body: "" });
     return send((S.own || {})[kind] || white255);
   });
@@ -490,6 +500,48 @@ const CORS = { "access-control-allow-origin": "*" };
   S = { ...S, down: [], own: { fr: own } };
   g = await get(47.31, 1.5);
   ok("its own service back: its own photos", blue(g.near) && !g.saved.again, g);
+
+  /* England: the satellite's photo shaded with the lidar survey */
+  S = world([52.254, -0.07], 4000, { lidar });
+  g = await get(52.254, -0.07);
+  ok("England: lidar over the satellite photo", is(g.src.photo, ["eox", "ea"]) && !g.saved.again, g);
+  ok("England: sunlit lighter, shadow darker", g.west[1] > 70 && g.near[0] < 130 && g.near[0] > 40, [g.west, g.near]);
+  ok(
+    "England: ground without a survey as it was",
+    Math.abs(g.east[0] - 200) < 4 && Math.abs(g.east[1] - 60) < 4,
+    g.east,
+  );
+  S = world([52.4, -3.8], 4000);
+  g = await get(52.4, -3.8);
+  ok(
+    "Wales: the satellite photo as it came",
+    is(g.src.photo, ["eox"]) && g.saved.near === sat.length && !g.saved.again,
+    g,
+  );
+  S = world([51.2, -1.95], 4000, { lidar, down: ["ea"] });
+  g = await get(51.2, -1.95);
+  ok(
+    "England, survey down: satellite photo for now",
+    is(g.src.photo, ["eox"]) && red(g.near) && g.saved.again === true,
+    g,
+  );
+  await open();
+  S.down = [];
+  g = await get(51.2, -1.95);
+  ok("England, survey back: sharpened", is(g.src.photo, ["eox", "ea"]) && !g.saved.again, g);
+  S = world([51.3, -1.95], 4000, { lidar, hang: ["ea"] });
+  g = await get(51.3, -1.95, 80000);
+  ok(
+    "England, survey not answering: not waited for long",
+    !g.busy && is(g.src.photo, ["eox"]) && g.land && g.saved.again,
+    g,
+  );
+  S = world([50.4, 1.7], 100, { own: { fr: own }, lidar });
+  g = await get(50.4, 1.7);
+  ok("French coast in England's box: France's photos alone", is(g.src.photo, ["fr"]) && !asked.includes("ea"), [
+    g,
+    asked,
+  ]);
 
   /* beside the U.S. border */
   S = { ...US, near: white, far: border };

@@ -29,7 +29,7 @@ The screenshots are taken from the built app by `node tools/screenshots.js`.
   Recovery Plan: every charge in order, the flight flown again as if each one failed, time and drift under each chute, the main's opening load, and static port sizes
 - The flight animated in 2D or in 3D, over a photo of the launch site on its own terrain, anywhere in the world (USGS aerial
   photos and heights in the United States; France, Spain, Switzerland, Austria and the Netherlands' own aerial photos;
-  satellite imagery elsewhere, on worldwide heights)
+  satellite imagery elsewhere, sharpened with lidar in England; on worldwide heights)
 - The simulated flight as a data file (CSV), and a PDF flight report
 - Flight log with altimeter imports (Featherweight, Altus Metrum, Eggtimer, PerfectFlite, Missile
   Works, Jolly Logic, Apogee) or the readings off an altimeter's display, Flight vs prediction (each

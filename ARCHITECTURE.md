@@ -151,7 +151,7 @@ computed. In outline (AERODYNAMICS.md has every term, its source at each speed, 
   the ground, then the rocket's model (built from the 2D animation's outline), rail, flame, smoke, parachute and
   dropped stages. `animation/site-photo.js` fetches the launch site's aerial photo and ground heights from the USGS, or
   from other sources where the USGS has none, chosen by the site's coordinates (`animation/world-map.js`: a country's own
-  photos, or a satellite mosaic; Mapterhorn's heights checked against Mapzen's), and keeps them on the device; the heights
+  photos, or a satellite mosaic, shaded with lidar in England; Mapterhorn's heights checked against Mapzen's), and keeps them on the device; the heights
   become the terrain the photo is laid on. A record whose better source didn't answer is marked `again` and mended later.
 - **Motors** (`motors/`): the built-in catalog (`data/motor-catalog.js`, generated; see `tools/motor-catalog/`), RASP
   `.eng` and RockSim `.rse` files, and clusters and airstarts combined into one motor per stage.

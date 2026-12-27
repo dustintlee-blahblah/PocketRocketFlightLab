@@ -11,6 +11,8 @@ version.
   own aerial photo, sharp enough to show the pad; elsewhere it is a satellite photo of about 10 m to a pixel, so hills and
   fields show but a pad doesn't. Before, those sites showed a blur on flat ground, though the app said the photo and
   terrain were saved; such a site is fetched again the next time it is chosen or the 3D view opens.
+- **England:** the satellite photo is sharpened with the Environment Agency's lidar survey, so hedges, trees, tracks and
+  buildings show at about 1 m around the pad. The colours stay soft, and what has changed since the survey doesn't show.
 - **U.S. sites keep the U.S. Geological Survey's photo and terrain.** Where that photo is blank, near a border or over some
   military bases (Vandenberg, Edwards), it is filled in from the satellite's. If the Survey's terrain service doesn't
   answer, the app waits for it instead of using something coarser.
