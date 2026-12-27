@@ -2812,6 +2812,10 @@ html.typing .runbar {
   background: rgba(196, 72, 20, 0.95);
 }
 .anim3dstate {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
   position: absolute;
   left: 10px;
   right: 10px;
@@ -2821,6 +2825,17 @@ html.typing .runbar {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
   pointer-events: none;
 }
+.anim3dstate:not(:disabled) {
+  padding: 9px 12px;
+  right: auto;
+  max-width: calc(100% - 20px);
+  border-radius: 8px;
+  background: rgba(21, 32, 42, 0.85);
+  text-shadow: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.anim3dstate[hidden],
 .anim3dphoto[hidden] {
   display: none;
 }

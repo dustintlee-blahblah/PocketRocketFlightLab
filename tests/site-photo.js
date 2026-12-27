@@ -144,6 +144,7 @@ const CORS = { "access-control-allow-origin": "*" };
     if (kind === "mapterhorn" || kind === "mapzen") {
       const [, z, x, y] = u.match(/\/(\d+)\/(\d+)\/(\d+)\.(png|webp)/).map(Number),
         m = kind === "mapterhorn";
+      if (m && S.noTile && S.noTile(z, x, y)) return r.fulfill({ status: 404, headers: CORS, body: "" });
       if (m && z > (S.zmax || 13)) return r.fulfill({ status: 404, headers: CORS, body: "" });
       return send(await tile(z, x, y, m ? 512 : 256, { ...S.at, K: S.K || 1, f: m ? S.mh : S.mz }), "image/png");
     }
@@ -213,13 +214,15 @@ const CORS = { "access-control-allow-origin": "*" };
                 s: at(q.n - 1, m),
               };
             }),
+          kept: P.kept,
           saved: rec && {
             v: rec.v,
             photo: rec.photo,
             land: rec.land,
-            again: rec.again,
-            near: rec.near.length,
-            far: rec.far.length,
+            again: !!(rec.againPhoto || rec.againLand),
+            tries: rec.tries,
+            near: rec.near ? rec.near.length : 0,
+            far: rec.far ? rec.far.length : 0,
           },
         };
       },
@@ -312,10 +315,10 @@ const CORS = { "access-control-allow-origin": "*" };
   g = await get(33.1, -110.2);
   ok("U.S.: photo service down isn't covered up", g.failed && !others().length, [g, asked]);
   S = { ...US, down: ["usgs-land"] };
-  g = await get(33.1, -110.2);
+  g = await get(33.2, -110.2);
   ok("U.S.: terrain service down isn't covered up", green(g.near) && g.flat && !others().length, [g, asked]);
   S = { ...US, down: ["has"] };
-  g = await get(33.1, -110.2);
+  g = await get(33.2, -110.2);
   ok("U.S.: then the terrain comes", green(g.near) && g.land && is(g.src.land, ["usgs"]), g);
   g = await get(34.2, -110.2);
   ok("U.S.: works when its cover can't be asked", green(g.near) && is(g.src.photo, ["usgs"]) && !others().length, g);
@@ -356,11 +359,19 @@ const CORS = { "access-control-allow-origin": "*" };
   S = { ...US, near: white, far: white, hang: ["has", "usgs-photo", "usgs-land", "sat"] };
   await seed(V, white, white, 120);
   g = await get(...V, 4000);
-  ok("spoilt record on a dead connection: its land shows at once", g.busy && g.land && g.state === "", g);
+  ok(
+    "spoilt record on a dead connection: its land shows at once",
+    g.busy && g.land && !g.near && g.state === "loading",
+    g,
+  );
   await open();
   S = { offline: true };
   g = await get(...V);
-  ok("spoilt record, no connection: stays as it was", g.land && !g.failed && !g.saved.v, g);
+  ok(
+    "blank record, no connection: its land, and nothing passed off as a photo",
+    g.land && !g.near && g.failed && !g.saved.v,
+    g,
+  );
   await open();
   S = { ...US, near: white, far: white };
   g = await get(...V);
@@ -381,6 +392,69 @@ const CORS = { "access-control-allow-origin": "*" };
   S = world([28.7, 84], 4000);
   g = await get(28.7, 84);
   ok("blur without terrain: fetched again", red(g.near) && lies(g) && is(g.src.photo, ["eox"]), g);
+
+  const CA = [45.42, -75.7];
+  S = world(CA, 4000);
+  await seed(CA, white255, white255, 70);
+  g = await get(...CA);
+  ok("Canada, white on real heights: fetched again", red(g.near) && is(g.src.photo, ["eox"]) && lies(g), g);
+  await open();
+  S = US;
+  await seed([63.2, -151], snow, snow, 1400);
+  g = await get(63.2, -151);
+  ok("snow on real heights: left alone", !asked.length && g.saved.near === snow.length, [g, asked]);
+  await seed([40.3, -111], Buffer.from("not a picture"), usgs, 1400);
+  g = await get(40.3, -111);
+  ok("a record that can't be read: fetched again", green(g.near) && g.land && !g.failed, g);
+
+  /* what is there is never replaced by something no better */
+  S = world([47.5, 1.5], 4000, { mh: "4000 + e * 0.01", mz: "4000 + e * 0.01", own: { fr: own }, down: ["mapzen"] });
+  g = await get(47.5, 1.5);
+  ok("photo best, heights unchecked", blue(g.near) && g.saved.again && is(g.src.land, ["mapterhorn"]), g);
+  await open();
+  S.down = ["fr"];
+  g = await get(47.5, 1.5);
+  ok("heights mended, the sharp photo not touched", blue(g.near) && !g.saved.again && !asked.includes("fr"), [
+    g,
+    asked,
+  ]);
+  S = world([47.7, 1.5], 4000, { mh: "4000 + e * 0.01", mz: "4000 + e * 0.01", down: ["fr", "mapzen"] });
+  await get(47.7, 1.5);
+  await open();
+  S = world([47.7, 1.5], 4000, {
+    mh: "4000 + e * 0.01",
+    mz: "4000 + e * 0.01",
+    near: blur,
+    down: ["has", "mapzen", "mapterhorn", "usgs-land"],
+  });
+  g = await get(47.7, 1.5);
+  ok(
+    "everything worse on the next visit: kept as it was",
+    red(g.near) && g.land && is(g.src.photo, ["eox"]) && g.saved.again,
+    g,
+  );
+  for (let i = 0; i < 6; i++) {
+    await open();
+    S = world([47.7, 1.5], 4000, { mh: "4000 + e * 0.01", mz: "4000 + e * 0.01", down: ["fr"] });
+    g = await get(47.7, 1.5);
+  }
+  await open();
+  g = await get(47.7, 1.5);
+  ok("asked again only so often, still marked", !asked.length && g.saved.again, [g, asked]);
+
+  /* no room on the device */
+  S = US;
+  await p.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...a) {
+      const q = put.apply(this, a);
+      this.transaction.abort();
+      return q;
+    };
+  });
+  g = await get(40.5, -111);
+  ok("no room: shown, and known not to be kept", green(g.near) && g.land && g.kept === false && !g.saved, g);
+  await open();
 
   /* abroad */
   const E = [28.0043, 86.8557];
@@ -448,6 +522,13 @@ const CORS = { "access-control-allow-origin": "*" };
   S.down = [];
   g = await get(A1[0], A1[1] + 0.5 * k);
   ok("and then they come", red(g.near) && lies(g), g);
+  // open sea has no tiles
+  g = await abroad({ noTile: (z, x) => z > 12 || x % 2 });
+  ok(
+    "Mapterhorn without some tiles: still used, checked",
+    g.src.land.includes("mapterhorn") && !g.saved.again && Math.abs(g.land[0].max) < 200,
+    g,
+  );
   // the sea and the land below it
   const shore = "e > 500 ? -3000 : 20";
   g = await abroad({ mh: "e > 500 ? 0 : 20", mz: shore });
@@ -543,6 +624,14 @@ const CORS = { "access-control-allow-origin": "*" };
     asked,
   ]);
 
+  S = world([47.9, 1.5], 100, { hang: ["fr"] });
+  g = await get(47.9, 1.5, 90000);
+  ok(
+    "a country's service that never answers: satellite after a minute",
+    !g.busy && red(g.near) && g.land && g.saved.again,
+    g,
+  );
+
   /* beside the U.S. border */
   S = { ...US, near: white, far: border };
   g = await get(42.28, -83.05);
@@ -578,7 +667,7 @@ const CORS = { "access-control-allow-origin": "*" };
   });
   ok(
     "there and back midway: one message, all there",
-    g.all && !g.failed && g.said.length === 1 && /saved/.test(g.said[0]),
+    g.all && !g.failed && g.said.length === 1 && g.said[0] === "Site photo and terrain saved.",
     g,
   );
   g = await p.evaluate(async () => {
@@ -596,6 +685,148 @@ const CORS = { "access-control-allow-origin": "*" };
     });
   });
   ok("a site deleted while it is fetched isn't kept", g === false, g);
+  g = await p.evaluate(async () => {
+    sitePhoto(37.4, -113.4);
+    await new Promise((r) => setTimeout(r, 400));
+    sitePhoto(37.5, -113.5);
+    await sitePhotoDrop(37.4, -113.4);
+    await new Promise((r) => setTimeout(r, 4000));
+    const db = await new Promise((r) => {
+      const q = indexedDB.open("prfl-site-photo", 1);
+      q.onsuccess = () => r(q.result);
+    });
+    return new Promise((r) => {
+      const q = db.transaction("photo").objectStore("photo").getAllKeys();
+      q.onsuccess = () => r(q.result.filter((k) => /^37\.[45]/.test(k)));
+    });
+  });
+  ok("nor one deleted after another was chosen", is(g, ["37.5000,-113.5000"]), g);
+
+  /* what the Range tab says, driven as a person would */
+  await p.bringToFront(); // a page behind another decodes pictures only now and then
+  const shot = async (n) => process.env.SHOTS && (await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }));
+  const line = () =>
+    p.evaluate(() => {
+      const el = document.getElementById("sitephotomsg"),
+        b = document.getElementById("sitephotoagain");
+      return el.hidden ? "" : el.firstElementChild.textContent + (b.hidden ? "" : " [Try again]");
+    });
+  const type = async (at) => {
+    await p.fill("#sitecoord", at);
+    await p.press("#sitecoord", "Enter");
+    await p.locator("#sitecoord").blur();
+  };
+  const settled = () =>
+    p.waitForFunction(() => !/^(Getting|$)/.test(document.getElementById("sitephotomsg").textContent.trim()), null, {
+      timeout: 60000,
+      polling: 200,
+    });
+  await open();
+  S = { ...world([52.3, -0.08], 4000, { lidar }), slow: 500 };
+  await p.evaluate(() => {
+    openExample(1);
+    window.__said = [];
+    const t = window.prToast;
+    window.prToast = (m) => (window.__said.push(m), t(m));
+  });
+  await p.evaluate(() => {
+    document.getElementById("legal").hidden = true;
+    document.getElementById("t-flight").click();
+  });
+  await type("52.3, -0.08");
+  await p.locator("#sitephotomsg").scrollIntoViewIfNeeded();
+  g = await line();
+  ok("Range: says it is on its way", /^Getting the site photo.*keep the app open/.test(g), g);
+  await shot("range-loading");
+  await settled();
+  g = await line();
+  ok("Range: says what was saved", /saved on this device.*sharpened with a lidar survey\.$/.test(g), g);
+  await shot("range-england");
+  g = await p.evaluate(() => window.__said);
+  ok("Range: no notice over the line that says it", !g.length, g);
+  S.down = ["ea"];
+  S.slow = 0;
+  await type("52.31, -0.08");
+  await settled();
+  g = await line();
+  ok("Range: says when a better source didn't answer", /launch pad doesn’t\. A better source didn’t answer/.test(g), g);
+  S.down = [];
+  await type("52.31, -0.08");
+  await p.waitForFunction(() => /lidar/.test(document.getElementById("sitephotomsg").textContent), null, {
+    timeout: 60000,
+    polling: 200,
+  });
+  ok("Range: and gets it on coming back, without a restart", !/better/.test(await line()), await line());
+  S = { offline: true };
+  await type("40.7, -111.2");
+  await settled();
+  g = await line();
+  ok("Range: a failure, with a button", g === "Couldn’t get the site photo. Check your connection. [Try again]", g);
+  await shot("range-failed");
+  S = US;
+  await p.click("#sitephotoagain");
+  await settled();
+  g = await line();
+  ok(
+    "Range: Try again works",
+    /^Site photo and terrain saved on this device, for use without a connection\.$/.test(g),
+    g,
+  );
+  S = { offline: true };
+  await type("40.71, -111.2");
+  await settled();
+  S = US;
+  await p.evaluate(() => window.dispatchEvent(new Event("online")));
+  await p.waitForTimeout(300);
+  await settled();
+  ok(
+    "Range: tried again when the connection is back",
+    /^Site photo and terrain saved/.test(await line()),
+    await line(),
+  );
+
+  /* the 3D view's note */
+  S = { offline: true };
+  await p.evaluate(async () => {
+    L.lat = 40.72;
+    L.lon = -111.2;
+    runNow();
+    animOpen();
+    anim3dSet(true);
+  });
+  const note = (re) =>
+    p
+      .waitForFunction((r) => new RegExp(r).test(document.getElementById("anim3dstate").textContent), re, {
+        timeout: 30000,
+        polling: 200,
+      })
+      .then(() => true)
+      .catch(() => false);
+  ok("3D: a failure that can be tapped", await note("^Couldn’t get the site photo. Tap to try again.$"));
+  await shot("3d-failed");
+  S = { ...US, down: ["usgs-land"] };
+  await p.click("#anim3dstate");
+  ok("3D: tapped: the photo, and its terrain on the way", await note("^Photo ready. Getting the terrain…$"));
+  ok("3D: then says the ground is flat", await note("^Couldn’t get the terrain.*Tap to try again.$"));
+  await shot("3d-flat");
+  S = US;
+  await p.click("#anim3dstate");
+  ok("3D: tapped: all there, nothing left to say", await note("^$"));
+  g = await p.evaluate(() => {
+    const out = [];
+    const sc = document.getElementById("animscrub");
+    for (let k = 1; k < 60; k++) {
+      sc.value = +sc.min + ((sc.max - sc.min) * k) / 60;
+      sc.dispatchEvent(new Event("input", { bubbles: true }));
+      const e = document.getElementById("anim3dev"),
+        b = document.getElementById("anim3dbar").getBoundingClientRect();
+      for (const c of e.children) if (c.getBoundingClientRect().top < b.bottom) out.push(c.textContent);
+    }
+    return out;
+  });
+  ok("3D: event notices clear of the camera bar", !g.length, g);
+  await shot("3d-event");
+  await p.evaluate(() => animClose());
 
   // what the 3D view says
   const credit = async (lat, lon) => {
@@ -613,9 +844,14 @@ const CORS = { "access-control-allow-origin": "*" };
     );
     // drawn again as the terrain arrives
     await p
-      .waitForFunction(() => /[Tt]errain/.test(document.getElementById("anim3dcredit").textContent), null, {
-        timeout: 15000,
-      })
+      .waitForFunction(
+        () => document.getElementById("anim3dstate").hidden && !document.getElementById("anim3dcredit").hidden,
+        null,
+        {
+          timeout: 30000,
+          polling: 200,
+        },
+      )
       .catch(() => {});
     const t = await p.evaluate(() => {
       const c = document.getElementById("anim3dcredit"),

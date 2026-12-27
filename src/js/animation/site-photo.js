@@ -12,6 +12,7 @@ import {
   lidarNear,
   lidarShade,
   mercSquare,
+  within,
   worldHeights,
   worldPhoto,
   worldPhotos,
@@ -34,6 +35,8 @@ const TERRAIN = [
 const TERRAIN_URL = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage";
 /** The USGS imagery service's picture-of-an-area request. */
 const PHOTO_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export";
+/** How long an answer from the USGS is waited for, ms. Nothing else stands in for it, so a slow one has its time. */
+const USGS_WAIT = 100000;
 /** The USGS imagery service's list of the tiles it has. */
 const COVER_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tilemap";
 /**
@@ -52,6 +55,9 @@ const PHOTO = {
   flat: false,
   src: null,
   job: null,
+  kept: false,
+  weak: false,
+  retry: false,
 };
 /** Those to tell when a picture of the photo arrives. */
 let photoWaiting = [];
@@ -105,19 +111,29 @@ async function photoSaved(key) {
   });
 }
 /**
- * Keeps a site's pictures and heights on the device. Every site's are kept (about 2 MB each), until its saved site
+ * Keeps a site's pictures and heights on the device. Every site's are kept (about 1 to 4 MB each), until its saved site
  * is deleted or the app's data is cleared.
  * @param {string} key the site
  * @param {{near:Uint8Array, far:Uint8Array, terrain?:Uint8Array[]}} rec
+ * @returns {Promise<boolean>} whether they were kept (the device may be out of room)
  */
 async function photoKeep(key, rec) {
   const db = await photoDb();
-  if (!db) return;
+  if (!db) return false;
+  // ask the browser not to clear them when space runs low; harmless if refused
   try {
-    db.transaction("photo", "readwrite")
-      .objectStore("photo")
-      .put({ at: Date.now(), ...rec }, key);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) {}
+  return new Promise((res) => {
+    try {
+      const t = db.transaction("photo", "readwrite");
+      t.oncomplete = () => res(true);
+      t.onabort = t.onerror = () => res(false);
+      t.objectStore("photo").put({ at: Date.now(), ...rec }, key);
+    } catch (e) {
+      res(false);
+    }
+  });
 }
 /**
  * Forgets a site's photo and terrain (its saved site has been deleted).
@@ -127,8 +143,8 @@ async function photoKeep(key, rec) {
 export async function sitePhotoDrop(lat, lon) {
   if (lat == null || lon == null || !isFinite(lat) || !isFinite(lon)) return;
   const key = photoKey(lat, lon);
+  for (const job of JOBS.get(key) || []) job.dropped = true; // still being fetched: not to be kept
   if (PHOTO.key === key) {
-    if (PHOTO.job) PHOTO.job.dropped = true; // still being fetched: not to be kept
     PHOTO.job = null;
     PHOTO.busy = false;
     PHOTO.key = null;
@@ -189,7 +205,9 @@ async function usgsHas(lat, lon) {
     x = Math.min(n - 1, Math.floor(((lon + 180) / 360) * n)),
     y = Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
   try {
-    const a = JSON.parse(new TextDecoder().decode(await askTwice(`${COVER_URL}/16/${y}/${x}/1/1?f=json`)));
+    const a = JSON.parse(
+      new TextDecoder().decode(await within(askTwice(`${COVER_URL}/16/${y}/${x}/1/1?f=json`), 40000)),
+    );
     if (a.error) return a.error.code === 422 ? false : null; // "Tiles not present"
     return Array.isArray(a.data) ? !!a.data[0] : null;
   } catch (e) {
@@ -254,6 +272,18 @@ function photoBlank(img, shades) {
       }
   }
   return { c, im, at, n, share: count / (n * n) };
+}
+/**
+ * photoBlank for a USGS picture. Inside its cover blank ground is 253, and 255 is overexposed snow; well outside it (most
+ * of Canada and Mexico) the whole picture is 255.
+ * @param {ImageBitmap|HTMLImageElement} img
+ * @returns {object}
+ */
+function usgsBlank(img) {
+  const P = photoBlank(img, BLANK_USGS);
+  if (P.share > 0) return P;
+  const W = photoBlank(img, [255]);
+  return W.share > BLANK_ALL ? W : P;
 }
 /**
  * Fills a photo's blank ground from another picture of the same square.
@@ -324,10 +354,10 @@ async function photoFetch(lat, lon, us) {
         let got, Q;
         try {
           got = await (own
-            ? askTwice(photoUrl(lat, lon, half))
+            ? within(askTwice(photoUrl(lat, lon, half)), USGS_WAIT)
             : worldPhoto(S, lat, lon, half, S.px ? S.px[k] : PHOTO_PX));
           // only a real picture is kept: a service can answer a failed request with a page of text
-          Q = photoBlank(await photoDecode(got), own ? BLANK_USGS : BLANK_OTHERS);
+          Q = own ? usgsBlank(await photoDecode(got)) : photoBlank(await photoDecode(got), BLANK_OTHERS);
         } catch (e) {
           // a U.S. site waits for its own photo; elsewhere the next source stands in until the better one answers
           if (own || (!P && S === from[from.length - 1])) throw e;
@@ -389,7 +419,7 @@ const noHeights = (b) => !!b && b.length > 0 && b.every((v) => v === 0);
 async function terrainFetch(lat, lon, us) {
   if (us !== false) {
     const ask = ([half, n]) =>
-        askTwice(terrainUrl(lat, lon, half, n)).then((b) => {
+        within(askTwice(terrainUrl(lat, lon, half, n)), USGS_WAIT).then((b) => {
           if (b.length < n * n * 4) throw new Error("no heights");
           return b.slice(0, n * n * 4); // the heights alone, without the file's trailing mask
         }),
@@ -442,20 +472,25 @@ const REC_V = 2,
   AGAIN_MAX = 6,
   AGAIN_MS = 7 * 864e5;
 /**
- * Whether a record kept by an earlier build has to be fetched again: outside the USGS's photos those kept a blank or a
- * blurred picture, on heights of zero, as if they were good.
- * @param {object} rec
- * @returns {Promise<boolean>}
+ * What is wrong with the photo of a record kept by an earlier build: outside the USGS's photos those kept a blank or a
+ * blurred picture as if it were good.
+ * @param {{near:object, far:object}} pics its pictures, decoded
+ * @param {boolean} land whether it has heights
+ * @returns {"none"|"some"|"all"} all: there is nothing to see in it
  */
-async function recSpoilt(rec) {
-  if (!rec.terrain) return true; // it may be a blur: there is no telling without the heights
-  for (const k of ["near", "far"])
-    if (photoBlank(await photoDecode(rec[k]), BLANK_USGS).share >= BLANK_SHARE) return true;
-  return false;
+function photoSpoilt(pics, land) {
+  const near = usgsBlank(pics.near).share,
+    far = usgsBlank(pics.far).share;
+  if (near > BLANK_ALL && far > BLANK_ALL) return "all";
+  // without heights it may be a blur: there is no telling
+  return !land || near >= BLANK_SHARE || far >= BLANK_SHARE ? "some" : "none";
 }
+/** The visits being fetched for, by site, so that a deleted site's aren't kept. */
+const JOBS = new Map();
 /**
  * Gets a site's photo and terrain: shows what the device has kept at once, then fetches what is missing, and what is
- * kept but spoilt or second best.
+ * kept but spoilt or second best. The photo and the heights come side by side, each shown and kept as it arrives; what
+ * was kept is never replaced by something no better.
  * @param {string} key the site
  * @param {number} lat degrees
  * @param {number} lon degrees
@@ -466,79 +501,96 @@ async function siteFetch(key, lat, lon, job) {
     tell = () => {
       for (const f of photoWaiting.slice()) f();
     },
-    keep = async () => {
-      if (!job.dropped) await photoKeep(key, rec);
+    decode = async (r) => ({ near: await photoDecode(r.near), far: await photoDecode(r.far) }),
+    whose = () => {
+      PHOTO.src = { photo: rec.photo || ["usgs"], land: rec.land || ["usgs"], at: rec.at };
     },
-    showPhoto = async () => {
-      const near = await photoDecode(rec.near),
-        far = await photoDecode(rec.far);
+    showPhoto = (pics) => {
       if (!mine()) return;
-      Object.assign(PHOTO, {
-        near,
-        far,
-        src: { photo: rec.photo || ["usgs"], land: rec.land || ["usgs"], at: rec.at },
-      });
+      Object.assign(PHOTO, pics);
+      whose();
       tell();
     },
-    showLand = () => {
+    showLand = (sq) => {
       if (!mine()) return;
-      PHOTO.terrain = terrainDecode(rec.terrain);
+      PHOTO.terrain = sq;
       PHOTO.flat = false;
-      if (PHOTO.src) PHOTO.src.land = rec.land || ["usgs"];
+      whose();
       tell();
     };
+  let saving = Promise.resolve();
+  const keep = () => {
+    const r = rec;
+    saving = saving
+      .then(() => job.dropped || photoKeep(key, r))
+      .then((ok) => {
+        if (mine()) PHOTO.kept = ok;
+      });
+    return saving;
+  };
   let rec = (await photoSaved(key)) || {};
   // kept by a build before 356 outside the USGS's cover: a blur on flat ground, no use even while waiting
   if (rec.v !== REC_V && rec.terrain && noHeights(rec.terrain[0].subarray(0, TERRAIN[0][1] ** 2 * 4))) rec = {};
-  const had = !!(rec.near && rec.far),
-    hadLand = !!rec.terrain;
-  if (had) await showPhoto();
-  if (had && hadLand)
-    try {
-      showLand();
-    } catch (e) {} // heights that can't be read are fetched again below
-  let mend = false;
-  if (had && rec.v !== REC_V) {
-    mend = await recSpoilt(rec);
-    if (!mend) {
-      rec = { ...rec, v: REC_V, photo: ["usgs"], land: ["usgs"] };
-      await keep();
-    }
-  } else if (had && rec.again && ((rec.tries || 0) < AGAIN_MAX || Date.now() - rec.at > AGAIN_MS)) mend = true;
-  if (had && hadLand && !mend) return;
-
-  const us = await usgsHas(lat, lon);
-  let again = false;
-  if (!had || mend) {
-    try {
-      const got = await photoFetch(lat, lon, us);
-      again = got.again || us === null;
-      rec = { ...rec, ...got, at: Date.now(), v: REC_V, again, tries: (rec.tries || 0) + 1 };
-      await keep();
-      if (mine()) PHOTO.fresh = true; // just fetched, not from the device's store
-      await showPhoto();
-    } catch (e) {
-      if (!had) throw e;
-      again = true; // what there was stays, and stays marked as it was
-    }
-  }
-  // the terrain under it: without it the photo lies on flat ground
+  // what can't be read is fetched as if it weren't there
+  const saved = rec.near && rec.far ? await decode(rec).catch(() => null) : null;
+  let land = null;
   try {
-    const got = await terrainFetch(lat, lon, us);
-    // no USGS heights, so no USGS photo either: one taken without knowing that is a blur
-    if (us === null && !got.land.includes("usgs") && rec.photo && rec.photo.includes("usgs")) {
-      const { again: a, ...pics } = await photoFetch(lat, lon, false);
-      again = a;
-      rec = { ...rec, ...pics };
-      await showPhoto();
-    }
-    rec = { ...rec, terrain: got.terrain, land: got.land, again: again || got.again };
+    if (rec.terrain) land = terrainDecode(rec.terrain);
+  } catch (e) {}
+  const spoilt = saved && rec.v !== REC_V ? photoSpoilt(saved, !!land) : "none",
+    had = !!saved && spoilt !== "all";
+  if (had) showPhoto(saved);
+  if (land) showLand(land);
+  if (had && spoilt === "none" && rec.v !== REC_V) {
+    rec = { ...rec, v: REC_V, photo: ["usgs"], land: ["usgs"] };
     await keep();
-    if (mine()) PHOTO.fresh = true;
-    showLand();
-  } catch (e) {
-    if (mine() && !PHOTO.terrain) PHOTO.flat = true;
   }
+  // a better source that keeps not answering is asked again only now and then
+  const rest = (rec.tries || 0) >= AGAIN_MAX && Date.now() - rec.at < AGAIN_MS,
+    wantPhoto = !had || spoilt !== "none" || (rec.againPhoto && !rest),
+    wantLand = !land || spoilt !== "none" || (rec.againLand && !rest);
+  if (mine()) Object.assign(PHOTO, { kept: had && !!land, weak: !!(rec.againPhoto || rec.againLand) });
+  if (!wantPhoto && !wantLand) return;
+
+  const us = await usgsHas(lat, lon),
+    tries = (rec.tries || 0) + 1;
+  let have = had;
+  /** Fetches the photo; us as for photoFetch. */
+  const getPhoto = async (cover) => {
+      const got = await photoFetch(lat, lon, cover),
+        again = got.again || cover === null,
+        pics = await decode(got);
+      if (had && spoilt === "none" && again) {
+        rec = { ...rec, at: Date.now(), tries }; // second best again: what there was is as good
+        return keep();
+      }
+      const { near, far, photo } = got;
+      rec = { ...rec, near, far, photo, againPhoto: again, at: Date.now(), v: REC_V, tries };
+      have = true;
+      if (mine()) PHOTO.fresh = true; // just fetched, not from the device's store
+      showPhoto(pics);
+      return keep();
+    },
+    getLand = async () => {
+      const got = await terrainFetch(lat, lon, us),
+        sq = terrainDecode(got.terrain); // heights that can't be read aren't kept
+      if (land && spoilt === "none" && got.again) {
+        rec = { ...rec, at: Date.now(), tries };
+        return keep();
+      }
+      rec = { ...rec, terrain: got.terrain, land: got.land, againLand: got.again, at: Date.now(), v: REC_V, tries };
+      if (mine()) PHOTO.fresh = true;
+      showLand(sq);
+      return keep();
+    };
+  const [photoGot, landGot] = await Promise.allSettled([wantPhoto && getPhoto(us), wantLand && getLand()]);
+  // without the terrain the photo lies on flat ground
+  if (landGot.status === "rejected" && mine() && !PHOTO.terrain) PHOTO.flat = true;
+  // no USGS heights, so no USGS photo either: one taken without knowing that is a blur
+  if (us === null && wantLand && landGot.status === "fulfilled" && !rec.land.includes("usgs"))
+    if (!rec.photo || rec.photo.includes("usgs")) await getPhoto(false).catch(() => {});
+  if (mine()) PHOTO.weak = !!(rec.againPhoto || rec.againLand);
+  if (photoGot.status === "rejected" && !have) throw photoGot.reason;
 }
 /**
  * The launch site's photo and terrain: what has arrived so far. The first call for a site starts getting them (from
@@ -565,19 +617,27 @@ export function sitePhoto(lat, lon, onLoad) {
       failed: false,
       fresh: false,
       job: null,
+      kept: false,
+      weak: false,
+      retry: false,
     });
     photoWaiting = [];
   }
   const done = () => PHOTO.near && PHOTO.far && (PHOTO.terrain || PHOTO.flat);
   // whoever asks while it is on its way is told when it arrives
-  if (onLoad && !PHOTO.failed && (PHOTO.busy || !done()) && !photoWaiting.includes(onLoad)) photoWaiting.push(onLoad);
-  if (!PHOTO.busy && !PHOTO.failed && !done()) {
+  if (onLoad && !PHOTO.failed && (PHOTO.busy || !done() || PHOTO.retry) && !photoWaiting.includes(onLoad))
+    photoWaiting.push(onLoad);
+  if (!PHOTO.busy && !PHOTO.failed && (!done() || PHOTO.retry)) {
+    PHOTO.retry = false;
     const job = (PHOTO.job = {});
     PHOTO.busy = true;
+    JOBS.set(key, (JOBS.get(key) || new Set()).add(job));
     siteFetch(key, lat, lon, job)
       // no connection or no answer: plain ground for now; tried again when the site is chosen or the 3D view opens
       .catch(() => PHOTO.job === job && (PHOTO.failed = true))
       .then(() => {
+        JOBS.get(key).delete(job);
+        if (!JOBS.get(key).size) JOBS.delete(key);
         if (PHOTO.job !== job) return;
         PHOTO.busy = false; // over before they are told, so none of them says it is still on its way
         const last = photoWaiting;
@@ -587,43 +647,91 @@ export function sitePhoto(lat, lon, onLoad) {
   }
   return PHOTO;
 }
+/** What a kept photo is, where it isn't sharp all over. */
+const photoKind = (ids) =>
+  ids.includes("ea")
+    ? " The photo is from a satellite, sharpened with a lidar survey."
+    : !ids.includes("eox")
+      ? ""
+      : ids.length > 1
+        ? " Part of the photo is from a satellite, and less sharp."
+        : " The photo is from a satellite: fields show, a launch pad doesn’t.";
+/**
+ * Says under the site's coordinates (Range tab) how its photo and terrain stand, with a button to try again after a
+ * failure.
+ */
+function sitePhotoLine() {
+  const el = document.getElementById("sitephotomsg");
+  if (!el) return;
+  const again = PHOTO.failed || (PHOTO.flat && !PHOTO.terrain);
+  const text = !PHOTO.key
+    ? ""
+    : PHOTO.busy
+      ? "Getting the site photo and terrain for the 3D flight view. This can take a minute or two; keep the app open."
+      : PHOTO.failed
+        ? "Couldn’t get the site photo. Check your connection."
+        : again
+          ? "Got the site photo but not the terrain, so the ground is flat in the 3D flight view."
+          : (PHOTO.kept
+              ? "Site photo and terrain saved on this device, for use without a connection."
+              : "Got the site photo and terrain, but couldn’t save them on this device. It may be out of storage.") +
+            photoKind(PHOTO.src.photo) +
+            (PHOTO.weak ? " A better source didn’t answer. It’s asked again when you come back to this site." : "");
+  el.hidden = !text;
+  if (el.firstElementChild.textContent !== text) el.firstElementChild.textContent = text;
+  el.lastElementChild.hidden = PHOTO.busy || !again;
+}
 /**
  * Gets a launch site's photo ready ahead of time, when the site is chosen or its coordinates are typed on the Range
- * tab: fetched and kept on the device while there is a connection, so the 3D view has it at the field. Says so once
- * it has just been fetched.
+ * tab: fetched and kept on the device while there is a connection, so the 3D view has it at the field. How it goes is
+ * said under the coordinates, and in a short notice once something has just been fetched.
  * @param {number|null} lat degrees
  * @param {number|null} lon degrees
  */
 export function sitePhotoReady(lat, lon) {
   sitePhotoAgain();
-  const say = (t) => window.prToast && window.prToast(t);
-  sitePhoto(lat, lon, () => {
+  const view = document.getElementById("anim3d"),
+    seen = (el) => {
+      const r = el && el.offsetParent && el.getBoundingClientRect();
+      return !!r && r.bottom > 0 && r.top < innerHeight;
+    },
+    // a notice only where neither the 3D view's own note nor the line on the Range tab is there to say it
+    say = (t) => window.prToast && !seen(view) && !seen(document.getElementById("sitephotomsg")) && window.prToast(t);
+  const P = sitePhoto(lat, lon, () => {
+    sitePhotoLine();
     if (PHOTO.busy) return; // more to come
-    if (PHOTO.failed) say("The site photo couldn’t be fetched. It will be tried again when the 3D view opens.");
-    else if (PHOTO.near && PHOTO.far && (PHOTO.terrain || PHOTO.flat) && PHOTO.fresh) {
+    if (PHOTO.failed) say("Couldn’t get the site photo.");
+    else if (PHOTO.fresh) {
       PHOTO.fresh = false;
       say(
-        PHOTO.terrain
-          ? PHOTO.src && PHOTO.src.photo.includes("eox")
-            ? "Site photo and terrain saved for the 3D flight view. Where there’s no aerial photo of the ground it’s a satellite one, less sharp up close."
-            : "Site photo and terrain saved for the 3D flight view."
-          : "Site photo saved for the 3D flight view. The terrain couldn’t be fetched; it will be tried again.",
+        !PHOTO.kept
+          ? "Got the site photo, but couldn’t save it."
+          : PHOTO.terrain
+            ? "Site photo and terrain saved."
+            : "Site photo saved, but not the terrain.",
       );
     }
   });
+  if (P) sitePhotoLine();
+  else {
+    const el = document.getElementById("sitephotomsg");
+    if (el) el.hidden = true;
+  }
 }
 /**
- * Lets a photo or terrain that couldn't be fetched be tried again (when a site is chosen, or the 3D view opens): one
- * failure is remembered only until then.
+ * Lets a photo or terrain that couldn't be fetched be tried again (when a site is chosen, the 3D view opens, the
+ * connection comes back or someone asks), and one that is only second best: a failure is remembered only until then.
  */
 export function sitePhotoAgain() {
   if (PHOTO.busy) return;
   PHOTO.failed = false;
   if (!PHOTO.terrain) PHOTO.flat = false;
+  PHOTO.retry = PHOTO.weak && PHOTO.kept;
 }
 /**
  * Where the site photo stands, for the 3D view's note: "" (nothing to say: none wanted, or all there), "loading",
- * "failed" (no photo could be fetched) or "flat" (the photo is there but its terrain could not be fetched).
+ * "photo" (the photo is there, its terrain on its way), "failed" (no photo could be fetched) or "flat" (the photo is
+ * there but its terrain could not be fetched).
  * @param {number|null} lat degrees
  * @param {number|null} lon degrees
  * @returns {string}
@@ -633,7 +741,9 @@ export function sitePhotoState(lat, lon) {
   return PHOTO.failed
     ? "failed"
     : PHOTO.busy && !(PHOTO.near && PHOTO.terrain)
-      ? "loading"
+      ? PHOTO.near
+        ? "photo"
+        : "loading"
       : PHOTO.flat && !PHOTO.terrain
         ? "flat"
         : "";

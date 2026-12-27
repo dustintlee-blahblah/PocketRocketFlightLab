@@ -10,7 +10,7 @@ version.
   on the land's real shape, out to 40 km. In France, Spain, Switzerland, Austria and the Netherlands it is the country's
   own aerial photo, sharp enough to show the pad; elsewhere it is a satellite photo of about 10 m to a pixel, so hills and
   fields show but a pad doesn't. Before, those sites showed a blur on flat ground, though the app said the photo and
-  terrain were saved; such a site is fetched again the next time it is chosen or the 3D view opens.
+  terrain were saved; such a site is fetched again the next time it is chosen or the 3D view opens with a connection.
 - **England:** the satellite photo is sharpened with the Environment Agency's lidar survey, so hedges, trees, tracks and
   buildings show at about 1 m around the pad. The colours stay soft, and what has changed since the survey doesn't show.
 - **U.S. sites keep the U.S. Geological Survey's photo and terrain.** Where that photo is blank, near a border or over some
@@ -18,8 +18,14 @@ version.
   answer, the app waits for it instead of using something coarser.
 - **Terrain outside the United States is checked:** two sets of heights are compared, and stray or broken patches in one
   are replaced from the other.
-- **Launch site photo and terrain:** a request that fails is asked again right away, a saved site shows at once while
-  anything missing is fetched, and a deleted site's photo is no longer saved again if it was still being fetched.
+- **The Range tab says how the site's photo and terrain stand,** under the coordinates: on its way, saved on this device
+  for use without a connection (and what kind of photo it is), or not fetched, with **Try again**. "Saved" is said only once
+  it is; a device out of storage says so. In the 3D view a failed photo or terrain can be tapped to try again, and both
+  are tried again by themselves when the connection comes back.
+- **Launch site photo and terrain come together** instead of one after the other, so a site is ready sooner. A request that
+  fails is asked again right away, a saved site shows at once while anything missing is fetched, a saved photo is never
+  replaced by a worse one, and a deleted site's photo is no longer saved again if it was still being fetched.
+- **3D flight view:** event notices no longer cover the Site photo box on a narrow screen.
 
 ## Build 355 (2026-12-26)
 

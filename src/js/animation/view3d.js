@@ -670,26 +670,33 @@ function photoTextures() {
   if (state) {
     const s = sitePhotoState(L.lat, L.lon);
     state.hidden = !s;
-    state.textContent =
+    state.disabled = s !== "failed" && s !== "flat"; // those two can be tapped to try again
+    const say =
       s === "loading"
-        ? "Fetching the site photo and terrain…"
-        : s === "failed"
-          ? "The site photo couldn’t be fetched (no connection?). It is tried again each time this opens."
-          : s === "flat"
-            ? "The terrain couldn’t be fetched: flat ground for now. It is tried again each time this opens."
-            : "";
+        ? "Getting the site photo and terrain. This can take a minute or two…"
+        : s === "photo"
+          ? "Photo ready. Getting the terrain…"
+          : s === "failed"
+            ? "Couldn’t get the site photo. Tap to try again."
+            : s === "flat"
+              ? "Couldn’t get the terrain, so the ground is flat. Tap to try again."
+              : "";
+    if (state.textContent !== say) state.textContent = say;
   }
   const note = document.getElementById("anim3dcredit");
   if (note) {
-    note.hidden = !(V3.tex.near || V3.tex.far);
+    const pic = V3.tex.near || V3.tex.far;
+    note.hidden = !(pic || V3.land);
     const S = (ph && ph.src) || { photo: ["usgs"], land: ["usgs"] },
       photo = mapCredit(S.photo),
       land = mapCredit(S.land),
-      html = !V3.land
-        ? `Imagery: ${photo}`
-        : photo === land
-          ? `Imagery and terrain: ${photo}`
-          : `Imagery: ${photo}. Terrain: ${land}`;
+      html = !pic
+        ? `Terrain: ${land}`
+        : !V3.land
+          ? `Imagery: ${photo}`
+          : photo === land
+            ? `Imagery and terrain: ${photo}`
+            : `Imagery: ${photo}. Terrain: ${land}`;
     if (note.innerHTML !== html) note.innerHTML = html;
   }
 }
@@ -1142,12 +1149,14 @@ export function anim3dDraw() {
   document.getElementById("animhud").innerHTML = ANIM.countEnd
     ? ""
     : `${t > 0 ? `<b>${phase}</b>` : ""}<span>T+${t.toFixed(1)} s</span><span>Altitude ${fmt(z, "alt")} ${uname("alt")}</span><span>Vertical speed ${fmt(vz, "speed")} ${uname("speed")}</span><span>${Math.abs(dw) < 0.5 ? "Over the pad" : `${fmt(Math.abs(dw), "alt")} ${uname("alt")} ${dw > 0 ? "downwind" : "upwind"}`}</span>${big > 1.5 ? `<span>Rocket drawn ${big >= 10 ? Math.round(big) : big.toFixed(1)}× size</span>` : ""}`;
-  // event notices, as the 2D view draws across its top (Burnout, Apogee, each charge firing, each chute opening)
+  // event notices, under the camera bar (which wraps on a narrow screen), as the 2D view draws across its top (Burnout, Apogee, each charge firing, each chute opening)
   {
     const box = document.getElementById("anim3dev"),
       ev = ANIM.countEnd ? [] : animNotices(t),
       html = ev.map((e) => `<span${t - e[0] < 0.6 ? ' class="fresh"' : ""}>${esc(e[1])}</span>`).join("");
     if (box && box.dataset.h !== html) {
+      const bar = document.getElementById("anim3dbar");
+      box.style.top = bar.offsetTop + bar.offsetHeight + 6 + "px";
       box.dataset.h = html;
       box.innerHTML = html;
     }

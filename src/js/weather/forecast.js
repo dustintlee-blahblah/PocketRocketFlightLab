@@ -84,7 +84,7 @@ export function prFetchBytes(url) {
     timer = setTimeout(() => stop && stop.abort(), 90000);
   return fetch(url, stop ? { signal: stop.signal } : undefined)
     .then((r) => {
-      if (!r.ok) throw new Error("HTTP " + r.status);
+      if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { status: r.status });
       return r.arrayBuffer().then((b) => new Uint8Array(b));
     })
     .finally(() => clearTimeout(timer));
@@ -753,13 +753,13 @@ export function start() {
       });
     }
   }
-  window.prFetchDone = (id, ok, b64) => {
+  window.prFetchDone = (id, ok, b64, status) => {
     const p = PR_FETCH[id];
     if (!p) return;
     delete PR_FETCH[id];
     if (p.bytes) {
       try {
-        if (!ok) throw new Error("request failed");
+        if (!ok) throw Object.assign(new Error("request failed"), { status });
         p.res(Uint8Array.from(atob(b64 || ""), (c) => c.charCodeAt(0)));
       } catch (e) {
         p.rej(e);

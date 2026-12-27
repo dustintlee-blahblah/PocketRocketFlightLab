@@ -465,14 +465,14 @@ public class MainActivity extends Activity {
     void fetchText(final String id, final String url) {
         final String safeId = id == null ? "" : id.replaceAll("[^A-Za-z0-9_]", "");
         new Thread(new Runnable() { public void run() {
-            boolean ok = false; String body = "";
+            boolean ok = false; String body = ""; int code = 0;
             java.net.HttpURLConnection c = null;
             try {
                 if (url == null || !url.startsWith("https://")) throw new Exception("only https");
                 c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
                 c.setConnectTimeout(15000); c.setReadTimeout(30000);
                 c.setRequestProperty("Accept", "application/json");
-                int code = c.getResponseCode();
+                code = c.getResponseCode();
                 InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
                 if (in != null) { byte[] buf = new byte[16384]; int n; while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); in.close(); }
@@ -482,7 +482,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 try { body = Base64.encodeToString(String.valueOf(e.getMessage()).getBytes("UTF-8"), 2); } catch (Exception e2) { body = ""; }
             } finally { if (c != null) c.disconnect(); }
-            final String js = "(window.prFetchDone&&window.prFetchDone('" + safeId + "'," + ok + ",'" + body + "'))";
+            final String js = "(window.prFetchDone&&window.prFetchDone('" + safeId + "'," + ok + ",'" + body + "'," + code + "))";
             runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
         } }).start();
     }

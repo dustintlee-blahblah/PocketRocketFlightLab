@@ -37,6 +37,17 @@ export function mercSquare(lat, lon, half) {
 export const askTwice = (url) =>
   prFetchBytes(url).catch(() => new Promise((res) => setTimeout(res, 1200)).then(() => prFetchBytes(url)));
 /**
+ * Gives up on something that takes too long.
+ * @template T
+ * @param {Promise<T>} job
+ * @param {number} ms
+ * @returns {Promise<T>}
+ */
+export const within = (job, ms) =>
+  Promise.race([job, new Promise((res, rej) => setTimeout(() => rej(new Error("no answer")), ms))]);
+/** How long a country's own photo is waited for before the satellite's stands in (Switzerland's takes up to 35 s). */
+const PHOTO_WAIT = 60000;
+/**
  * Runs jobs a few at a time, so that a service isn't sent dozens of requests at once.
  * @param {(function():Promise<void>)[]} jobs
  * @returns {Promise<void>}
@@ -177,7 +188,10 @@ export const worldPhotos = (lat, lon) => [
  * @returns {Promise<Uint8Array>} a JPEG
  */
 export const worldPhoto = (S, lat, lon, half, px) =>
-  S.wms ? wms(S.wms, lat, lon, half, px) : tiled(S, lat, lon, half, px);
+  within(
+    S.wms ? wms(S.wms, lat, lon, half, px) : tiled(S, lat, lon, half, px),
+    S === SATELLITE ? 3 * PHOTO_WAIT : PHOTO_WAIT,
+  );
 /**
  * England's lidar survey as a picture (the Environment Agency's Lidar Composite Digital Surface Model, last return, 1 m
  * to a pixel, lit from the northwest): its service and layer, a box around England, each picture's size (the near one
@@ -213,12 +227,12 @@ export const lidarNear = (lat, lon) =>
  */
 export async function lidarShade(img, lat, lon, half, k) {
   const px = LIDAR.px[k],
-    bytes = await Promise.race([
+    bytes = await within(
       askTwice(
         `${LIDAR.url}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${LIDAR.layer}&STYLES=&CRS=EPSG:3857&FORMAT=image/png&TRANSPARENT=TRUE&WIDTH=${px}&HEIGHT=${px}&BBOX=${mercSquare(lat, lon, half).bbox}`,
       ),
-      new Promise((res, rej) => setTimeout(() => rej(new Error("no answer")), LIDAR.wait)),
-    ]),
+      LIDAR.wait,
+    ),
     pixels = (im) => {
       const cv = document.createElement("canvas");
       cv.width = cv.height = px;
@@ -425,10 +439,19 @@ async function heightSquare(set, lat, lon, half, n) {
         H = (ty1 - ty0 + 1) * S,
         all = new Float32Array(W * H),
         jobs = [];
+      let sea = 0;
       for (let ty = ty0; ty <= ty1; ty++)
         for (let tx = tx0; tx <= tx1; tx++)
           jobs.push(async () => {
-            const t = await heightTile(set.url(z, ((tx % nz) + nz) % nz, ty), S);
+            let t;
+            try {
+              t = await heightTile(set.url(z, ((tx % nz) + nz) % nz, ty), S);
+            } catch (e) {
+              // Mapterhorn has no tiles of open sea; at zoom 13 one missing means only that there is no finer survey
+              if (set !== MAPTERHORN || e.status !== 404 || z > 12) throw e;
+              sea++;
+              return; // left at zero
+            }
             for (let r = 0; r < S; r++)
               all.set(t.subarray(r * S, r * S + S), ((ty - ty0) * S + r) * W + (tx - tx0) * S);
           });
@@ -449,11 +472,13 @@ async function heightSquare(set, lat, lon, half, n) {
           h[i * n + j] =
             (all[k] * (1 - f) + all[k + 1] * f) * (1 - g) + (all[k + W] * (1 - f) + all[k + W + 1] * f) * g;
         }
-      return { h, broken: out > all.length / 1000 || bad > 0.05 };
+      return { h, sea: sea === jobs.length, broken: out > all.length / 1000 || bad > 0.05 };
     };
   // the finest tiles are only there where a country's own survey is; one zoom coarser is there everywhere
   return at(zBest).catch(() => at(zBest > 12 ? 12 : zBest));
 }
+/** How long a set of heights is waited for before the other is used alone, ms. */
+const HEIGHTS_WAIT = 100000;
 /** Land below the sea's level that isn't sea: [south, west, north, east]. */
 const DRY = [
   [30.2, 34.9, 33.4, 36], // Dead Sea and the Jordan valley
@@ -552,11 +577,14 @@ function agree(A, B, n) {
 export async function worldHeights(lat, lon, squares) {
   const twice = (f) => f().catch(() => new Promise((res) => setTimeout(res, 1200)).then(f)),
     ask = (set) =>
-      twice(() => Promise.all(squares.map(([half, n]) => heightSquare(set, lat, lon, half, n)))).catch(() => null);
+      within(
+        twice(() => Promise.all(squares.map(([half, n]) => heightSquare(set, lat, lon, half, n)))),
+        HEIGHTS_WAIT,
+      ).catch(() => null);
   const [A, B] = await Promise.all([ask(MAPTERHORN), ask(MAPZEN)]);
   if (!A && !B) throw new Error("no heights");
   if (B) for (const q of B) seaLevel(q.h, lat, lon);
-  if (!B && A.some((q) => q.broken)) throw new Error("no heights");
+  if (!B && (A.some((q) => q.broken) || A.every((q) => q.sea))) throw new Error("no heights");
   if (!A || !B) return { sq: (A || B).map((q) => q.h), land: [A ? "mapterhorn" : "mapzen"], again: true };
   const land = new Set(),
     sq = squares.map(([, n], i) => {

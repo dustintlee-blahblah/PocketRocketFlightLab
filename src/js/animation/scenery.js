@@ -4,10 +4,11 @@
  * screen y.
  */
 import { ANIM, animAt, animClose, animCount, animOpen, animPlay, animShow } from "./animation.js";
-import { sitePhotoOn } from "./site-photo.js";
+import { sitePhotoAgain, sitePhotoOn, sitePhotoReady, sitePhotoState } from "./site-photo.js";
 import { VID } from "./video-export.js";
 import { anim3dSet, V3 } from "./view3d.js";
 import { store } from "../core/storage.js";
+import { L } from "../design/defaults.js";
 import { css, niceTicks, setupCanvas } from "../ui/charts.js";
 import { chargeEvents, lastSim } from "../ui/results.js";
 import { fmt, fromDisp, toDisp, uname } from "../ui/units.js";
@@ -946,8 +947,28 @@ export function start() {
     box.checked = sitePhotoOn();
     box.onchange = () => {
       store.set("rfs-site-photo", box.checked);
+      if (box.checked) sitePhotoAgain();
       if (!ANIM.playing) animShow();
     };
+    // a photo that couldn't be fetched: asked for again when someone asks, or the connection comes back
+    const again = () => {
+      sitePhotoReady(L.lat, L.lon);
+      if (ANIM.on && !ANIM.playing) animShow();
+    };
+    document.getElementById("anim3dstate").onclick = () => {
+      sitePhotoAgain();
+      animShow();
+    };
+    document.getElementById("sitephotoagain").onclick = again;
+    window.addEventListener("online", () => {
+      const L3 = ANIM.on && V3.on && lastSim ? lastSim.L : L;
+      if (!["failed", "flat"].includes(sitePhotoState(L3.lat, L3.lon))) return;
+      if (L3 === L) again();
+      else {
+        sitePhotoAgain();
+        if (!ANIM.playing) animShow();
+      }
+    });
   }
   document.getElementById("animplay").onclick = () => animPlay(!ANIM.playing);
   document.getElementById("animrestart").onclick = () => {
