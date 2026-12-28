@@ -3925,10 +3925,15 @@ footer .linkbtn {
 .cmpleg .sym::before {
   display: none;
 }
-#cmpcv {
+#cmpcv,
+#cmpcd {
   width: 100%;
   height: 220px;
   display: block;
+}
+.cmph {
+  font: 600 0.95rem var(--f-body);
+  margin: 18px 0 6px;
 }
 .cmpban {
   border-radius: 10px;

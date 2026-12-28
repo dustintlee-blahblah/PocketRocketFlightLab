@@ -11,6 +11,7 @@ import {
   flAltis,
   flCtx,
   flDate,
+  flDragCurve,
   flFit,
   flKind,
   flList,
@@ -343,7 +344,9 @@ function fcRender() {
   else if (M.apo > 0 && flKind(f) === "raw")
     h += `<p class="note cmpnote" id="cmpair" style="margin-top:8px">The altimeter’s heights aren’t corrected for the day’s temperature: the flight has no ${f.tempC == null ? "temperature" : "field elevation"}. Tap Edit to add it.</p>`;
   h += `<div class="cmpban info" id="cmpmodel"><b>What this says about the model.</b>${fcReading(M, E, lim, early)}</div>`;
+  h += fcDragHtml();
   body.innerHTML = h;
+  if (document.getElementById("cmpcd")) fcDragDraw();
   body.querySelectorAll(".cmpseg [data-v]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -452,6 +455,115 @@ function fcAct(what) {
 function fcClose() {
   document.getElementById("cmpmodal").hidden = true;
   fcNow = null;
+}
+/** What the estimate beside a measured drag curve is: the app's, an imported profile, or a file's fixed Cd. */
+const fcDragEst = (D) =>
+  D.cdCurve && D.cdCurve.use !== false
+    ? "Imported profile"
+    : D.cdOverride > 0
+      ? "The file’s fixed Cd"
+      : "App’s estimate";
+/**
+ * The drag coefficient the altimeter's accelerometer measured in the coast: its chart, what it says, and what it can't.
+ * @returns {string} html, "" without an accelerometer column in the flight's file
+ */
+function fcDragHtml() {
+  const { f, P } = fcNow,
+    a = flAltis(f).find((x) => x.coast);
+  fcNow.drag = null;
+  if (!a) return "";
+  let r = null;
+  try {
+    r = flDragCurve(f, P.c);
+  } catch (e) {}
+  const head = `<h3 class="cmph">Drag coefficient, measured in the coast</h3>`,
+    no = (why) => `${head}<p class="note cmpnote">Not shown for this flight: ${esc(why)}.</p>`;
+  if (a.coast.why) return no(a.coast.why);
+  if (P.c.mb) return no("it’s worked out for single-stage flights only");
+  if (!r) return no("there are too few readings in the coast");
+  if (!r.ok) return no(r.why);
+  const B = r.bands;
+  if (B.length < 3) return no("too little of the coast was fast enough to measure the drag well");
+  fcNow.drag = r;
+  const est = fcDragEst(P.c.D),
+    diff = B.map((b) => ({ M: b.M, d: (b.cd / b.est - 1) * 100 })),
+    n = B.reduce((s, b) => s + b.n, 0),
+    avg = B.reduce((s, b) => s + (b.cd / b.est - 1) * 100 * b.n, 0) / n,
+    top = diff.reduce((x, y) => (Math.abs(y.d) > Math.abs(x.d) ? y : x)),
+    pc = (d) => `${Math.abs(d).toFixed(0)}% ${d > 0 ? "more" : "less"}`,
+    exhaust = B.some((b) => b.cd - b.on > 0.03 * b.cd);
+  fcNow.dragOn = exhaust;
+  return `${head}
+    <div class="legend cmpleg"><span style="--c:${css("--ink")}">Measured, motor out</span><span class="dash" style="--c:${css("--accent")}">${est}, motor out</span>${exhaust ? `<span class="dash" style="--c:${css("--muted")}">Motor burning (calculated)</span>` : ""}</div>
+    <canvas id="cmpcd" role="img" aria-label="Drag coefficient against Mach number: measured by the altimeter's accelerometer in the coast, and the estimate"></canvas>
+    <p class="note cmpnote">From Mach ${B[0].M.toFixed(2)} to ${B[B.length - 1].M.toFixed(2)} the rocket had ${Math.abs(avg) < 1 ? "the same drag as" : `${pc(avg)} drag than`} the ${est === "App’s estimate" ? "app’s estimate" : est === "Imported profile" ? "imported profile" : "file’s fixed Cd"}, on average, ${Math.abs(top.d - avg) >= 4 ? `and ${pc(top.d)} at Mach ${top.M.toFixed(2)}, where they differ most` : "and much the same at every speed"}.</p>
+    <p class="note cmpnote">It rests on the liftoff weight entered and a nearly vertical flight. ${Math.abs(r.apo) < 0.005 ? "The accelerometer and the barometer agree on the height of the climb." : `The accelerometer makes the climb ${(Math.abs(r.apo) * 100).toFixed(0)}% ${r.apo > 0 ? "higher" : "lower"} than the barometer: each 1% there is up to 2% in the drag.`}${exhaust ? " The drag with the motor burning can’t be measured this way, since the accelerometer feels the thrust as well: that line is the measured drag less the base drag the app expects the exhaust to remove." : ""}</p>`;
+}
+/**
+ * Draws the measured drag coefficient against Mach number (fcDragHtml's canvas).
+ */
+function fcDragDraw() {
+  const cv = document.getElementById("cmpcd"),
+    r = fcNow.drag;
+  if (!cv || !r) return;
+  const { c, W, H } = setupCanvas(cv),
+    B = r.bands,
+    padL = 40,
+    padR = 10,
+    padT = 10,
+    padB = 34,
+    m0 = Math.max(0, B[0].M - 0.03),
+    m1 = B[B.length - 1].M + 0.03,
+    on = fcNow.dragOn,
+    top = Math.max(...B.map((b) => Math.max(b.cd, b.est))) * 1.18,
+    X = (m) => padL + ((m - m0) / (m1 - m0)) * (W - padL - padR),
+    Y = (v) => padT + (1 - Math.max(0, Math.min(1, v / top))) * (H - padT - padB);
+  c.clearRect(0, 0, W, H);
+  c.font = "10px " + css("--f-mono").split(",")[0].replace(/"/g, "") + ", monospace";
+  c.fillStyle = css("--muted");
+  c.strokeStyle = css("--grid");
+  c.lineWidth = 1;
+  c.textAlign = "right";
+  c.textBaseline = "middle";
+  const ticks = niceTicks(0, top, 4),
+    dec = ticks.every((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-6) ? 1 : 2;
+  ticks.forEach((v) => {
+    const y = Y(v);
+    if (v > top) return;
+    c.beginPath();
+    c.moveTo(padL, y);
+    c.lineTo(W - padR, y);
+    c.stroke();
+    c.fillText(v.toFixed(dec), padL - 5, y);
+  });
+  c.textAlign = "center";
+  c.textBaseline = "top";
+  niceTicks(m0, m1, 5).forEach((m) => {
+    if (m >= m0 && m <= m1) c.fillText(String(+m.toFixed(2)), X(m), H - padB + 5);
+  });
+  c.fillText("Mach number", (padL + W - padR) / 2, H - 13);
+  // each reading, faint, so the scatter behind the line is seen
+  c.fillStyle = css("--ink");
+  c.globalAlpha = 0.28;
+  for (const p of r.cd) {
+    if (p.cd < 0 || p.cd > top) continue;
+    c.beginPath();
+    c.arc(X(p.M), Y(p.cd), 1.8, 0, 7);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+  const line = (g, col, dash, w) => {
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.setLineDash(dash);
+    c.beginPath();
+    B.forEach((b, i) => (i ? c.lineTo(X(b.M), Y(g(b))) : c.moveTo(X(b.M), Y(g(b)))));
+    c.stroke();
+    c.setLineDash([]);
+  };
+  if (on) line((b) => b.on, css("--muted"), [2, 3], 1.5);
+  line((b) => b.est, css("--accent"), [5, 4], 1.8);
+  line((b) => b.cd, css("--ink"), [], 2.2);
 }
 /**
  * Draws the curves: the altimeter's (solid) and the prediction's (dashed), with burnout, the charge and apogee marked on
@@ -599,6 +711,8 @@ export function start() {
     if (e.key === "Escape") fcClose();
   });
   window.addEventListener("resize", () => {
-    if (fcNow && !m.hidden && document.getElementById("cmpcv")) fcDraw();
+    if (!fcNow || m.hidden) return;
+    if (document.getElementById("cmpcv")) fcDraw();
+    if (document.getElementById("cmpcd")) fcDragDraw();
   });
 }

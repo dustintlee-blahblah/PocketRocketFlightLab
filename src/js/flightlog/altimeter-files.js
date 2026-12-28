@@ -839,6 +839,17 @@ function altCoast(P, map, F) {
       break;
     }
   if (iB < 0) return { why: "no coast was found in the acceleration column" };
+  /* a boost past what the sensor can read is cut off flat at its limit: the speed added up from it is then too low and
+     the drag worked out from that too high. No motor holds its acceleration within a twentieth of a percent for long. */
+  {
+    const B = a.slice(iL, iB),
+      hi = Math.max(...B.slice(0, 20000)),
+      flat = B.filter((x) => x > hi * 0.9995).length;
+    if (flat >= 5 && flat * dtm > 0.1 && hi > 5 * G)
+      return {
+        why: `it stayed at ${Math.round((hi - off) / G)} g in the boost, the most the sensor can read, so the speed worked out from it is too low`,
+      };
+  }
   const tA = T[iA],
     z0 = at(tA - 1.6),
     z1 = at(tA - 0.4);

@@ -4,6 +4,17 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
+## Build 357 (not yet released)
+
+- **Flight Log, measured drag curve:** for a flight whose altimeter file has an accelerometer column, Compare now charts
+  the drag coefficient the rocket had against Mach number, beside the app's estimate, and says where they differ most.
+  It is measured in the coast, with the motor out. A second line gives it with the motor burning where the exhaust
+  makes a difference: that one is calculated, since an accelerometer can't tell drag from thrust. Flights already in the
+  log have it too.
+- **Flight Log:** an accelerometer cut off at the most it can read during the boost is no longer used to measure drag, and the
+  flight says why. The speed worked out from it was too low, so the drag came out too high. This applies to files
+  imported from now on.
+
 ## Build 356 (2026-12-27)
 
 - **3D flight view, launch sites anywhere in the world:** outside the United States the ground is now a photo of the site

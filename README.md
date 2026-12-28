@@ -35,7 +35,7 @@ The screenshots are taken from the built app by `node tools/screenshots.js`.
   Works, Jolly Logic, Apogee) or the readings off an altimeter's display, Flight vs prediction (each
   event against the design flown the same way, a charge before apogee and an altimeter at its
   acceleration limit called out), and drag calibration to real flights, from the apogee or from the
-  drag an altimeter's accelerometer measured in the coast. A barometric altimeter's reading is corrected for the
+  drag an altimeter's accelerometer measured in the coast, which is also charted against Mach number. A barometric altimeter's reading is corrected for the
   day's air first
 - True apogee on Results, with what a barometric altimeter would read for it and the height NAR contests would score
 - Weather forecast for the launch site, including winds aloft to about 100,000 ft

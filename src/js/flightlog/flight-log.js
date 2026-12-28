@@ -15,7 +15,7 @@ import { motorStats } from "../motors/motor-files.js";
 import { aero, cdParts } from "../physics/aerodynamics.js";
 import { atmosphere, baroReading, narHeight, trueHeight } from "../physics/atmosphere.js";
 import { lastMC, MC_K68, MC_K95 } from "../physics/monte-carlo.js";
-import { simulate } from "../physics/simulate.js";
+import { nozzleArea, simulate } from "../physics/simulate.js";
 import { isThree } from "../physics/staging.js";
 import { drawChart, renderSeries } from "../ui/charts.js";
 import { lastSim, runAll } from "../ui/results.js";
@@ -392,14 +392,21 @@ function flCoast(f, c) {
     return zs[i - 1] + ((zs[i] - zs[i - 1]) * (ind - is[i - 1])) / (is[i] - is[i - 1] || 1);
   };
   /**
-   * The deceleration the estimate gives at a speed and (barometer) height, and the Mach number.
+   * The deceleration the estimate gives at a speed and (barometer) height, the Mach number and the estimate's Cd.
    */
   const X = (v, h) => {
     const atm = atmosphere(c.L, Math.max(tru(h), 0)),
-      vv = Math.max(v, 0.5);
-    return [(0.5 * atm.rho * vv * vv * cdParts(Ad, vv, atm).cd * Ad.Aref) / mc, vv / atm.a];
+      vv = Math.max(v, 0.5),
+      cd = cdParts(Ad, vv, atm).cd;
+    return [(0.5 * atm.rho * vv * vv * cd * Ad.Aref) / mc, vv / atm.a, cd];
   };
-  const pts = C.t.map((_, i) => (C.v[i] > 8 ? [...X(C.v[i], C.h[i]), C.a[i]] : null)).filter(Boolean),
+  const pts = C.t
+      .map((_, i) => {
+        if (!(C.v[i] > 8)) return null;
+        const [x, M, cd] = X(C.v[i], C.h[i]);
+        return [x, M, C.a[i], cd, i];
+      })
+      .filter(Boolean),
     sub = pts.filter((p) => p[1] < 0.8),
     use = sub.length >= 8 ? sub : pts,
     xz = X(C.vz, C.hz)[0];
@@ -456,7 +463,50 @@ function flCoast(f, c) {
       : !(Math.abs(apo) <= 0.08)
         ? `the accelerometer makes the climb ${Math.abs(apo * 100).toFixed(0)}% ${apo > 0 ? "higher" : "lower"} than the barometer, so the flight wasn't straight enough or the sensor drifted`
         : "";
-  return { k, n: use.length, m0: Math.min(...ms), m1: Math.max(...ms), mass, apo, ok: !why, why };
+  /* The drag coefficient at each reading, beside the estimate's with the motor out and burning. Where the drag slows the
+     rocket by less than 0.3 g, a small error in the sensor's zero is a large one in the drag: left out. So is what is
+     slower than 20 times the error in the speed (10% in the drag): a second before apogee, where it was last read,
+     the rocket still climbs at 1 s of gravity, 9.8 m/s, and the rest is what the speed has drifted by. */
+  const An = nozzleArea(c.m, Dd.nozzleDia),
+    drift = Math.abs(C.vz - 9.8),
+    cd = pts
+      .filter((p) => k * p[0] >= 0.3 * 9.80665 && C.v[p[4]] >= 20 * drift)
+      .map(([x, M, y, est, i]) => {
+        const atm = atmosphere(c.L, Math.max(tru(C.h[i]), 0));
+        return { M, cd: (est * (off - y)) / x, est, on: cdParts(Ad, C.v[i], atm, An).cd };
+      });
+  return { k, n: use.length, m0: Math.min(...ms), m1: Math.max(...ms), mass, apo, ok: !why, why, cd };
+}
+/**
+ * A flight's measured drag coefficient against Mach number: flCoast's readings averaged in bands of Mach number, with
+ * the estimate's over the same readings.
+ * @param {object} f flight
+ * @param {object} c from flCtx
+ * @returns {object|null} flCoast's result with bands: [{M, cd, est, on (the measured, less what the exhaust takes off the
+ *   estimate's base drag), n}], rising in Mach number; null without accelerometer data
+ */
+export function flDragCurve(f, c) {
+  const r = flCoast(f, c);
+  if (!r) return null;
+  const P = (r.cd || []).slice().sort((a, b) => a.M - b.M),
+    bands = [];
+  if (P.length >= 6) {
+    const lo = P[0].M,
+      hi = P[P.length - 1].M,
+      n = Math.max(3, Math.min(24, Math.round((hi - lo) / 0.04), Math.floor(P.length / 2))),
+      w = (hi - lo) / n || 1;
+    for (let b = 0; b < n; b++) {
+      const q = P.filter((p) => Math.min(n - 1, Math.floor((p.M - lo) / w)) === b);
+      if (!q.length) continue;
+      const mean = (g) => q.reduce((s, p) => s + g(p), 0) / q.length,
+        // the middle reading of the measured over the estimate, so that a stray one doesn't pull the band
+        z = q.map((p) => p.cd / p.est).sort((x, y) => x - y),
+        r2 = (z[(z.length - 1) >> 1] + z[z.length >> 1]) / 2,
+        est = mean((p) => p.est);
+      bands.push({ M: mean((p) => p.M), cd: r2 * est, est, on: r2 * est - est + mean((p) => p.on), n: q.length });
+    }
+  }
+  return { ...r, bands };
 }
 /**
  * The prediction for a logged flight now.
