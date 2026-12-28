@@ -281,7 +281,10 @@ export function motorFit(m, Dx, booster) {
   const ms = mountSize(Dx, booster);
   if (!ms || !m) return null;
   const md = Math.round(m.dia * 1000),
-    cls = ms.cls;
+    inside = ms.src === "file" ? (booster ? Dx.bMountDia : Dx.mountDia) * 1000 : 0;
+  let cls = ms.cls;
+  // a size not in the list (114 mm, say) that slides into the file's mount fits it, though the mount's class is below it
+  if (md > cls + 1 && m.dia * 1000 <= inside + 0.6) cls = md;
   // within a millimetre counts as the same size (a 76 mm motor goes in a 75 mm mount)
   return { mount: cls, motor: md, src: ms.src, status: md > cls + 1 ? "big" : md < cls - 1 ? "small" : "ok" };
 }

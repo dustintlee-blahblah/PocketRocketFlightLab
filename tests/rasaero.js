@@ -236,6 +236,12 @@ ${booster ? "<Booster1Engine>K550W  (AT)</Booster1Engine><Booster1LaunchWt>20</B
     same("another motor picked: it is the motor flown", c.m.name !== "Z999", true);
     near("another motor picked: weight without motor unchanged (kg)", c.dry, 8 * LB - 1.6);
     near("another motor picked: CG without motor unchanged (m)", c.cg, b.cg);
+    // a size no maker sells (114 mm): it fits a mount it slides into, and one too big for the mount is still refused
+    const fits = await p.evaluate(() => {
+      const f = (mm, mount) => motorFit({ dia: mm / 1000 }, { mountDia: mount / 1000, mountSel: "file" }, false).status;
+      return [f(114, 114), f(114, 114.3), f(114, 112), f(75, 76), f(98, 76), f(54, 76)].join(" ");
+    });
+    same("114 mm motor and mount, and the usual sizes", fits, "ok ok big ok big small");
     await p.close();
   }
   // ---- the other way: a design written as a RASAero II file (Nov 27, 2026), read back by the reader above
