@@ -4,6 +4,13 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
+## Build 358 (not yet released)
+
+- **Dispersion, staged rockets:** the balance was varied by moving the sustainer's empty weight far enough to shift the
+  whole rocket's CG, which threw a light sustainer's own CG off by up to its whole length. Too many flights came out as
+  tumbling, and the apogee range was off. Now the whole rocket and each stage that flies on have their CG moved by the
+  same share of their own length. Single-stage rockets and the predicted flight itself are unchanged.
+
 ## Build 357 (2026-12-28)
 
 - **Flight Log, measured drag curve:** for a flight whose altimeter file has an accelerometer column, Compare now charts

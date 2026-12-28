@@ -63,6 +63,34 @@ function mcRng(seed) {
   };
 }
 /**
+ * The design with its balance off by a share of the length: every airframe that flies (the whole rocket, then each one
+ * left after a separation) has its loaded CG moved by that share of its own length. The motors stay where they are, so
+ * each stage's empty weight moves by enough to do it.
+ * @param {object} SD design
+ * @param {number} share the shift as a share of the length, + aft
+ * @param {object} m sustainer (or only) motor
+ * @param {object|null} mb booster motor
+ * @param {object|null} m1 first-stage motor of a three-stage rocket
+ * @returns {object} the fields of the design that change
+ */
+export function shiftBalance(SD, share, m, mb, m1) {
+  let len = SD.length,
+    wt = SD.dryMass + m.totalMass,
+    done = share * len * wt; // the moment put in so far, kg·m
+  const out = { cgEmpty: SD.cgEmpty + (SD.dryMass > 0 ? done / SD.dryMass : 0) };
+  // a lower stage makes up what the stages above leave of the taller rocket's shift
+  const below = (st, mo) => {
+    len += st.bLength || 0;
+    wt += (st.bDryMass || 0) + mo.totalMass;
+    const add = share * len * wt - done;
+    done += add;
+    return st.bDryMass > 0 ? st.bCg + add / st.bDryMass : st.bCg;
+  };
+  if (SD.twoStage && mb) out.bCg = below(SD, mb);
+  if (isThree(SD) && SD.s1 && m1) out.s1 = { ...SD.s1, bCg: below(SD.s1, m1) };
+  return out;
+}
+/**
  * Fly the dispersion run for the last simulation: L.mcN flights, each with its wind, direction, impulse, weight,
  * drag, rail angle, thrust misalignment, roll, delay and chute drag drawn at random; then the apogee statistics and
  * the 68% and 95% landing ellipses. Yields to the page between flights so it stays responsive and can be cancelled.
@@ -84,14 +112,6 @@ export async function runMC() {
   msg.textContent = `Flying ${N} dispersion flights…`;
   const pts = [];
   const t0 = performance.now();
-  // the whole rocket's length, and how far the airframe's CG must move to move the liftoff CG by one unit
-  const balLen = SD.length + (SD.twoStage ? SD.bLength || 0 : 0) + (isThree(SD) && SD.s1 ? SD.s1.bLength || 0 : 0),
-    balLift =
-      SD.dryMass +
-      m.totalMass +
-      (SD.twoStage && mb ? (SD.bDryMass || 0) + mb.totalMass : 0) +
-      (isThree(SD) && SD.s1 && lastSim.m1 ? (SD.s1.bDryMass || 0) + lastSim.m1.totalMass : 0),
-    balK = SD.dryMass > 0 ? balLift / SD.dryMass : 1;
   try {
     for (let i = 0; i < N; i++) {
       if (mcStop || !lastSim || lastSim.when !== w) break;
@@ -109,11 +129,11 @@ export async function runMC() {
         turb: SL.turb,
         thermalW: (L.mcThermal || 0) * R.n(),
       };
-      // balance: the CG against the CP, off by a share of the length (moving the airframe's CG so the whole rocket's moves by it)
-      const balShift = (L.mcBal || 0) * balLen * R.n() * balK;
+      // balance: the CG against the CP, off by a share of the length
+      const bal = shiftBalance(SD, (L.mcBal || 0) * R.n(), m, mb, lastSim.m1);
       const Di = {
         ...SD,
-        cgEmpty: SD.cgEmpty + balShift,
+        ...bal,
         dryMass: SD.dryMass * Math.max(0.5, 1 + (L.mcMass || 0) * R.n()),
         dragScale: (SD.dragScale > 0 ? SD.dragScale : 1) * Math.max(0.5, 1 + (L.mcCd || 0) * R.n()),
       };

@@ -236,6 +236,17 @@ ${booster ? "<Booster1Engine>K550W  (AT)</Booster1Engine><Booster1LaunchWt>20</B
     same("another motor picked: it is the motor flown", c.m.name !== "Z999", true);
     near("another motor picked: weight without motor unchanged (kg)", c.dry, 8 * LB - 1.6);
     near("another motor picked: CG without motor unchanged (m)", c.cg, b.cg);
+    // the dispersion run's balance: each airframe that flies has its loaded CG moved by the share of its own length
+    const bal = await p.evaluate(() => {
+      const m = (kg) => ({ totalMass: kg }),
+        S = { length: 1.7, dryMass: 3.6, cgEmpty: 0.8, twoStage: true, bLength: 2, bDryMass: 4.5, bCg: 0.5 },
+        q = shiftBalance(S, 0.04, m(7), m(24.4), null),
+        a = (q.cgEmpty - S.cgEmpty) * S.dryMass,
+        c = (q.bCg - S.bCg) * S.bDryMass,
+        one = shiftBalance({ ...S, twoStage: false }, 0.04, m(7), null, null);
+      return [a / 10.6 / 1.7, (a + c) / 39.5 / 3.7, ((one.cgEmpty - 0.8) * 3.6) / 10.6 / 1.7, "bCg" in one ? 1 : 0];
+    });
+    same("dispersion balance, by stage", bal.map((v) => v.toFixed(6)).join(" "), "0.040000 0.040000 0.040000 0.000000");
     // a size no maker sells (114 mm): it fits a mount it slides into, and one too big for the mount is still refused
     const fits = await p.evaluate(() => {
       const f = (mm, mount) => motorFit({ dia: mm / 1000 }, { mountDia: mount / 1000, mountSel: "file" }, false).status;
