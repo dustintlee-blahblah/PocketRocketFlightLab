@@ -382,10 +382,11 @@ export function renderMotors() {
   if (two) {
     const sm = flightMotor(),
       bm = flightBoost();
+    // nose first, in the order the stages lie in the drawing below
     document.getElementById("mtarget").innerHTML = [
-      ...(three ? [["first", "First stage", flightFirst()]] : []),
-      ["booster", "Booster", bm],
       ["sustainer", "Sustainer", sm],
+      ["booster", "Booster", bm],
+      ...(three ? [["first", "First stage", flightFirst()]] : []),
     ]
       .map(
         ([k, l, mm]) =>
