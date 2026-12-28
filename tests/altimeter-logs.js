@@ -229,6 +229,39 @@ const ok = (what, cond, got) => {
   });
   ok("a pressure blip isn't the apogee", Math.abs(blip - 1000) < 6, blip);
 
+  // a barometer's wobble in the climb isn't a charge when the accelerometer stayed smooth; a real one jolts it
+  const wob = await p.evaluate(() => {
+    const make = (kind) => {
+      let s = "time_s,altitude_m,accel_g\n",
+        v = 0,
+        h = 0;
+      for (let i = 0; i < 900; i++) {
+        const t = i * 0.02 - 2,
+          chute = kind === "charge" && t > 6,
+          drag = 0.0006 * v * Math.abs(v) + (chute ? 0.02 * v * Math.abs(v) : 0),
+          sf = t < 0 ? 9.81 : t < 2 ? 80 : -drag;
+        if (t >= 0) {
+          v += (sf - 9.81) * 0.02;
+          h = Math.max(0, h + v * 0.02);
+        }
+        const w = kind === "charge" ? 0 : 9 * Math.exp(-(((t - 6) / 0.45) ** 2));
+        s += `${(t + 2).toFixed(2)},${(kind === "bad" && i % 97 === 50 ? -293045 : h + w).toFixed(2)},${(sf / 9.81).toFixed(3)}\n`;
+      }
+      const P = altParse(s, "log.csv"),
+        noA = { ...P.map, acc: -1 },
+        R = altCompute(P, P.map);
+      return { t: R.ev.drogue, tApo: R.tApo, vmax: R.vmax, without: altCompute(P, noA).ev.drogue };
+    };
+    return { wobble: make("wobble"), charge: make("charge"), bad: make("bad") };
+  });
+  ok(
+    "a barometer's wobble isn't a charge when the accelerometer stayed smooth",
+    wob.wobble.without < wob.wobble.tApo - 1 && (wob.wobble.t == null || wob.wobble.t > wob.wobble.tApo - 1),
+    wob,
+  );
+  ok("a charge in the climb that jolts the accelerometer is found", Math.abs(wob.charge.t - 6) < 0.6, wob);
+  ok("corrupted heights don't set the top speed", wob.bad.vmax > 100 && wob.bad.vmax < 180, wob);
+
   // the log screen and Flight vs prediction, from the Flight Log's import
   let m;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pr-alt-"));

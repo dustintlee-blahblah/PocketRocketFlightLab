@@ -14,6 +14,10 @@ version.
 - **Flight Log:** an accelerometer cut off at the most it can read during the boost is no longer used to measure drag, and the
   flight says why. The speed worked out from it was too low, so the drag came out too high. This applies to files
   imported from now on.
+- **Flight Log, charges worked out from the height curve:** a wobble in the barometer could be taken for a charge fired
+  during the climb, and the comparison then made at that height. Where the file has an accelerometer column, the charge
+  must now have jolted it too. Corrupted readings, more than 1 km from those around them, are skipped, so they can't give
+  an impossible top speed. Both apply to files imported from now on.
 
 ## Build 356 (2026-12-27)
 

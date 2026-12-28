@@ -390,6 +390,23 @@ function altMedian(a, dt) {
   });
 }
 /**
+ * Heights with corrupted readings replaced: one more than 1 km from the middle reading of the half second either side
+ * can't be the rocket's, however fast it flies (the same number either side, so a steady climb is its own middle).
+ * @param {number[]} a heights, m
+ * @param {number} dt time between samples, s
+ * @returns {number[]}
+ */
+function altNoSpikes(a, dt) {
+  const half = Math.min(50, Math.max(3, Math.round(0.5 / dt)));
+  return a.map((v, i) => {
+    const n = Math.min(half, i, a.length - 1 - i),
+      w = a.slice(i - n, i + n + 1).filter(isFinite);
+    if (!isFinite(v) || w.length < 5) return v;
+    const m = w.sort((x, y) => x - y)[w.length >> 1];
+    return Math.abs(v - m) > 1000 ? m : v;
+  });
+}
+/**
  * The flight's figures from the file's columns.
  * @param {object} P from altParse
  * @param {object} map column choices and units
@@ -424,7 +441,9 @@ export function altCompute(P, map) {
     const z0 = stdHeight(p0);
     Hh = Hh.map((p) => (p > 0 ? stdHeight(p) - z0 : NaN));
   }
-  const S = altMedian(Hh, (T[T.length - 1] - T[0]) / (T.length - 1));
+  const dtMean = (T[T.length - 1] - T[0]) / (T.length - 1);
+  Hh = altNoSpikes(Hh, dtMean);
+  const S = altMedian(Hh, dtMean);
   const head = S.slice(0, Math.max(3, Math.min(10, S.length >> 4)))
       .slice()
       .sort((a, b) => a - b),
@@ -631,7 +650,15 @@ export function altCompute(P, map) {
   }
   // the apogee charge, where the file doesn't flag it: a sudden change in the deceleration near apogee (see altCharge)
   if (ev.drogue == null && ev.burn != null) {
-    const c = altCharge(T, vel, tL, ev.burn, T[iA] - tL, landed ? T[iE] - tL : T[T.length - 1] - tL);
+    const c = altCharge(
+      T,
+      vel,
+      tL,
+      ev.burn,
+      T[iA] - tL,
+      landed ? T[iE] - tL : T[T.length - 1] - tL,
+      altJolts(P, map, T, RI),
+    );
     if (c) {
       ev.drogue = c.t;
       ev.drogueEst = true;
@@ -685,6 +712,29 @@ export function altCompute(P, map) {
   };
 }
 /**
+ * Whether the accelerometer felt a jolt around a time: a charge that opens a chute in the climb changes its reading by
+ * far more than half a g within a tenth of a second, while a barometer's wobble leaves it smooth.
+ * @param {object} P from altParse
+ * @param {object} map column choices and units
+ * @param {number[]} T times, s
+ * @param {number[]} RI the row each time came from
+ * @returns {((t:number)=>boolean)|null} null without an accelerometer column of at least 20 samples a second
+ */
+function altJolts(P, map, T, RI) {
+  const n = T.length,
+    dt = (T[n - 1] - T[0]) / (n - 1);
+  if (!(map.acc >= 0) || dt > 0.051) return null;
+  const kA = (ALT_ACC.find((u) => u[0] === map.accUnit) || ALT_ACC[0])[1],
+    a = RI.map((ri) => P.data[ri][map.acc] * kA),
+    w = Math.max(1, Math.round(0.1 / dt));
+  if (a.filter(isFinite).length < 0.8 * n) return null;
+  return (t) => {
+    for (let i = w; i < n; i++)
+      if (T[i] > t - 0.6 && T[i] < t + 0.6 && Math.abs(a[i] - a[i - w]) > 0.5 * 9.80665) return true;
+    return false;
+  };
+}
+/**
  * The apogee charge, found from the curve when the file has no event flags. Coasting up, the rocket slows smoothly
  * (gravity and a drag that falls off with speed); a charge that fires before apogee splits it and opens a chute, so it
  * suddenly slows harder. Falling after apogee it speeds up at nearly 1 g until a chute opens and suddenly stops that.
@@ -696,9 +746,11 @@ export function altCompute(P, map) {
  * @param {number} burn burnout, s after liftoff
  * @param {number} tApo apogee, s after liftoff
  * @param {number} tEnd the end of the useful record, s after liftoff
+ * @param {((t:number)=>boolean)|null} jolted whether the accelerometer was jolted around a time in the file; null with
+ *   no accelerometer to ask
  * @returns {{t:number, jump:number}|null} the charge's time after liftoff and the change in g
  */
-function altCharge(T, vel, tL, burn, tApo, tEnd) {
+function altCharge(T, vel, tL, burn, tApo, tEnd, jolted) {
   const G = 9.80665,
     n = T.length;
   if (n < 20) return null;
@@ -753,7 +805,7 @@ function altCharge(T, vel, tL, burn, tApo, tEnd) {
     if (!isFinite(before) || !isFinite(after)) continue;
     if (t < tApo) {
       const jump = (before - after) / G;
-      if (jump >= 0.5 && (!up || jump > up.jump)) up = { t, jump };
+      if (jump >= 0.5 && (!up || jump > up.jump) && (!jolted || jolted(T[i]))) up = { t, jump };
     } else {
       const jump = (after - before) / G;
       if (jump >= 0.5 && (!down || jump > down.jump)) down = { t, jump };
