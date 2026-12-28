@@ -343,8 +343,9 @@ function fcRender() {
     h += `<p class="note cmpnote" id="cmpair" style="margin-top:8px">The altimeter read ${A(M.read)}. Heights here are corrected for that day’s air (${toDisp(P.c.L.tempC, "temp").toFixed(0)} ${uname("temp")} at the pad).${nar ? ` NAR contest rules would score ${A(nar)}: they correct for the temperature but not the field’s elevation.` : ""}${M.mainAlt != null ? " The main’s height is as the altimeter read it, like the height you set." : ""}</p>`;
   else if (M.apo > 0 && flKind(f) === "raw")
     h += `<p class="note cmpnote" id="cmpair" style="margin-top:8px">The altimeter’s heights aren’t corrected for the day’s temperature: the flight has no ${f.tempC == null ? "temperature" : "field elevation"}. Tap Edit to add it.</p>`;
+  const dragH = fcDragHtml();
   h += `<div class="cmpban info" id="cmpmodel"><b>What this says about the model.</b>${fcReading(M, E, lim, early)}</div>`;
-  h += fcDragHtml();
+  h += dragH;
   body.innerHTML = h;
   if (document.getElementById("cmpcd")) fcDragDraw();
   body.querySelectorAll(".cmpseg [data-v]").forEach(
@@ -385,6 +386,13 @@ function fcReading(M, E, lim, early) {
       ? " After an early charge the height depends on how the rocket came apart, so this says little about the drag."
       : "";
   if (Math.abs(aErr) <= 0.03) return cap(`${boost}the prediction is within ${p(aErr)} at ${where}.${how}`);
+  /* the drag itself was measured: when it doesn't lean the way the apogee does, drag isn't the reason. A drag wrong by
+     some percentage moves a typical apogee by about half that. */
+  const dm = fcNow.dragAvg;
+  if (!early && dm != null && dm * Math.sign(aErr) < 0.5 * Math.abs(aErr))
+    return cap(
+      `${boost}the prediction is ${p(aErr)} ${aErr > 0 ? "high" : "low"} at ${where}, but the drag measured in the coast (below) doesn't account for it. Look at the motor and the weight${aErr > 0 ? ", or a flight that leaned over" : ""}, before changing the drag.`,
+    );
   return cap(
     `${boost}the prediction is ${p(aErr)} ${aErr > 0 ? "high" : "low"} at ${where}${
       early && !useEj
@@ -471,6 +479,7 @@ function fcDragHtml() {
   const { f, P } = fcNow,
     a = flAltis(f).find((x) => x.coast);
   fcNow.drag = null;
+  fcNow.dragAvg = null;
   if (!a) return "";
   let r = null;
   try {
@@ -493,6 +502,7 @@ function fcDragHtml() {
     pc = (d) => `${Math.abs(d).toFixed(0)}% ${d > 0 ? "more" : "less"}`,
     exhaust = B.some((b) => b.cd - b.on > 0.03 * b.cd);
   fcNow.dragOn = exhaust;
+  fcNow.dragAvg = avg / 100;
   return `${head}
     <div class="legend cmpleg"><span style="--c:${css("--ink")}">Measured, motor out</span><span class="dash" style="--c:${css("--accent")}">${est}, motor out</span>${exhaust ? `<span class="dash" style="--c:${css("--muted")}">Motor burning (calculated)</span>` : ""}</div>
     <canvas id="cmpcd" role="img" aria-label="Drag coefficient against Mach number: measured by the altimeter's accelerometer in the coast, and the estimate"></canvas>

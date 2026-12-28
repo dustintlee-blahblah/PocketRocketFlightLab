@@ -10,7 +10,8 @@ version.
   the drag coefficient the rocket had against Mach number, beside the app's estimate, and says where they differ most.
   It is measured in the coast, with the motor out. A second line gives it with the motor burning where the exhaust
   makes a difference: that one is calculated, since an accelerometer can't tell drag from thrust. Flights already in the
-  log have it too.
+  log have it too. When the measured drag doesn't account for a missed apogee, the comparison says to look at the motor,
+  the weight or a leaning flight instead of the drag.
 - **Flight Log:** an accelerometer cut off at the most it can read during the boost is no longer used to measure drag, and the
   flight says why. The speed worked out from it was too low, so the drag came out too high. This applies to files
   imported from now on.
