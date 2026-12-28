@@ -4,7 +4,7 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
-## Build 357 (not yet released)
+## Build 357 (2026-12-28)
 
 - **Flight Log, measured drag curve:** for a flight whose altimeter file has an accelerometer column, Compare now charts
   the drag coefficient the rocket had against Mach number, beside the app's estimate, and says where they differ most.
@@ -24,6 +24,9 @@ version.
 - **Motor mounts, 111 and 114 mm:** both are now in the motor mount's size menu, and 114 mm (4.5 in), a common size for
   flyers' own motors, counts as a standard size. A 114 mm mount in a design file was taken as 111 mm, and its own motor
   refused as too big. An uploaded motor of any other unusual size is also checked against the mount's real inside diameter.
+  A 114 mm mount exports to RockSim as 114 mm, no longer as 98 mm.
+- **Design files whose motors aren't in your list:** the booster gets the closest motor that fits its mount until you
+  upload its own, and the note says when that needs an adapter. On a first use it could be given the sustainer's motor.
 
 ## Build 356 (2026-12-27)
 
