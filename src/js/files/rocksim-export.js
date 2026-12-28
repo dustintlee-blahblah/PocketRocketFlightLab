@@ -107,7 +107,9 @@ export function orkToRkt(orkXml, info = {}) {
   };
   /** The motor size a mount tube takes: the largest standard diameter that fits its inside (RockSim's MotorDia). */
   const motorDia = (id) => {
-    const std = [0.013, 0.018, 0.024, 0.029, 0.038, 0.054, 0.075, 0.098, 0.152].filter((d) => d <= id + 0.0012);
+    const std = [0.013, 0.018, 0.024, 0.029, 0.038, 0.054, 0.075, 0.098, 0.111, 0.114, 0.152].filter(
+      (d) => d <= id + 0.0012,
+    );
     return std.length ? std[std.length - 1] : id;
   };
   /** A part's attached parts. */

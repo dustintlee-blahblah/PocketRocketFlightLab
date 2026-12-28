@@ -22,7 +22,7 @@ export const BLD_SHAPES = [
 /**
  * Standard motor diameters, mm.
  */
-export const BLD_SIZES = [13, 18, 24, 29, 38, 54, 75, 98, 152];
+export const BLD_SIZES = [13, 18, 24, 29, 38, 54, 75, 98, 111, 114, 152];
 /**
  * Cluster layouts offered for a motor mount: [OpenRocket name, label].
  */

@@ -48,7 +48,7 @@ import { isThree } from "../physics/staging.js";
 import { BP_ORK, FIN_ORK } from "../recovery/ejection-charge.js";
 import { renderForms } from "../ui/forms.js";
 import { setSiteCur, siteCur, siteFind, siteKeep, siteRender } from "../ui/launch-sites.js";
-import { fitStandIn, mountFilter, renderMotors, s1View } from "../ui/motor-tab.js";
+import { fitStandIn, mountFilter, renderMotors, s1View, standInNote } from "../ui/motor-tab.js";
 import { changed, markStale } from "../ui/state.js";
 import { fmt, uname } from "../ui/units.js";
 import { WX_KEYS } from "../weather/forecast.js";
@@ -373,7 +373,7 @@ export async function loadDesignXml(xml, fileName, buf, opts = {}) {
       if (alt) {
         setMotorId(alt.id);
         store.set("rfs-motor", motorId);
-        mnote += ` Until then the ${alt.cn || alt.name} (${Math.round(alt.dia * 1000)} mm, fits the motor mount) is selected.`;
+        mnote += ` Until then the ${alt.cn || alt.name} (${standInNote(alt, D, false, "the motor mount")}) is selected.`;
       }
     } else if (opts.builder)
       mnote =
@@ -392,7 +392,7 @@ export async function loadDesignXml(xml, fileName, buf, opts = {}) {
         if (alt) {
           setBoostId(alt.id);
           store.set("rfs-bmotor", boostId);
-          mnote += ` Until then the ${alt.cn || alt.name} (${Math.round(alt.dia * 1000)} mm, fits the booster’s motor mount) is selected.`;
+          mnote += ` Until then the ${alt.cn || alt.name} (${standInNote(alt, D, true, "the booster’s motor mount")}) is selected.`;
         }
       }
     }
@@ -410,7 +410,7 @@ export async function loadDesignXml(xml, fileName, buf, opts = {}) {
         if (alt) {
           setFirstId(alt.id);
           store.set("rfs-b1motor", firstId);
-          mnote += ` Until then the ${alt.cn || alt.name} (${Math.round(alt.dia * 1000)} mm, fits the first stage’s motor mount) is selected.`;
+          mnote += ` Until then the ${alt.cn || alt.name} (${standInNote(alt, s1View(D), true, "the first stage’s motor mount")}) is selected.`;
         }
       }
     }

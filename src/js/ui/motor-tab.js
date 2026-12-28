@@ -214,7 +214,7 @@ export function saveFilter() {
 }
 export let pickSlot = -1; // -1: choosing the main motor; otherwise the index of the extra motor being chosen
 /* ---------- motor tube size ---------- */
-const MOTOR_SIZES = [13, 18, 24, 29, 38, 54, 75, 98, 111, 132, 150, 152, 161, 203, 216]; // the motor diameters in the list, mm
+const MOTOR_SIZES = [13, 18, 24, 29, 38, 54, 75, 98, 111, 114, 132, 150, 152, 161, 203, 216]; // the motor diameters in the list, mm, and 114 (4.5 in), a common size for flyers' own motors
 /**
  * The motor size a mount takes: the largest standard motor that slides into its inside diameter.
  * @param {number} d inside diameter, m
@@ -250,10 +250,15 @@ function mountSize(Dx, booster) {
  */
 export function fitStandIn(Dx, booster, want) {
   const cur = findMotor(booster ? boostId : motorId),
+    ms = mountSize(Dx, booster),
     f = motorFit(cur, Dx, booster);
-  if (!f || f.status === "ok") return null;
-  const list = allMotors().filter((m) => Math.abs(Math.round(m.dia * 1000) - f.mount) <= 1);
-  if (!list.length) return null;
+  if (!ms || (f && f.status === "ok")) return null;
+  const size = (m) => Math.round(m.dia * 1000),
+    all = allMotors(),
+    // no motor in the list is this size (114 mm): the next size down, flown with an adapter
+    down = Math.max(...all.map(size).filter((s) => s <= ms.cls + 1)),
+    list = all.filter((m) => Math.abs(size(m) - ms.cls) <= 1 || (down < ms.cls - 1 && size(m) === down));
+  if (!list.length || (f && f.status === "small" && size(cur) >= down)) return null;
   const cls = String((want && want.designation) || "")
       .trim()
       .toUpperCase()
@@ -269,6 +274,19 @@ export function fitStandIn(Dx, booster, want) {
     target = s[Math.floor(s.length / 2)];
   }
   return list.slice().sort((a, b) => Math.abs(Math.log(I(a) / target)) - Math.abs(Math.log(I(b) / target)))[0];
+}
+/**
+ * How a stand-in motor sits in its mount, for the note about it.
+ * @param {object} m the stand-in
+ * @param {object} Dx design
+ * @param {boolean} booster
+ * @param {string} mount the mount's name in the note
+ * @returns {string}
+ */
+export function standInNote(m, Dx, booster, mount) {
+  const f = motorFit(m, Dx, booster),
+    d = Math.round(m.dia * 1000);
+  return f && f.status === "small" ? `${d} mm, with an adapter in ${mount}` : `${d} mm, fits ${mount}`;
 }
 /**
  * How a motor fits the mount in use.
@@ -311,12 +329,13 @@ export function renderMountNote() {
     tb = mountTooBig(D, false);
   el.hidden = !ms;
   if (ms) {
+    const some = allMotors().some((m) => Math.round(m.dia * 1000) === ms.cls);
     el.style.color = tb ? "var(--bad)" : "";
     el.textContent = tb
       ? `⚠ A ${tb.cls} mm motor mount doesn't fit inside this ${fmt(D.diameter, "small")} ${uname("small")} body tube. Choose a smaller mount in the design tree; LAUNCH is blocked until you do.`
       : ms.src === "chosen"
-        ? `Motor mount set to ${ms.cls} mm${mountClass(D.mountDia) ? ` (the design file has ${mountClass(D.mountDia)} mm)` : ""}. ${ms.cls} mm motors fly without a fit warning, and the Motor tab lists them first.`
-        : `Motor mount from the design file: ${ms.cls} mm. The Motor tab lists ${ms.cls} mm motors first; change the motor mount in the design tree to fly a different size.`;
+        ? `Motor mount set to ${ms.cls} mm${mountClass(D.mountDia) ? ` (the design file has ${mountClass(D.mountDia)} mm)` : ""}. ${ms.cls} mm motors fly without a fit warning${some ? ", and the Motor tab lists them first" : `; none are in the list, so upload yours on the Motor tab`}.`
+        : `Motor mount from the design file: ${ms.cls} mm. ${some ? `The Motor tab lists ${ms.cls} mm motors first` : `No ${ms.cls} mm motors are in the list, so upload yours on the Motor tab`}; change the motor mount in the design tree to fly a different size.`;
   }
 }
 // show motors that fit the mount first on the Motor tab

@@ -239,9 +239,19 @@ ${booster ? "<Booster1Engine>K550W  (AT)</Booster1Engine><Booster1LaunchWt>20</B
     // a size no maker sells (114 mm): it fits a mount it slides into, and one too big for the mount is still refused
     const fits = await p.evaluate(() => {
       const f = (mm, mount) => motorFit({ dia: mm / 1000 }, { mountDia: mount / 1000, mountSel: "file" }, false).status;
-      return [f(114, 114), f(114, 114.3), f(114, 112), f(75, 76), f(98, 76), f(54, 76)].join(" ");
+      return [
+        f(114, 114),
+        f(114, 114.3),
+        f(114, 112),
+        f(111, 111),
+        f(111, 112),
+        f(102, 103),
+        f(75, 76),
+        f(98, 76),
+        f(54, 76),
+      ].join(" ");
     });
-    same("114 mm motor and mount, and the usual sizes", fits, "ok ok big ok big small");
+    same("114 mm motor and mount, and the usual sizes", fits, "ok ok big ok ok ok ok big small");
     await p.close();
   }
   // ---- the other way: a design written as a RASAero II file (Nov 27, 2026), read back by the reader above

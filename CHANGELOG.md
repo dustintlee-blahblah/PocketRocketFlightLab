@@ -19,8 +19,9 @@ version.
   during the climb, and the comparison then made at that height. Where the file has an accelerometer column, the charge
   must now have jolted it too. Corrupted readings, more than 1 km from those around them, are skipped, so they can't give
   an impossible top speed. Both apply to files imported from now on.
-- **Motor mounts from a design file:** an uploaded motor of a size no maker sells, such as 114 mm (4.5 in), is no longer
-  refused as too big for a mount it fits. The mount was taken as the next size down in the list.
+- **Motor mounts, 111 and 114 mm:** both are now in the motor mount's size menu, and 114 mm (4.5 in), a common size for
+  flyers' own motors, counts as a standard size. A 114 mm mount in a design file was taken as 111 mm, and its own motor
+  refused as too big. An uploaded motor of any other unusual size is also checked against the mount's real inside diameter.
 
 ## Build 356 (2026-12-27)
 
