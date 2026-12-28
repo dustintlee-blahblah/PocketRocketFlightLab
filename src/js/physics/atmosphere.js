@@ -124,6 +124,64 @@ function atmProfile(L, fieldElev, fieldT, fieldP) {
   return H.length > 1 ? { H, T, p, dTtop: T[T.length - 1] - isaT(H[H.length - 1]) } : null;
 }
 /**
+ * The air above the pad (or above a forecast's top level), by standard layers: worked out once for a set of pad values.
+ * @param {object|null} prof atmProfile()'s levels
+ * @param {number} H0 the pad's geopotential height, m
+ * @param {number} dT the pad's offset from the standard temperature, K
+ * @param {number} pg pressure at the pad, Pa
+ * @returns {{temp:(H:number)=>number, press:(H:number)=>number}} temperature (K) and pressure (Pa) at a height
+ */
+function airAbove(prof, H0, dT, pg) {
+  const dTu = prof ? prof.dTtop : dT,
+    Hs = prof ? prof.H[prof.H.length - 1] : H0,
+    /* With no forecast, the pad's offset from the standard temperature fades out in a straight line to none at the
+       standard tropopause (11 km): the pad's temperature joined to the standard 216.65 K there, as OpenRocket's
+       ExtendedISAModel does. A hot or cold day at the pad is mostly the air near the ground; the air aloft keeps to
+       its season's mean. The Air Force Reference Atmospheres (AFGL Handbook of Geophysics, 1985, chapter 14, tables
+       14-2: October, 30°N and 45°N) put the density from 8 to 30 km within 0.5–4.5% of the standard; with the
+       offset held through the troposphere (as until build 350), an 80 °F pad at 3,750 ft gave air 13% denser than
+       the standard from 15 km up, and with this rule it is within 0.2–4.2% of the reference atmosphere. A forecast
+       keeps the offset at its top level through the troposphere, fading out from 11 to 15 km. */
+    lin = !prof && Hs < TROPO_FADE[0] - 500,
+    f0 = lin ? Hs : Math.max(TROPO_FADE[0], Hs),
+    f1 = lin ? TROPO_FADE[0] : f0 + (TROPO_FADE[1] - TROPO_FADE[0]),
+    Tat = (x) => isaT(x) + dTu * offsetAt(x, f0, f1);
+  // the pressure ratio from one height up to another inside one stretch
+  const piece = (Hc, H2) => {
+    if (H2 <= f0) {
+      // below the fade: the standard layer's own lapse rate
+      let lr = 0;
+      for (const l of ISA_LAYERS) if (l[0] <= Hc) lr = l[1];
+      const T1 = isaT(Hc) + dTu,
+        T2 = isaT(H2) + dTu;
+      return lr !== 0 ? Math.pow(T2 / T1, -ISA_G / (ISA_R * lr)) : Math.exp((-ISA_G * (H2 - Hc)) / (ISA_R * T1));
+    }
+    const T1 = Tat(Hc),
+      T2 = Tat(H2),
+      lr = (T2 - T1) / (H2 - Hc);
+    return Math.abs(lr) > 1e-7
+      ? Math.pow(T2 / T1, -ISA_G / (ISA_R * lr))
+      : Math.exp((-ISA_G * (H2 - Hc)) / (ISA_R * T1));
+  };
+  // the pressure at the foot of each stretch
+  const feet = [[Hs, prof ? prof.p[prof.p.length - 1] : pg]];
+  for (const H2 of ISA_LAYERS.map((l) => l[0])
+    .concat([f0, f1])
+    .filter((x) => x > Hs)
+    .sort((a, b) => a - b)) {
+    const [Hc, pc] = feet[feet.length - 1];
+    if (H2 > Hc) feet.push([H2, pc * piece(Hc, H2)]);
+  }
+  return {
+    temp: (H) => (H <= f0 ? isaT(H) + dTu : Tat(H)),
+    press: (H) => {
+      let k = feet.length - 1;
+      while (k > 0 && feet[k][0] >= H) k--;
+      return H > feet[k][0] ? feet[k][1] * piece(feet[k][0], H) : feet[k][1];
+    },
+  };
+}
+/**
  * The air at a height above the pad.
  *
  * Temperature: the measured or forecast profile where there is one, otherwise the field's temperature joined in a
@@ -144,20 +202,21 @@ export function atmosphere(L, h) {
     pMeasured = L.pressure > 0 ? L.pressure : 0,
     humidity = Math.min(Math.max(L.humidity || 0, 0), 1),
     tempAloft = L.tempAloft;
-  const key =
-    fieldElev +
-    "|" +
-    fieldT +
-    "|" +
-    pMeasured +
-    "|" +
-    humidity +
-    "|" +
-    (tempAloft && tempAloft.length
-      ? tempAloft.length + ":" + tempAloft[0].z + ":" + tempAloft[0].T + ":" + tempAloft[tempAloft.length - 1].T
-      : "");
-  if (ATM_KEY !== key || ATM_TA !== tempAloft) {
-    ATM_KEY = key;
+  // the pad's values are kept until one changes: compared one by one, as this is called several times a step
+  const n = tempAloft ? tempAloft.length : 0,
+    key = ATM_KEY;
+  if (
+    !key ||
+    key[0] !== fieldElev ||
+    key[1] !== fieldT ||
+    key[2] !== pMeasured ||
+    key[3] !== humidity ||
+    ATM_TA !== tempAloft ||
+    key[4] !== n ||
+    (n && (key[5] !== tempAloft[0].z || key[6] !== tempAloft[0].T || key[7] !== tempAloft[n - 1].T))
+  ) {
+    ATM_KEY = [fieldElev, fieldT, pMeasured, humidity, n];
+    if (n) ATM_KEY.push(tempAloft[0].z, tempAloft[0].T, tempAloft[n - 1].T);
     ATM_TA = tempAloft; // the key has only a profile's ends: another day's can share them
     const H0 = geoH(fieldElev),
       Tc = L.tempC,
@@ -170,8 +229,9 @@ export function atmosphere(L, h) {
       e0: humidity * 610.78 * Math.exp((17.27 * Tc) / (Tc + 237.3)),
       prof: atmProfile(L, fieldElev, fieldT, pg),
     };
+    ATM_BASE.above = airAbove(ATM_BASE.prof, H0, ATM_BASE.dT, pg);
   }
-  const { H0, dT, pg, e0, prof } = ATM_BASE,
+  const { e0, prof, above } = ATM_BASE,
     H = geoH(fieldElev + Math.max(h, 0));
   let p, T;
   if (prof && H <= prof.H[prof.H.length - 1]) {
@@ -193,48 +253,8 @@ export function atmosphere(L, h) {
        fades out (offsetAt) to the tropopause, or across it above a forecast: each stretch between the
        standard layers' bases and the fade's ends has a constant lapse rate, so the barometric formula carries the
        pressure up it. */
-    const dTu = prof ? prof.dTtop : dT,
-      Hs = prof ? prof.H[prof.H.length - 1] : H0,
-      /* With no forecast, the pad's offset from the standard temperature fades out in a straight line to none at the
-         standard tropopause (11 km): the pad's temperature joined to the standard 216.65 K there, as OpenRocket's
-         ExtendedISAModel does. A hot or cold day at the pad is mostly the air near the ground; the air aloft keeps to
-         its season's mean. The Air Force Reference Atmospheres (AFGL Handbook of Geophysics, 1985, chapter 14, tables
-         14-2: October, 30°N and 45°N) put the density from 8 to 30 km within 0.5–4.5% of the standard; with the
-         offset held through the troposphere (as until build 350), an 80 °F pad at 3,750 ft gave air 13% denser than
-         the standard from 15 km up, and with this rule it is within 0.2–4.2% of the reference atmosphere. A forecast
-         keeps the offset at its top level through the troposphere, fading out from 11 to 15 km. */
-      lin = !prof && Hs < TROPO_FADE[0] - 500,
-      f0 = lin ? Hs : Math.max(TROPO_FADE[0], Hs),
-      f1 = lin ? TROPO_FADE[0] : f0 + (TROPO_FADE[1] - TROPO_FADE[0]),
-      Tat = (x) => isaT(x) + dTu * offsetAt(x, f0, f1);
-    let Hc = Hs;
-    p = prof ? prof.p[prof.p.length - 1] : pg;
-    const breaks = ISA_LAYERS.map((l) => l[0])
-      .concat([f0, f1])
-      .filter((x) => x > Hc && x < H)
-      .sort((a, b) => a - b);
-    breaks.push(H);
-    for (const H2 of breaks) {
-      if (H2 <= Hc) continue;
-      if (H2 <= f0) {
-        // below the fade: the standard layer's own lapse rate
-        let lr = 0;
-        for (const l of ISA_LAYERS) if (l[0] <= Hc) lr = l[1];
-        const T1 = isaT(Hc) + dTu,
-          T2 = isaT(H2) + dTu;
-        p *= lr !== 0 ? Math.pow(T2 / T1, -ISA_G / (ISA_R * lr)) : Math.exp((-ISA_G * (H2 - Hc)) / (ISA_R * T1));
-      } else {
-        const T1 = Tat(Hc),
-          T2 = Tat(H2),
-          lr = (T2 - T1) / (H2 - Hc);
-        p *=
-          Math.abs(lr) > 1e-7
-            ? Math.pow(T2 / T1, -ISA_G / (ISA_R * lr))
-            : Math.exp((-ISA_G * (H2 - Hc)) / (ISA_R * T1));
-      }
-      Hc = H2;
-    }
-    T = H <= f0 ? isaT(H) + dTu : Tat(H);
+    p = above.press(H);
+    T = above.temp(H);
   }
   T = Math.max(T, 150);
   // humid air is lighter: dry air and water vapor as separate gases; vapor thins out with a ~2 km scale height

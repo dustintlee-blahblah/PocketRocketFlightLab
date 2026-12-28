@@ -112,6 +112,7 @@ export async function runMC() {
   msg.textContent = `Flying ${N} dispersion flights…`;
   const pts = [];
   const t0 = performance.now();
+  let shown = t0;
   try {
     for (let i = 0; i < N; i++) {
       if (mcStop || !lastSim || lastSim.when !== w) break;
@@ -148,7 +149,7 @@ export async function runMC() {
         Di.drogueCd = (Di.drogueCd || 0) * kc();
         if (Di.extraChutes) Di.extraChutes = Di.extraChutes.map((c) => ({ ...c, cd: (c.cd || 0.8) * kc() }));
       }
-      const st = simulate(Di, Li, m, mb, { noRef: true }).st;
+      const st = simulate(Di, Li, m, mb, { noRef: true, noDrop: true }).st;
       const h = ((((Li.windDir ?? 270) + 180) % 360) * Math.PI) / 180,
         x = st.drift || 0,
         y = st.driftY || 0;
@@ -160,8 +161,12 @@ export async function runMC() {
         tumble: !!st.tumble,
         minMargin: st.tumble ? -Infinity : st.minMargin ? st.minMargin.cal : null,
       });
-      if (i % 3 === 2 || i === N - 1) {
-        msg.textContent = `Flying ${i + 1} of ${N}…`;
+      // let the page draw and answer taps between flights: every flight when they are slow, a few at a time when quick
+      const now = performance.now();
+      if (now - shown > 100 || i === N - 1) {
+        shown = now;
+        const left = Math.round((((now - t0) / (i + 1)) * (N - i - 1)) / 1000);
+        msg.textContent = `Flying ${i + 1} of ${N}…${i > 1 && left > 9 ? ` about ${left < 60 ? `${left} s` : `${Math.round(left / 60)} min`} left. Keep the app open.` : ""}`;
         await new Promise((r) => setTimeout(r, 0));
       }
     }

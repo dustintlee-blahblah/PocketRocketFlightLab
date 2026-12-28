@@ -154,6 +154,7 @@ export function nozzleArea(mm, dia) {
  * @param {object} [opts.mb1] first-stage motor of a three-stage design (defaults to the one chosen)
  * @param {boolean} [opts.noRef] skip the extra reference flight (with the chute held until apogee) used to judge
  *   deployment timing
+ * @param {boolean} [opts.noDrop] skip the flights of the dropped lower stages, for a run that only needs the sustainer
  * @returns {{out:object, st:object}} out: the flight's time series (t, alt, vel, acc, thrust, drift, cross, pitch,
  *   aoa, va, ax, az, roll, and the dropped stages' paths); st: its events and summary (apogee, speeds, Mach, off-rail
  *   speed, stability through the flight, burnout, deployment and landing times, drift, charge times, warnings)
@@ -1486,7 +1487,7 @@ export function simulate(D, L, m, mb, opts = {}) {
     st.susTb = MS.tb;
     if (D.bEjDelay != null && midOK) st.tBEject = tOff + MB.tb + D.bEjDelay;
     st.cdStack = cdParts(Gst, 0.3 * atm0.a, atm0).cd;
-    if (boosterStart) Object.assign(st, { booster: flyBooster(D, L, mb, boosterStart, windVec, out) });
+    if (boosterStart && !opts.noDrop) Object.assign(st, { booster: flyBooster(D, L, mb, boosterStart, windVec, out) });
     if (three) {
       st.three = true;
       st.tSep1 = t1Sep;
@@ -1495,7 +1496,7 @@ export function simulate(D, L, m, mb, opts = {}) {
       st.midOK = midOK;
       st.cdStack3 = cdParts(Gst3, 0.3 * atm0.a, atm0).cd;
       if (S1.bEjDelay != null) st.tB1Eject = M1.tb + S1.bEjDelay;
-      if (firstStart) st.first = flyBooster(S1, L, mb1, firstStart, windVec, out, "b1");
+      if (firstStart && !opts.noDrop) st.first = flyBooster(S1, L, mb1, firstStart, windVec, out, "b1");
     }
   }
   return { out, st };

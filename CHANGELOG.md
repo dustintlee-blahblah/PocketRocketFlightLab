@@ -11,6 +11,10 @@ version.
   tumbling, and the apogee range was off. Now the whole rocket and each stage that flies on have their CG moved by the
   same share of their own length. Single-stage rockets and the predicted flight itself are unchanged.
 
+- **Dispersion runs, long flights:** the count moves after every flight, with the time left, and the app answers taps
+  between flights. It used to pause for three flights at a time, which on a very high flight looked stuck. The flights
+  themselves are also worked out about a quarter faster, with the same results.
+
 ## Build 357 (2026-12-28)
 
 - **Flight Log, measured drag curve:** for a flight whose altimeter file has an accelerometer column, Compare now charts
