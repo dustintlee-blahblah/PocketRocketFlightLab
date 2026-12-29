@@ -21,6 +21,10 @@ version.
   animation, 2D, 3D and video. It is the Mach number of the speed shown, which is the vertical speed; Max Mach counts the
   sideways speed too, so it can be a little higher.
 - **Flight chart:** the last number on the time axis no longer runs into its unit on long flights.
+- **Unsaved changes are kept when the app closes:** it opens again with that rocket as you left it, still marked unsaved,
+  instead of with no rocket and no way back to the changes.
+- **Android, Back:** it closes whatever box is open. With some of them, such as naming a file or a warning, it left the
+  app.
 - **Flight animation, 2D:** the 3D view's hint no longer stays on over the wind label.
 
 ## Build 357 (2026-12-28)

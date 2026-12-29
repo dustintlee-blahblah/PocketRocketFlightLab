@@ -46,8 +46,8 @@
   try{window.prColors(JSON.parse(localStorage.getItem("rfs-accent")||"null"),JSON.parse(localStorage.getItem("rfs-accent2")||"null"));}catch(e){}
 })();
 </script>
-<script>/* start with no rocket loaded, unless this is a reload within the same session */
-try{if(sessionStorage.getItem("rfs-active")!=="1")document.documentElement.classList.add("nodesign");}catch(e){document.documentElement.classList.add("nodesign");}</script>
+<script>/* start with no rocket loaded, unless this is a reload within the same session or the rocket open last time has unsaved changes */
+try{if(sessionStorage.getItem("rfs-active")!=="1"){if(localStorage.getItem("rfs-unsaved")==="1"){sessionStorage.setItem("rfs-active","1");window.PR_REOPENED=true;}else document.documentElement.classList.add("nodesign");}}catch(e){document.documentElement.classList.add("nodesign");}</script>
 
 <div class="splash" id="splash" role="dialog" aria-label="Pocket Rocket Flight Lab, by Dustin Lee">
   <div class="sp-grid" aria-hidden="true"></div>

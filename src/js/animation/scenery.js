@@ -891,11 +891,29 @@ export function animFlashes(t) {
  */
 export function start() {
   document.getElementById("animbtn").onclick = animOpen;
-  // the phone's Back button (the Android app asks this first): close the animation window, or an info or About box, instead of leaving the app
+  // the phone's Back button (the Android app asks this first): close whatever is open on top (a box, a menu, the animation) instead of leaving the app
   window.prBack = function () {
     // Learn sits on top of everything else, Settings included
     if (window.prLearnOpen && window.prLearnOpen()) {
       window.prLearnClose();
+      return true;
+    }
+    // the file waiting to be saved or shared (pdf-report.js)
+    const no = document.querySelector(".legal [data-no]");
+    if (no) {
+      no.click();
+      return true;
+    }
+    // the safety agreement read again from About; when it has to be agreed to, Back leaves the app
+    const lg = document.getElementById("legal");
+    if (lg && !lg.hidden) {
+      if (lg.dataset.required) return false;
+      document.getElementById("legalok").click();
+      return true;
+    }
+    const ib = document.getElementById("infobox");
+    if (ib && !ib.hidden) {
+      ib.hidden = true;
       return true;
     }
     // a membership card's view or upload box sits over Settings
@@ -912,24 +930,38 @@ export function start() {
       return true;
     }
     if (window.prRecentClose && window.prRecentClose()) return true;
-    const ib = document.getElementById("infobox");
-    if (ib && !ib.hidden) {
-      ib.hidden = true;
-      return true;
-    }
+    // the other boxes, the ones that can sit on top first: Back does what their Cancel, Close or OK does
     for (const [id, b] of [
-      ["cadmodal", "cadcancel"],
-      ["flchoose", "flchcancel"],
-      ["altmodal", "altcancel"],
-      ["flallmodal", "flallclose"],
-      ["flmodal", "flcancel"],
+      ["calwarn", "#calwarnok"],
+      ["guidewarn", ""],
+      ["railwarn", "#railok"],
+      ["fitwarn", "#fitok"],
+      ["motorask", "#motorno"],
+      ["overask", "#overno"],
+      ["namebox", "#namecancel"],
+      ["exportbox", "#exportcancel"],
+      ["recentconfirm", "#recentcancel"],
+      ["openconfirm", "#opencancel"],
+      ["resetconfirm", "#resetno"],
+      ["runpick", "#runcancel"],
+      ["partpick", "#partcancel"],
+      ["addpick", "#addcancel"],
+      ["cadmodal", "#cadcancel"],
+      ["flchoose", "#flchcancel"],
+      ["cmpmodal", '#cmpbtns [data-c="close"]'],
+      ["altmodal", "#altcancel"],
+      ["flallmodal", "#flallclose"],
+      ["flmodal", "#flcancel"],
     ]) {
       const e = document.getElementById(id);
-      if (e && !e.hidden) {
-        document.getElementById(b).click();
-        return true;
-      }
+      if (!e || e.hidden) continue;
+      const c = b && document.querySelector(b);
+      if (c) c.click();
+      else e.hidden = true;
+      return true;
     }
+    // a CAD file being built: nothing to cancel, so Back waits for it
+    if (!document.getElementById("cadbusy").hidden) return true;
     const ab = document.getElementById("about");
     if (ab && !ab.hidden) {
       document.getElementById("aboutclose").click();

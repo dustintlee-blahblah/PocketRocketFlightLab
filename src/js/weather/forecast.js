@@ -12,7 +12,7 @@ import { D, L, units } from "../design/defaults.js";
 import { parseOrk } from "../files/openrocket-import.js";
 import { isOther, parseOther } from "../files/other-formats.js";
 import { setSource, SOURCE } from "../files/save.js";
-import { CLEAN, markClean } from "../files/unsaved-changes.js";
+import { CLEAN, markClean, noteReopened } from "../files/unsaved-changes.js";
 import { drawProfile, renderSeries } from "../ui/charts.js";
 import { setUnits } from "../ui/events.js";
 import { showInfo } from "../ui/field-help.js";
@@ -839,6 +839,7 @@ export function start() {
     } catch (e) {}
     if (!(CLEAN || "").startsWith("b2:")) markClean();
     bldRender();
+    noteReopened();
   })();
   setTimeout(renderDragTable, 0);
   renderForms();

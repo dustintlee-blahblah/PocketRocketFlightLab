@@ -91,6 +91,9 @@ jobs:
       - name: Open Recent list closes like a menu
         run: node tests/recent-menu.js
 
+      - name: Back button and unsaved changes
+        run: node tests/back-button.js
+
       - name: Launch site photo and terrain (USGS in the United States, worldwide sources elsewhere; stand-in services)
         run: node tests/site-photo.js
 

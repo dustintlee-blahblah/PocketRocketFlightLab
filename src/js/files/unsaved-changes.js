@@ -3,6 +3,7 @@
  * file picker opens, the Save changes and Save a copy buttons, and naming a file on its first save.
  */
 import { BLD, bldRender } from "../builder/builder-ui.js";
+import { esc } from "../core/helpers.js";
 import { boostId, D, defaultDesign, defaultLaunch, L, motorId } from "../design/defaults.js";
 import { DESIGN_EXT, isOther, otherApp } from "./other-formats.js";
 import { SAVE_IGNORE, SAVE_NOT, SOURCE } from "./save.js";
@@ -56,12 +57,33 @@ function designDirty() {
   return !document.documentElement.classList.contains("nodesign") && isDirty();
 }
 /**
+ * Notes on the device whether the open rocket has unsaved changes, so that the app, closed with some, opens again with
+ * that rocket (the script at the top of index.html reads it).
+ * @param {boolean} dirty
+ */
+function keepUnsaved(dirty) {
+  try {
+    if ((localStorage.getItem("rfs-unsaved") === "1") === dirty) return;
+    if (dirty) localStorage.setItem("rfs-unsaved", "1");
+    else localStorage.removeItem("rfs-unsaved");
+  } catch (e) {}
+}
+/**
+ * Says that the app opened with the rocket left unsaved last time, on the Rocket tab.
+ */
+export function noteReopened() {
+  if (!window.PR_REOPENED || !designDirty()) return;
+  document.getElementById("orkreport").innerHTML =
+    `<div class="report"><b>Reopened with unsaved changes</b><br>${esc(D.name || "Your rocket")} is as you left it. Save changes keeps it${SOURCE && SOURCE.name ? ` in ${esc(isOther(SOURCE) ? SOURCE.name.replace(DESIGN_EXT, "") + ".ork" : SOURCE.name)}` : ""}.</div>`;
+}
+/**
  * Writes the rocket's name in the title, with an asterisk while there are unsaved changes.
  */
 export function renderTitle() {
   const el = document.getElementById("rtitle");
   if (!el) return;
   const dirty = designDirty();
+  if (BLD && !document.documentElement.classList.contains("nodesign")) keepUnsaved(dirty);
   el.textContent = D.name + (dirty ? " *" : "");
   el.title = dirty ? "Unsaved changes" : "";
   // the file name is its own thing: the rocket's name is set in the design tree, the file's name only when saving
