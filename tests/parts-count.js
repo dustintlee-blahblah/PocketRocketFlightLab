@@ -9,7 +9,8 @@
  *   - a clustered rocket written for RockSim and read back: every tube, every motor, the same weight;
  *   - a plugged motor on a rocket set to open at motor ejection is written to RockSim as plugged;
  *   - an upper stage without a motor mount keeps its weight in the RockSim file;
- *   - one fin, or two, is warned about.
+ *   - one fin, or two, is warned about;
+ *   - so is a tail too narrow for the motor's exhaust, but not a weightless "base drag hack" cone.
  * usage: node tests/parts-count.js [page.html]
  */
 "use strict";
@@ -240,6 +241,37 @@ const DESIGNS = [
       rocket(fin("", n) + inner("single") + weight(om(1.2))),
     );
     ok(`${n} fins: ${want ? "warned about" : "no warning"}`, said === want, said);
+  }
+
+  // ---- a tail the exhaust can't get out of: [what, aft radius m, nozzle entered m, extra XML, the warning wanted]
+  for (const [what, aft, noz, extra, want] of [
+    ["a tail closed to a point", 0, 0, "", "bad"],
+    ["a 1 mm opening", 0.0005, 0, "", "bad"],
+    ["an opening smaller than the entered nozzle", 0.004, 0.012, "", "bad"],
+    ["an opening smaller than the motor, nozzle not entered", 0.008, 0, "", "warn"],
+    ["the same with a nozzle that clears it", 0.008, 0.009, "", ""],
+    ["an opening the motor passes through", 0.0125, 0, "", ""],
+    ["a weightless cone behind the rocket", 0, 0, om(0), ""],
+  ]) {
+    const x = rocket(
+        fin() +
+          inner("single").replace(
+            "<subcomponents>",
+            "<motormount><overhang>0.003</overhang></motormount><subcomponents>",
+          ),
+        tail.replace("<aftradius>0<", `<aftradius>${aft}<`).replace("<name>T</name>", "<name>T</name>" + extra),
+      ),
+      got = await p.evaluate(
+        async ([x, noz]) => {
+          await loadDesignXml(x, "t.ork", null, {});
+          setMotorId(allMotors().find((m) => Math.abs(m.dia - 0.018) < 1e-4).id);
+          D.nozzleDia = noz;
+          await runNow("anyway");
+          return resultFlags(lastSim.st, lastSim.SS || lastSim.S, flightMotor(), D).filter((f) => / tail /.test(f[1]));
+        },
+        [x, noz],
+      );
+    ok(`${what}: ${want || "no warning"}`, (got[0] || [""])[0] === want && got.length <= 1, got);
   }
 
   await browser.close();

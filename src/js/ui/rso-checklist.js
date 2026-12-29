@@ -3,7 +3,7 @@
  * chart series.
  */
 import { BLD } from "../builder/builder-ui.js";
-import { BLD_ROD_LUG, bldLugKind, bldMounts } from "../builder/model.js";
+import { BLD_ROD_LUG, bldLayout, bldLugKind, bldMounts } from "../builder/model.js";
 import { esc } from "../core/helpers.js";
 import { store } from "../core/storage.js";
 import { boostId, curBoost, curMotor, firstId, L, motorId, mstats, PROFILE } from "../design/defaults.js";
@@ -12,6 +12,7 @@ import { findMotor } from "../motors/clusters.js";
 import { motorStats } from "../motors/motor-files.js";
 import { aero, radiusAt } from "../physics/aerodynamics.js";
 import { apoRange, lastMC, mcFar95 } from "../physics/monte-carlo.js";
+import { nozzleEstimate } from "../physics/simulate.js";
 import { fullStack } from "../physics/staging.js";
 import { coneWindNote } from "./charts.js";
 import { siteElevStale, siteRender } from "./launch-sites.js";
@@ -995,6 +996,73 @@ function finPlanes() {
   return "";
 }
 /**
+ * Whether the exhaust can get out: the body behind each motor's end has to be wide enough for its nozzle. The size
+ * entered in Motor Settings counts as it is; the app's estimate can be a third out, so an opening a little under it is
+ * only asked about, and so is one the motor itself doesn't pass through (right for a motor whose own closure is a tail
+ * cone). A cluster's or a pod's motors aren't in the middle of the tail, so only a motor on its own is looked at.
+ * @param {object} D design
+ * @returns {Array[]} [status, text]
+ */
+function tailFlags(D) {
+  const out = [];
+  if (!BLD || !BLD.stages || !BLD.stages.length) return out;
+  const n = BLD.stages.length,
+    three = D.twoStage && D.s1;
+  if (n !== (three ? 3 : D.twoStage ? 2 : 1)) return out;
+  const flown = [
+      [curMotor(), D.nozzleDia, D.twoStage ? "sustainer's " : ""],
+      [curBoost(), D.bNozzleDia, "booster's "],
+      [three ? findMotor(firstId) : null, three ? D.s1.bNozzleDia : 0, "first stage's "],
+    ],
+    LY = bldLayout(BLD),
+    size = (d) => `${fmt(d, "small")} ${uname("small")}`;
+  for (let i = 0; i < n; i++) {
+    const [m, set, who] = flown[i],
+      mounts = bldMounts(BLD.stages[i]);
+    if (!m || m.members || !(m.dia > 0) || mounts.length > 1) continue;
+    const k = mounts[0],
+      // a cone with no weight behind the rocket is OpenRocket's "base drag hack": it isn't there
+      bodies = LY.bodies.filter((b) => b.si === i && !(b.p.type === "transition" && b.p.known > 0 && b.p.known < 1e-6));
+    if (!bodies.length || (k && k.cluster && k.cluster !== "single")) continue;
+    // where the motor ends: at the stage's end if the design marks no mount
+    const last = bodies[bodies.length - 1];
+    let x = k ? null : last.x + last.len;
+    for (const b of bodies) {
+      if (k && b.p.mm === k) x = b.x + b.len + (k.overhang || 0);
+      const kk = b.kids.find((q) => q.k === k);
+      if (kk) x = kk.x + kk.len + (k.overhang || 0);
+    }
+    if (x == null) continue;
+    // the narrowest the body gets from there to its end
+    let r = last.r2;
+    for (const b of bodies) {
+      if (b.x + b.len <= x) continue;
+      const f = b.len > 0 ? Math.max(0, (x - b.x) / b.len) : 0;
+      r = Math.min(r, b.r1 + (b.r2 - b.r1) * f, b.r2);
+    }
+    const open = 2 * r,
+      est = 2 * Math.sqrt(nozzleEstimate(m) / Math.PI),
+      noz = set > 0 ? set : est,
+      nm = m.cn || m.name,
+      hole =
+        open < 0.0005
+          ? `The ${who || "rocket's "}tail closes to a point`
+          : `The ${who || "rocket's "}tail narrows to ${size(open)}`,
+      say = set > 0 ? `the nozzle is ${size(set)} across` : `its nozzle is about ${size(est)} across (estimated)`;
+    if (open < (set > 0 ? 0.98 : 0.67) * noz)
+      out.push([
+        "bad",
+        `${hole} behind the ${nm}, so the exhaust can't get out: ${say}. A motor can't be flown like this, and the results mean nothing. Correct the tail's aft diameter on the Rocket tab.`,
+      ]);
+    else if (!(set > 0) && open < m.dia - 0.0005)
+      out.push([
+        "warn",
+        `${hole}, less than the ${Math.round(m.dia * 1000)} mm ${nm}, and ${say}. Check the tail's aft diameter, and enter the nozzle's size in Motor Settings if the exhaust does clear it.`,
+      ]);
+  }
+  return out;
+}
+/**
  * The results flags: stability, rail exit speed, tumbling, deployment speed, landing...
  * @param {object} st
  * @param {object} S
@@ -1018,6 +1086,7 @@ export function resultFlags(st, S, m, D) {
     const s = siteElevStale();
     if (s) flags.push(["warn", s]);
   }
+  flags.push(...tailFlags(D));
   if (st.tumble)
     flags.push([
       "bad",

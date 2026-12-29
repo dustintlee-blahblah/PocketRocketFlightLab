@@ -18,6 +18,7 @@ version.
   base's drag.
 - **Drag overrides on fins, rail buttons and lugs** count for each one, as OpenRocket counts them.
 - **Fins with a notch or a slot:** the open part adds no area or lift.
+- **A tail too narrow for the motor's exhaust** is pointed out in the results and the PDF report.
 - **Two fins, or one:** a warning says they steady the rocket in one plane only.
 
 **Saving**
