@@ -64,7 +64,8 @@ function deviceErrors() {
   const log = adbQuiet("logcat", "-d", "-v", "brief", "AndroidRuntime:E", "chromium:I", "PocketRocket:W", "*:S");
   const out = [];
   for (const line of log.split("\n")) {
-    if (/FATAL EXCEPTION|Process: com\.dustinlee/.test(line)) out.push(line.trim());
+    // (a thread named UiAutomation is Android's uiautomator tool, which this test reads the screen with, not the app's)
+    if (/FATAL EXCEPTION(?!: UiAutomation)|Process: com\.dustinlee/.test(line)) out.push(line.trim());
     // the page's process ending counts even when the app starts the page again
     if (/page process ended|Renderer process \(\d+\) crash detected/.test(line)) out.push(line.trim());
     if (/CONSOLE.*(Uncaught|TypeError|ReferenceError|SyntaxError)/.test(line)) out.push(line.trim());
@@ -267,7 +268,7 @@ async function main() {
           design: document.documentElement.classList.contains("nodesign") ? "none" : "open",
           sim: typeof lastSim !== "undefined" && !!lastSim,
           dialogs: [...document.querySelectorAll("[role=dialog],.modal,[id$=modal],[id$=confirm]")]
-            .filter((m) => !m.hidden && m.offsetParent !== null)
+            .filter((m) => !m.hidden && m.getClientRects().length > 0)
             .map((m) => m.id),
           toasts: window.__toasts || [],
         }));
@@ -302,9 +303,11 @@ async function main() {
           n: +(/^Flying (\d+) of/.exec(document.getElementById("mcmsg").textContent) || [0, 0])[1],
           hidden: document.hidden,
         }));
-      await pg.evaluate(() => {
+      const mcN = await pg.evaluate(() => {
+        const n = L.mcN;
         L.mcN = 1000;
         runNow("anyway");
+        return n;
       });
       await sleep(3000);
       for (let i = 0; i < 30 && !(await flights()).n; i++) await sleep(500);
@@ -319,7 +322,11 @@ async function main() {
       left.n > 0 && left.hidden && still.n === left.n && !back.hidden && back.n > still.n
         ? pass(`a dispersion run waits while the app is left (${left.n}, ${still.n}, then ${back.n} flights)`)
         : fail(`leaving the app during a dispersion run: ${JSON.stringify([left, still, back])}`);
-      await pg.evaluate(() => document.getElementById("mccancel").click());
+      // the number of flights goes back: a changed one is an unsaved change, asked about before another file is opened
+      await pg.evaluate((n) => {
+        document.getElementById("mccancel").click();
+        L.mcN = n;
+      }, mcN);
       await sleep(1000);
 
       // a design file, through Open design file and Android's file picker
