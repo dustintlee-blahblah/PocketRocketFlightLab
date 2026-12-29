@@ -4,7 +4,7 @@ What changed in each build of Pocket Rocket Flight Lab, newest first. Each build
 [release on GitHub](https://github.com/dustintlee-blahblah/PocketRocketFlightLab/releases) with its Android app and web
 version.
 
-## Build 358 (not yet released)
+## Build 358 (2026-12-29)
 
 **Weights and stability that change (designs with these parts only)**
 
