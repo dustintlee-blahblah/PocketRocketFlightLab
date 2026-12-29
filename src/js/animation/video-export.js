@@ -4,6 +4,7 @@
 import { ANIM, animPlay, animShow } from "./animation.js";
 import { animDraw } from "./scenery.js";
 import { anim3dSet, V3 } from "./view3d.js";
+import { androidSave } from "../files/android-save.js";
 import { DESIGN_EXT } from "../files/other-formats.js";
 import { SOURCE } from "../files/save.js";
 import { isAndroidApp } from "../files/zip.js";
@@ -281,8 +282,8 @@ async function animExportVideo() {
       window.PocketRocketApp.beginFile(name);
       for (let o = 0; o < mp4.length; o += 393216)
         window.PocketRocketApp.appendFile(bufToB64(mp4.subarray(o, Math.min(o + 393216, mp4.length))));
-      window.PocketRocketApp.finishFile();
-      say(`Video ready: ${name}`);
+      await androidSave((A) => A.finishFile());
+      say(`Saved ${name}.`);
     } else {
       const res = await downloadsNS.save({
         filename: name,

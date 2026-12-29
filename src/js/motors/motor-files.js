@@ -14,8 +14,10 @@ export function parseEng(text) {
     const line = raw.replace(/;.*$/, "").trim();
     if (!line) continue;
     const p = line.split(/\s+/);
-    if (!cur || (isNaN(parseFloat(p[0])) && p.length >= 7)) {
-      if (isNaN(parseFloat(p[0]))) {
+    // a motor's first line has seven words or more, its size second and third (its name can start with a digit)
+    const sized = p.length >= 7 && isFinite(+p[1]) && isFinite(+p[2]);
+    if (!cur || sized || (isNaN(parseFloat(p[0])) && p.length >= 7)) {
+      if (sized || isNaN(parseFloat(p[0]))) {
         if (cur && cur.t.length > 1) out.push(cur);
         cur = {
           name: p[0],

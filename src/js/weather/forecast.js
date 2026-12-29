@@ -12,7 +12,7 @@ import { D, L, units } from "../design/defaults.js";
 import { parseOrk } from "../files/openrocket-import.js";
 import { isOther, parseOther } from "../files/other-formats.js";
 import { setSource, SOURCE } from "../files/save.js";
-import { CLEAN, markClean, noteReopened } from "../files/unsaved-changes.js";
+import { noteReopened, snapUpdate } from "../files/unsaved-changes.js";
 import { drawProfile, renderSeries } from "../ui/charts.js";
 import { setUnits } from "../ui/events.js";
 import { showInfo } from "../ui/field-help.js";
@@ -581,6 +581,10 @@ async function wxFetch() {
   msg.textContent = src.kind === "forecast" ? "Getting the forecast…" : "Getting the weather for that day…";
   try {
     const j = await wxGet(lat, lon, date, src.kind);
+    if (+(L.lat ?? NaN) !== lat || +(L.lon ?? NaN) !== lon) {
+      tell("Weather not used", "The launch site changed while its weather was on the way. Tap Get weather again.");
+      return;
+    }
     const W = wxRows(j, key, L.elev || 0);
     const when = new Date(`${date}T${m[2]}:00`).toLocaleString([], {
       year: src.kind === "forecast" ? undefined : "numeric",
@@ -837,7 +841,7 @@ export function start() {
     try {
       bldDerive();
     } catch (e) {}
-    if (!(CLEAN || "").startsWith("b2:")) markClean();
+    snapUpdate();
     bldRender();
     noteReopened();
   })();

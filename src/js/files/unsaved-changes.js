@@ -4,7 +4,8 @@
  */
 import { BLD, bldRender } from "../builder/builder-ui.js";
 import { esc } from "../core/helpers.js";
-import { boostId, D, defaultDesign, defaultLaunch, L, motorId } from "../design/defaults.js";
+import { keepItem } from "../core/storage.js";
+import { boostId, D, defaultDesign, defaultLaunch, firstId, L, motorId } from "../design/defaults.js";
 import { DESIGN_EXT, isOther, otherApp } from "./other-formats.js";
 import { SAVE_IGNORE, SAVE_NOT, SOURCE } from "./save.js";
 import { exportDesign, saveDesignFile } from "./saved-simulation.js";
@@ -13,27 +14,68 @@ import { DEFAULT_MOTOR } from "../motors/catalog-lookup.js";
 import { drawProfile } from "../ui/charts.js";
 /* ---------- unsaved changes: asked about before another file is opened ---------- */
 /**
+ * JSON with every object's keys in order, so the same values always give the same text.
+ */
+const sorted = (o) =>
+  JSON.stringify(o, (_, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, v[k]]),
+        )
+      : v,
+  );
+/**
  * A snapshot of what the design file can hold: only that counts as a change (app-only settings like the safety cone
  * don't).
+ * @param {object} d design
+ * @param {object} l launch settings
+ * @param {string} m the motor's id
+ * @param {string} b the booster's
+ * @param {string} f the first stage's
  * @returns {string} JSON
  */
-function designSnap(d, l, m, b) {
-  const no = new Set([...SAVE_IGNORE, ...SAVE_NOT.common, ...SAVE_NOT.ork]);
-  const pick = (o) =>
-    Object.keys(o)
-      .sort()
-      .filter((k) => !no.has(k))
-      .map((k) => [k, o[k]]);
-  return "b2:" + JSON.stringify([BLD, pick(l), m, BLD && BLD.stages.length > 1 ? b : null]);
+function designSnap(d, l, m, b, f) {
+  const no = new Set([...SAVE_IGNORE, ...SAVE_NOT.common, ...SAVE_NOT.ork]),
+    n = BLD ? BLD.stages.length : 1;
+  return (
+    SNAP +
+    sorted([
+      BLD,
+      Object.keys(l)
+        .filter((k) => !no.has(k))
+        .sort()
+        .map((k) => [k, l[k]]),
+      m,
+      n > 1 ? b : null,
+      n > 2 ? f : null,
+    ])
+  );
 }
-export var CLEAN = null;
+/** What a snapshot starts with: a new number when what it holds changes. */
+const SNAP = "b3:";
+/**
+ * After an update that changed the snapshots: the open design is taken as saved, unless it was left with unsaved changes.
+ */
+export function snapUpdate() {
+  if ((CLEAN || "").startsWith(SNAP)) return;
+  let left = false;
+  try {
+    left = localStorage.getItem("rfs-unsaved") === "1";
+  } catch (e) {}
+  if (left) CLEAN = SNAP;
+  else markClean();
+}
+var CLEAN = null;
 /**
  * Takes the current design as saved.
  */
 export function markClean() {
-  CLEAN = designSnap(D, L, motorId, boostId);
+  CLEAN = designSnap(D, L, motorId, boostId, firstId);
+  document.getElementById("reopened")?.remove();
   try {
-    localStorage.setItem("rfs-clean2", CLEAN);
+    keepItem("rfs-clean2", CLEAN);
   } catch (e) {}
   renderSavePanel();
 }
@@ -45,9 +87,9 @@ export function isDirty() {
   const ref =
     CLEAN ??
     (SOURCE && SOURCE.base
-      ? designSnap(SOURCE.base.D, SOURCE.base.L, SOURCE.base.motorId, SOURCE.base.boostId)
-      : designSnap(defaultDesign(), defaultLaunch(), DEFAULT_MOTOR, boostId));
-  return designSnap(D, L, motorId, boostId) !== ref;
+      ? designSnap(SOURCE.base.D, SOURCE.base.L, SOURCE.base.motorId, SOURCE.base.boostId, SOURCE.base.firstId)
+      : designSnap(defaultDesign(), defaultLaunch(), DEFAULT_MOTOR, boostId, firstId));
+  return designSnap(D, L, motorId, boostId, firstId) !== ref;
 }
 /**
  * True if a design is open and has unsaved changes.
@@ -64,8 +106,8 @@ function designDirty() {
 function keepUnsaved(dirty) {
   try {
     if ((localStorage.getItem("rfs-unsaved") === "1") === dirty) return;
-    if (dirty) localStorage.setItem("rfs-unsaved", "1");
-    else localStorage.removeItem("rfs-unsaved");
+    if (dirty) keepItem("rfs-unsaved", "1");
+    else keepItem("rfs-unsaved", null);
   } catch (e) {}
 }
 /**
@@ -74,7 +116,7 @@ function keepUnsaved(dirty) {
 export function noteReopened() {
   if (!window.PR_REOPENED || !designDirty()) return;
   document.getElementById("orkreport").innerHTML =
-    `<div class="report"><b>Reopened with unsaved changes</b><br>${esc(D.name || "Your rocket")} is as you left it. Save changes keeps it${SOURCE && SOURCE.name ? ` in ${esc(isOther(SOURCE) ? SOURCE.name.replace(DESIGN_EXT, "") + ".ork" : SOURCE.name)}` : ""}.</div>`;
+    `<div class="report" id="reopened"><b>Reopened with unsaved changes</b><br>${esc(D.name || "Your rocket")} is as you left it. Save changes keeps it${SOURCE && SOURCE.name ? ` in ${esc(isOther(SOURCE) ? SOURCE.name.replace(DESIGN_EXT, "") + ".ork" : SOURCE.name)}` : ""}.</div>`;
 }
 /**
  * Writes the rocket's name in the title, with an asterisk while there are unsaved changes.

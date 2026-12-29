@@ -79,6 +79,7 @@ const check = (ok, what, got) => {
     partpick: "partcancel",
     runpick: "runcancel",
     motorask: "motorno",
+    motordel: "motordelno",
     overask: "overno",
     calwarn: "calwarnok",
   };

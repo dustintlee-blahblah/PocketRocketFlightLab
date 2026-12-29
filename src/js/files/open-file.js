@@ -289,6 +289,8 @@ export async function loadDesignXml(xml, fileName, buf, opts = {}) {
         );
     }
     const r = otherFormat(xml) ? parseOther(xml, fileName) : parseOrk(xml);
+    // an example whose file has no name of its own
+    if (opts.rename && (!r.design.name || /^RockSim rocket$/i.test(r.design.name))) r.design.name = opts.rename;
     setD(r.design);
     // the file's own launch settings, offered once it's open (the ones you have now are kept meanwhile)
     // the chosen run's conditions, as read (r.launch becomes L below)
@@ -639,7 +641,7 @@ export async function loadDesignXml(xml, fileName, buf, opts = {}) {
         } else if (opts.example) {
           if (A.clearSource) A.clearSource();
         } // an example has no file on the phone: Save changes asks where to save
-        else if (!opts.builder && A.markSource) A.markSource();
+        else if (!opts.builder && opts.cfg == null && A.markSource) A.markSource();
         else if (opts.builder && A.clearSource) A.clearSource();
       }
     } catch (_) {}
@@ -779,6 +781,7 @@ export function start() {
     }
     store.set("rfs-motor", motorId);
     if (boostId) store.set("rfs-bmotor", boostId);
+    if (firstId) store.set("rfs-b1motor", firstId);
     setBldSel(BLD_ROOT);
     bldSave();
     try {

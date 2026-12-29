@@ -91,6 +91,9 @@ jobs:
       - name: Open Recent list closes like a menu
         run: node tests/recent-menu.js
 
+      - name: Saving, and what must not be lost
+        run: node tests/saving.js
+
       - name: Back button and unsaved changes
         run: node tests/back-button.js
 

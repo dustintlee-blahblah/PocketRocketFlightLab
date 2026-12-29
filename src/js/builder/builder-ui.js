@@ -8,7 +8,7 @@ import { bldDefault, bldMounts } from "./model.js";
 import { bldDraw, bldPick, bldStatsToggle } from "./side-view.js";
 import { bldHistNote, bldHistSync, bldUndoStep, bldUndoUI } from "./undo.js";
 import { esc } from "../core/helpers.js";
-import { store } from "../core/storage.js";
+import { keepItem, store } from "../core/storage.js";
 import { allMotors, boostId, firstId, motorId, setMotorId, setMotorTarget } from "../design/defaults.js";
 import { confirmUnsaved } from "../files/recent.js";
 import { matchMotor } from "../files/rocksim-import.js";
@@ -56,7 +56,7 @@ export function bldFind(id) {
  */
 export function bldSave() {
   try {
-    localStorage.setItem("rfs-builder", JSON.stringify(BLD));
+    keepItem("rfs-builder", JSON.stringify(BLD));
   } catch (e) {}
 }
 /**

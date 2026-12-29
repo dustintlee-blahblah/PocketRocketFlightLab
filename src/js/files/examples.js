@@ -2,13 +2,10 @@
  * The example rockets: the lists, and opening one as its own copy.
  */
 import { EXAMPLES } from "../../data/examples.js";
-import { BLD, bldRender, bldSave } from "../builder/builder-ui.js";
 import { b64ToU8, esc } from "../core/helpers.js";
-import { D } from "../design/defaults.js";
 import { openDesignAsk } from "./open-file.js";
 import { confirmUnsaved, renderRecent } from "./recent.js";
 import { inflate, unzipOrk } from "./unzip.js";
-import { renderForms } from "../ui/forms.js";
 /**
  * Draws the example rockets lists.
  */
@@ -34,21 +31,7 @@ export async function openExample(i) {
   try {
     const buf = (await inflate(b64ToU8(e.gz), "gzip")).buffer.slice(0),
       xml = await unzipOrk(buf);
-    if (await openDesignAsk(xml, e.file, buf, { example: true })) {
-      if (e.name && (!D.name || /^RockSim rocket$/i.test(D.name))) {
-        D.name = e.name;
-        if (BLD) {
-          BLD.name = e.name;
-          bldSave();
-        }
-        try {
-          bldRender();
-          renderForms();
-        } catch (_) {}
-        rep.querySelectorAll(".rpt, .report b").forEach((x) => {
-          x.textContent = x.textContent.replace(/RockSim rocket/g, e.name);
-        });
-      }
+    if (await openDesignAsk(xml, e.file, buf, { example: true, rename: e.name })) {
       const drop = document.getElementById("recentdrop");
       if (drop) {
         drop.hidden = true;

@@ -937,6 +937,7 @@ export function start() {
       ["railwarn", "#railok"],
       ["fitwarn", "#fitok"],
       ["motorask", "#motorno"],
+      ["motordel", "#motordelno"],
       ["overask", "#overno"],
       ["namebox", "#namecancel"],
       ["exportbox", "#exportcancel"],

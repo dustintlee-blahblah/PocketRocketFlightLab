@@ -264,6 +264,7 @@ export function renderForms() {
             el.dataset.shown = el.value;
             renderRSO();
             siteRender();
+            renderSavePanel();
             return;
           }
           O[k] = k === "clusterFail" ? el.value === "true" : isNaN(+el.value) ? el.value : +el.value;
@@ -275,14 +276,15 @@ export function renderForms() {
         el.addEventListener("change", () => {
           const v = parseFloat(el.value),
             lim = FIELD_LIMITS[k];
-          if (!lim || !isFinite(v) || dim === "int" || O[k] == null) return;
-          const raw = fromDisp(v, dim);
+          if (!lim || !isFinite(v) || O[k] == null) return;
+          const raw = dim === "int" ? v : fromDisp(v, dim);
           if (raw >= lim[0] - 1e-9 && raw <= lim[1] + 1e-9) return;
-          el.value = +toDisp(O[k], dim).toFixed(dim === "temp" ? 1 : (DIMS[units][dim]?.[2] ?? 2));
+          el.value =
+            dim === "int" ? O[k] : +toDisp(O[k], dim).toFixed(dim === "temp" ? 1 : (DIMS[units][dim]?.[2] ?? 2));
           el.dataset.shown = el.value;
           if (window.prToast)
             prToast(
-              `${lab}: ${el.value} ${dim === "pct" ? "%" : uname(dim)} is the ${raw > lim[1] ? "most" : "least"} the simulation takes.`,
+              `${lab}: ${el.value} ${dim === "pct" ? "%" : dim === "int" ? "" : uname(dim)} is the ${raw > lim[1] ? "most" : "least"} the simulation takes.`,
             );
         });
         el.addEventListener("input", () => {
@@ -303,6 +305,7 @@ export function renderForms() {
             el.dataset.shown = el.value;
             renderRSO();
             siteRender();
+            renderSavePanel();
             return;
           }
           changed();

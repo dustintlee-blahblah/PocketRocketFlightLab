@@ -11,11 +11,12 @@ import { b64ToU8, esc, jclone } from "../core/helpers.js";
 import { store } from "../core/storage.js";
 import { finTeEdge } from "../core/units-and-fin-edges.js";
 import { boostId, D, firstId, L, motorId } from "../design/defaults.js";
+import { androidSave } from "./android-save.js";
 import { DESIGN_EXT, isOther, otherApp } from "./other-formats.js";
 import { designToCdx } from "./rasaero-export.js";
-import { recentPut, recentSaved, renderRecent } from "./recent.js";
+import { recentPut, recentSaved, renderRecent, savedAs } from "./recent.js";
 import { orkToRkt } from "./rocksim-export.js";
-import { ORK_CFG, setSource, SOURCE } from "./save.js";
+import { ORK_CFG, setSource, SOURCE, sourceReady } from "./save.js";
 import { askName, askOverwrite, markClean, renderSavePanel } from "./unsaved-changes.js";
 import { isAndroidApp, zipDeflate, zipStore } from "./zip.js";
 import { CAL_STORE, calGet, calKey } from "../flightlog/drag-calibration.js";
@@ -555,6 +556,7 @@ export async function saveDesignFile(asNew, opts = {}) {
     msg.textContent = "Saving files isn’t available in this view.";
     return false;
   }
+  await sourceReady;
   const probs = bldProblems(BLD);
   if (probs.length) {
     msg.innerHTML = `<div class="report err"><b>Fix these before saving:</b><ul>${probs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
@@ -751,14 +753,14 @@ export async function saveDesignFile(asNew, opts = {}) {
     }
     // on Android the new file is remembered once it's written, so later saves go straight into it
     else if ((first || copy) && isAndroidApp() && window.PocketRocketApp.saveFileAsSource) {
-      window.PocketRocketApp.saveFileAsSource(saveName, bufToB64(data));
-      res = { status: "delivered" };
+      res = await androidSave((A) => A.saveFileAsSource(saveName, bufToB64(data)));
+      window.PocketRocketApp.useSource(res.uri);
     } else {
       res = await downloadsNS.save({
         filename: saveName,
         data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
       });
-      if (res.status === "saved") prToast("File saved.");
+      if (res.status === "saved" && !isAndroidApp()) prToast("File saved.");
     }
     if (res.status === "saved" || res.status === "delivered") {
       ok = true;
@@ -801,7 +803,8 @@ export async function saveDesignFile(asNew, opts = {}) {
         });
         if (SOURCE && SOURCE.recentId == null) setSource({ ...SOURCE, recentId: id });
         renderRecent();
-      } else if (!asNew && SOURCE) recentSaved(fileBytes, fname);
+      } else if (!asNew && SOURCE) await recentSaved(fileBytes, fname);
+      if (first || copy) await savedAs(res.uri);
     }
     const what = fromRkt
       ? `Saved as ${fname}, an OpenRocket file. The original ${otherApp(SOURCE).ext} file isn’t changed; from now on, Save changes updates ${fname}.`

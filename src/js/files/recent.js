@@ -147,6 +147,23 @@ export async function recentSaved(bytes, fname) {
   renderRecent();
 }
 /**
+ * Android: the open design's recent entry follows the place on the phone it was just saved to.
+ * @param {string} [uri]
+ */
+export async function savedAs(uri) {
+  if (!uri || !SOURCE) return;
+  const old = SOURCE.recentId ? await recentGet(SOURCE.recentId) : null;
+  if (old && old.id !== uri) await recentDel(old.id);
+  await recentPut({
+    ...(old || { name: SOURCE.name, rocket: D.name || "", data: null }),
+    id: uri,
+    uri,
+    when: Date.now(),
+  });
+  setSource({ ...SOURCE, recentId: uri });
+  renderRecent();
+}
+/**
  * When a file was opened, in words ("Today 3:05 PM", "Yesterday", a date).
  * @param {number} t time, ms
  * @returns {string}
@@ -341,19 +358,5 @@ export function start() {
       if (ev.key === "Escape" && closeDrop()) rbtn.focus();
     });
   }
-  // the Android app reports the place on the phone a new design was saved to
-  window.prSavedAs = async (uri) => {
-    if (!uri || !SOURCE) return;
-    const old = SOURCE.recentId ? await recentGet(SOURCE.recentId) : null;
-    if (old && old.id !== uri) await recentDel(old.id);
-    await recentPut({
-      ...(old || { name: SOURCE.name, rocket: D.name || "", data: null }),
-      id: uri,
-      uri,
-      when: Date.now(),
-    });
-    setSource({ ...SOURCE, recentId: uri });
-    renderRecent();
-  };
   setTimeout(renderRecent, 0);
 }

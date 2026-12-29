@@ -31,7 +31,13 @@ public class Bridge {
         activity.save(name, base64);
     }
 
-    // save a new design to a file the user picks, and remember that file for later saves
+    // true: the page is told how each save ended (window.prSaveDone), so it can wait for it
+    @JavascriptInterface
+    public boolean reportsSaves() {
+        return true;
+    }
+
+    // save a new design to a file the user picks, one later saves can write into (the page then calls useSource)
     @JavascriptInterface
     public void saveFileAsSource(String name, String base64) {
         activity.save(name, base64, true);

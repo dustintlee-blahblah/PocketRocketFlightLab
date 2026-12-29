@@ -7,6 +7,7 @@ import { BLD } from "../builder/builder-ui.js";
 import { BLD_FINISH, bldLayout } from "../builder/model.js";
 import { APP_BUILD } from "../core/start.js";
 import { mstats, NOSE_PRESETS, PROFILE } from "../design/defaults.js";
+import { androidSave } from "../files/android-save.js";
 import { flownProfiles } from "../files/drag-profile.js";
 import { FINISH_RS } from "../files/ork-parts.js";
 import { DESIGN_EXT } from "../files/other-formats.js";
@@ -1580,8 +1581,7 @@ export function start() {
       if (window.PocketRocketApp && window.PocketRocketApp.saveFile) {
         downloadsNS = {
           save: async ({ filename, data }) => {
-            window.PocketRocketApp.saveFile(filename, bufToB64(data));
-            return { status: "delivered" };
+            return androidSave((A) => A.saveFile(filename, bufToB64(data)));
           },
         };
       } else if (window.claude && window.claude.use) {

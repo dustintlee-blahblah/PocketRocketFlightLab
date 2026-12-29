@@ -3,11 +3,11 @@
  * calibration to them.
  */
 import { esc } from "../core/helpers.js";
-import { store } from "../core/storage.js";
+import { keepItem, store } from "../core/storage.js";
 import { D, series, setSeries } from "../design/defaults.js";
 import { SOURCE } from "../files/save.js";
 import { ALT_READINGS, altAtLimit, altimeterById, altimeterName, ALTIMETERS } from "./altimeters.js";
-import { applyCal, calGet, calKeyOld, calSet, calStale, solveDragScale } from "./drag-calibration.js";
+import { applyCal, calGet, calKey, calKeyOld, calSet, calStale, solveDragScale } from "./drag-calibration.js";
 import { fcOpen } from "./flight-compare.js";
 import { altOpenFile, altWaiting, altWaitingGo, prIncomingGo, prPendingAlt } from "./xlsx.js";
 import { findMotor, flightFirst } from "../motors/clusters.js";
@@ -71,7 +71,7 @@ export function flList() {
  */
 export function flSaveAll(all) {
   try {
-    localStorage.setItem(FL_STORE, JSON.stringify(all));
+    keepItem(FL_STORE, JSON.stringify(all));
     return true;
   } catch (e) {
     prToast("Not enough space on this device to keep that. Export a backup and delete some flights.");
@@ -100,7 +100,7 @@ function flMarkDeleted(id) {
   try {
     const a = [...flDeleted()].filter((x) => x !== id);
     a.push(id);
-    localStorage.setItem(FL_DELETED, JSON.stringify(a.slice(-2000)));
+    keepItem(FL_DELETED, JSON.stringify(a.slice(-2000)));
   } catch (e) {}
 }
 /**
@@ -772,6 +772,9 @@ export async function flFit() {
     return;
   }
   flFitBusy = true;
+  // the rocket being calibrated: if another is opened while the fit runs, the fit is dropped
+  const rocket = flKey() + "|" + calKey(),
+    left = () => flKey() + "|" + calKey() !== rocket;
   flFitMsg = "Calibrating…";
   renderFlightLog();
   /**
@@ -810,6 +813,7 @@ export async function flFit() {
       // fitted from the coast above
     } else if (use.length === 1) {
       await tick();
+      if (left()) return;
       const sol = solveDragScale(flApo(use[0].f), use[0].c);
       if (sol.out) {
         flFitMsg = `Even ${sol.out === "high" ? "half" : "twice"} the estimated drag only reaches ${fmt(sol.lim, "alt")} ${uname("alt")}, so drag can’t explain the difference. Check that flight’s weight, motor and conditions.`;
@@ -824,6 +828,7 @@ export async function flFit() {
           if (!r) return NaN;
           s += Math.log(r.maxAlt / flApo(x.f));
           await tick();
+          if (left()) return NaN;
         }
         return s / use.length;
       };
@@ -831,6 +836,7 @@ export async function flFit() {
         hi = 2;
       const gLo = await g(lo),
         gHi = await g(hi);
+      if (left()) return;
       if (!isFinite(gLo) || !isFinite(gHi)) {
         flFitMsg =
           "One of the ticked flights doesn’t fly normally with this design, so the flights can’t be used together.";
@@ -843,6 +849,7 @@ export async function flFit() {
       for (let i = 0; i < 12; i++) {
         const mid = Math.sqrt(lo * hi),
           v = await g(mid);
+        if (left()) return;
         flFitMsg = `Calibrating… ${Math.round(((i + 1) / 12) * 100)}%`;
         const st = document.getElementById("flcalst");
         if (st) st.textContent = flFitMsg;
@@ -889,6 +896,10 @@ export async function flFit() {
       );
   } finally {
     flFitBusy = false;
+    if (left()) {
+      flFitMsg = "";
+      flFitAgain = false;
+    }
     renderFlightLog();
     if (flFitAgain) {
       flFitAgain = false;

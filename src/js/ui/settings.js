@@ -3,7 +3,7 @@
  * screen size or the theme changes.
  */
 import { BLD, bldRender } from "../builder/builder-ui.js";
-import { store } from "../core/storage.js";
+import { keepItem, store } from "../core/storage.js";
 import { PROFILE, units } from "../design/defaults.js";
 import { drawMC } from "../physics/monte-carlo.js";
 import { drawChart, drawProfile } from "./charts.js";
@@ -228,7 +228,7 @@ export function start() {
     applyTheme(store.get("rfs-theme", "auto"));
     // the Drag model switch is gone (the app flies the current model): a choice saved by an earlier build is dropped
     try {
-      localStorage.removeItem("rfs-dragmodel");
+      keepItem("rfs-dragmodel", null);
     } catch (_) {}
     sync();
   })();

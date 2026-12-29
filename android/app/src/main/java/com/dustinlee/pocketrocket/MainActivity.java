@@ -43,6 +43,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 
@@ -53,7 +56,6 @@ public class MainActivity extends Activity {
     WebView web;
     ValueCallback<Uri[]> fileCallback;
     byte[] pendingSave;
-    boolean pendingAsSource;
     boolean keyboardOpen;
     // the design file the app last opened, kept so "Save changes" can write straight back into it
     Uri pendingUri, sourceUri;
@@ -292,11 +294,10 @@ public class MainActivity extends Activity {
     }
 
     void saveBytes(final String name, final byte[] bytes, final boolean asSource) {
-        // a new design isn't tied to any file until its own file is written (so a cancelled save can't write over another file)
-        if (asSource) clearSource();
+        // kept in a file too: Android can end the app while the file picker is open, and brings it back for the answer
+        try { FileOutputStream f = new FileOutputStream(waitingFile()); f.write(bytes); f.close(); } catch (Exception e) { }
         runOnUiThread(new Runnable() {
             public void run() {
-                pendingAsSource = asSource;
                 pendingSave = bytes;
                 Intent i = new Intent("android.intent.action.CREATE_DOCUMENT");
                 i.addCategory("android.intent.category.OPENABLE");
@@ -309,7 +310,9 @@ public class MainActivity extends Activity {
                     startActivityForResult(i, REQ_SAVE);
                 } catch (Exception e) {
                     pendingSave = null;
+                    waitingFile().delete();
                     toast("No app is available to save files.");
+                    saveDone("failed", "");
                 }
             }
         });
@@ -322,6 +325,7 @@ public class MainActivity extends Activity {
             pendingUri = null;
             if (result == RESULT_OK && data != null && data.getData() != null) {
                 pendingUri = data.getData();
+                known.add(pendingUri.toString());
                 try { getContentResolver().takePersistableUriPermission(pendingUri, 1 | 2); }
                 catch (Exception e) { try { getContentResolver().takePersistableUriPermission(pendingUri, 1); } catch (Exception e2) { } }
             }
@@ -330,32 +334,64 @@ public class MainActivity extends Activity {
                 fileCallback = null;
             }
         } else if (request == REQ_SAVE) {
-            byte[] bytes = pendingSave;
+            byte[] bytes = pendingSave != null ? pendingSave : readWaiting();
             pendingSave = null;
-            if (result == RESULT_OK && data != null && data.getData() != null && bytes != null) {
-                try {
-                    OutputStream o = getContentResolver().openOutputStream(data.getData());
-                    o.write(bytes);
-                    o.close();
-                    toast("File saved.");
-                    if (pendingAsSource) {
-                        Uri u = data.getData();
-                        try { getContentResolver().takePersistableUriPermission(u, 1 | 2); } catch (Exception e) { }
-                        useSource(u.toString());
-                        String js = "(window.prSavedAs&&window.prSavedAs('" + u.toString().replace("\\", "\\\\").replace("'", "\\'") + "'))";
-                        web.evaluateJavascript(js, null);
-                    }
-                } catch (Exception e) {
-                    toast("Couldn't save the file.");
-                }
+            waitingFile().delete();
+            if (result != RESULT_OK || data == null || data.getData() == null) { saveDone("cancelled", ""); return; }
+            Uri u = data.getData();
+            try {
+                if (bytes == null) throw new Exception("nothing to write");
+                OutputStream o = getContentResolver().openOutputStream(u);
+                o.write(bytes);
+                o.close();
+                known.add(u.toString());
+                try { getContentResolver().takePersistableUriPermission(u, 1 | 2); } catch (Exception e) { }
+                toast("File saved.");
+                saveDone("saved", u.toString());
+            } catch (Exception e) {
+                toast("Couldn't save the file.");
+                saveDone("failed", "");
             }
         }
+    }
+
+    // the file being saved while the picker is open
+    File waitingFile() { return new File(getCacheDir(), "waiting-save"); }
+    byte[] readWaiting() {
+        try {
+            InputStream in = new FileInputStream(waitingFile());
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            in.close();
+            return bo.toByteArray();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // tells the page how a save ended: "saved" (with the file's place), "cancelled" or "failed"
+    void saveDone(String how, String uri) {
+        if (web == null) return;
+        web.evaluateJavascript("(window.prSaveDone&&window.prSaveDone('" + how + "','" + uri.replace("\\", "\\\\").replace("'", "\\'") + "'))", null);
+    }
+
+    // files the person picked or saved here: the only ones the page may read again or write into
+    final java.util.Set<String> known = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    boolean isKnown(String uri) {
+        if (uri == null || !uri.startsWith("content:")) return false;
+        if (known.contains(uri) || (sourceUri != null && uri.equals(sourceUri.toString()))) return true;
+        for (android.content.UriPermission p : getContentResolver().getPersistedUriPermissions())
+            if (uri.equals(p.getUri().toString())) return true;
+        return false;
     }
 
     // the page calls this once a picked file has opened as the current design
     synchronized void markSource() {
         if (pendingUri == null) return;
         sourceUri = pendingUri;
+        pendingUri = null; // a file picked later for something else (a motor, an altimeter log) must not take its place
         try { getSharedPreferences("files", 0).edit().putString("source", sourceUri.toString()).apply(); } catch (Exception e) { }
     }
 
@@ -367,6 +403,7 @@ public class MainActivity extends Activity {
     }
 
     synchronized String readUri(String uri) {
+        if (!isKnown(uri)) return "";
         try {
             InputStream in = getContentResolver().openInputStream(Uri.parse(uri));
             if (in == null) return "";
@@ -382,6 +419,7 @@ public class MainActivity extends Activity {
     }
 
     synchronized void useSource(String uri) {
+        if (!isKnown(uri)) { clearSource(); return; }
         try {
             sourceUri = Uri.parse(uri);
             pendingUri = null;
@@ -396,6 +434,7 @@ public class MainActivity extends Activity {
             Uri n = DocumentsContract.renameDocument(getContentResolver(), sourceUri, name);
             if (n == null) return "";
             try { getContentResolver().takePersistableUriPermission(n, 1 | 2); } catch (Exception e) { }
+            known.add(n.toString());
             useSource(n.toString());
             String shown = name;
             Cursor c = null;

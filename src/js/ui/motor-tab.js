@@ -1,7 +1,7 @@
 /**
  * The Motor tab: the motor list with its filters, the selected motors, and the motor tube size checks.
  */
-import { bldMotorPicked } from "../builder/builder-ui.js";
+import { BLD, bldChanged, bldMotorPicked } from "../builder/builder-ui.js";
 import { esc } from "../core/helpers.js";
 import { store } from "../core/storage.js";
 import {
@@ -276,6 +276,80 @@ export function fitStandIn(Dx, booster, want) {
   return list.slice().sort((a, b) => Math.abs(Math.log(I(a) / target)) - Math.abs(Math.log(I(b) / target)))[0];
 }
 /**
+ * Every place in the open design's parts that holds a motor.
+ * @returns {object[]} the parts
+ */
+function motorParts() {
+  const all = [],
+    walk = (p) => {
+      if (p.motor) all.push(p);
+      if (p.mm && p.mm.motor) all.push(p.mm);
+      (p.parts || []).forEach(walk);
+      (p.kids || []).forEach(walk);
+    };
+  if (BLD) BLD.stages.forEach(walk);
+  return all;
+}
+/**
+ * Takes an uploaded motor off the list. If the open rocket flies it, asks first, and puts the nearest motor in the list
+ * (its size, then its impulse) everywhere the rocket had it, so a cluster stays a cluster.
+ * @param {string} id
+ */
+async function removeMotor(id) {
+  const old = USER_MOTORS.find((m) => m.id === id);
+  if (!old) return;
+  const parts = motorParts().filter((k) => k.motor.id === id),
+    n = isThree(D) ? 3 : D.twoStage ? 2 : 1,
+    extras = [D.extraMotors, D.bExtraMotors, D.s1ExtraMotors].some((l) => (l || []).some((e) => e.id === id)),
+    chosen = [motorId, boostId, firstId].slice(0, n).includes(id),
+    used = parts.length || extras || chosen;
+  const I = (m) => Math.log(Math.max(motorStats(m).I, 1e-3)),
+    off = (m) => [Math.abs(Math.round(m.dia * 1000) - Math.round(old.dia * 1000)), Math.abs(I(m) - I(old))],
+    now = allMotors()
+      .filter((m) => m.id !== id && m.dia <= old.dia + 0.001)
+      .map((m) => [m, ...off(m)])
+      .sort((a, b) => a[1] - b[1] || a[2] - b[2])[0],
+    next = now ? now[0] : findMotor(DEFAULT_MOTOR),
+    name = (m) => m.cn || m.name;
+  if (used) {
+    const box = document.getElementById("motordel"),
+      yes = document.getElementById("motordelyes"),
+      no = document.getElementById("motordelno");
+    document.getElementById("motordeltxt").textContent =
+      `This rocket flies the ${name(old)}. Remove it from your motors? The rocket then has the ${name(next)} in its place until you choose another. A design saved with the ${name(old)} still carries it.`;
+    box.hidden = false;
+    no.focus();
+    const sure = await new Promise((done) => {
+      const end = (v) => {
+        box.hidden = true;
+        yes.onclick = no.onclick = box.onclick = null;
+        done(v);
+      };
+      yes.onclick = () => end(true);
+      no.onclick = () => end(false);
+      box.onclick = (e) => {
+        if (e.target === box) end(false);
+      };
+    });
+    if (!sure) return;
+  }
+  setUSER_MOTORS(USER_MOTORS.filter((m) => m.id !== id));
+  store.set("rfs-motors", USER_MOTORS);
+  if (motorId === id) store.set("rfs-motor", setMotorId(next.id));
+  if (boostId === id) store.set("rfs-bmotor", setBoostId(next.id));
+  if (firstId === id) store.set("rfs-b1motor", setFirstId(next.id));
+  if (used) {
+    // the rest of a cluster, side boosters and pods: a rebuilt design keeps the motors it had there
+    for (const l of [D.extraMotors, D.bExtraMotors, D.s1ExtraMotors])
+      for (const e of l || []) if (e.id === id) e.id = next.id;
+    for (const k of parts)
+      k.motor = { id: next.id, mfr: next.mfr || next.brand || "", name: next.name, dia: next.dia, len: next.len };
+    bldChanged(true);
+  }
+  renderMotors();
+  markStale();
+}
+/**
  * How a stand-in motor sits in its mount, for the note about it.
  * @param {object} m the stand-in
  * @param {object} Dx design
@@ -488,12 +562,7 @@ export function renderMotors() {
   list.querySelectorAll(".del").forEach(
     (b) =>
       (b.onclick = () => {
-        setUSER_MOTORS(USER_MOTORS.filter((m) => m.id !== b.dataset.id));
-        store.set("rfs-motors", USER_MOTORS);
-        if (motorId === b.dataset.id) setMotorId(DEFAULT_MOTOR);
-        store.set("rfs-motor", motorId);
-        renderMotors();
-        markStale();
+        removeMotor(b.dataset.id);
       }),
   );
   mdRender();

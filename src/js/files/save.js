@@ -2,7 +2,10 @@
  * The save-message pop-up, the open design's source file (SOURCE) and chosen motor configuration (ORK_CFG), and which
  * settings count as changes to the design file.
  */
+import { bigGet, bigPut, keepItem, store } from "../core/storage.js";
+import { renderSavePanel } from "./unsaved-changes.js";
 import { applyCal } from "../flightlog/drag-calibration.js";
+import { cfgRender } from "../ui/motor-delay.js";
 /* ---------- centered pop-up for save messages (the Android app calls this too) ---------- */
 let prToastT = null;
 /* ---------- save the design back to its .ork / .rkt file ---------- */
@@ -19,27 +22,53 @@ export var ORK_CFG = null;
 export var ORK_SIM = null;
 // this rocket's drag calibration, if it has one
 /**
- * Sets SOURCE and keeps it on the device; if it's too big to store with its images, the design alone is stored.
+ * Resolves once SOURCE is whole: at once, unless a design file too big for localStorage is still being read back.
+ */
+export let sourceReady = Promise.resolve();
+/**
+ * Sets SOURCE and keeps it on the device. A file too big for localStorage is kept in IndexedDB, with a short entry in
+ * localStorage (big: which one) that says so.
  * @param {object|null} s
  */
 export function setSource(s) {
   SOURCE = s;
+  const short = (x, big) => JSON.stringify({ ...x, text: "", extras: [], big });
   try {
-    if (s) localStorage.setItem("rfs-source", JSON.stringify(s));
-    else localStorage.removeItem("rfs-source");
+    if (!s) keepItem("rfs-source", null);
+    else if (s.big)
+      keepItem("rfs-source", short(s, s.big)); // still being read back
+    else keepItem("rfs-source", JSON.stringify(s));
   } catch (e) {
-    // too big to keep with its images: keep the design itself
     try {
-      localStorage.setItem(
-        "rfs-source",
-        JSON.stringify({ ...s, extras: [], extrasDropped: (s.extras || []).length > 0 }),
-      );
+      const big = `${Date.now()}-${Math.random()}`;
+      keepItem("rfs-source", short(s, big));
+      bigPut("source", { ...s, big }).catch(() => {});
     } catch (_) {
       try {
-        localStorage.removeItem("rfs-source");
+        keepItem("rfs-source", null);
       } catch (__) {}
     }
   }
+}
+/**
+ * Reads back the open design's file as it was kept: at once, or from IndexedDB when it was too big for localStorage.
+ */
+function readSource() {
+  SOURCE = store.get("rfs-source", null);
+  if (!SOURCE || !SOURCE.big) return;
+  const big = SOURCE.big;
+  sourceReady = bigGet("source").then((s) => {
+    if (!SOURCE || SOURCE.big !== big) return; // another design was opened meanwhile
+    if (s && s.big === big) {
+      SOURCE = { ...s, recentId: SOURCE.recentId, base: SOURCE.base || s.base };
+      delete SOURCE.big;
+    } else {
+      setSource(null);
+      prToast("The file this rocket came from couldn’t be read back. Saving makes a new file.");
+    }
+    renderSavePanel();
+    cfgRender();
+  });
 }
 /**
  * Design keys that are derived or file-only, so a difference in them isn't a change.
@@ -122,10 +151,6 @@ export function start() {
     prToastT = setTimeout(() => el.classList.remove("show"), 2200);
     return true;
   };
-  try {
-    SOURCE = JSON.parse(localStorage.getItem("rfs-source") || "null");
-  } catch (e) {
-    SOURCE = null;
-  }
+  readSource();
   applyCal();
 }
