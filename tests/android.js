@@ -303,11 +303,10 @@ async function main() {
           n: +(/^Flying (\d+) of/.exec(document.getElementById("mcmsg").textContent) || [0, 0])[1],
           hidden: document.hidden,
         }));
-      const mcN = await pg.evaluate(() => {
-        const n = L.mcN;
+      await pg.evaluate(() => {
+        window.mcNWas = L.mcN;
         L.mcN = 1000;
         runNow("anyway");
-        return n;
       });
       await sleep(3000);
       for (let i = 0; i < 30 && !(await flights()).n; i++) await sleep(500);
@@ -322,11 +321,12 @@ async function main() {
       left.n > 0 && left.hidden && still.n === left.n && !back.hidden && back.n > still.n
         ? pass(`a dispersion run waits while the app is left (${left.n}, ${still.n}, then ${back.n} flights)`)
         : fail(`leaving the app during a dispersion run: ${JSON.stringify([left, still, back])}`);
-      // the number of flights goes back: a changed one is an unsaved change, asked about before another file is opened
-      await pg.evaluate((n) => {
+      // the number of flights goes back: a changed one is an unsaved change, asked about before another file is opened (evaluate
+      // here takes no arguments)
+      await pg.evaluate(() => {
         document.getElementById("mccancel").click();
-        L.mcN = n;
-      }, mcN);
+        L.mcN = window.mcNWas;
+      });
       await sleep(1000);
 
       // a design file, through Open design file and Android's file picker
