@@ -295,6 +295,33 @@ async function main() {
         ? pass(`a simulation runs (apogee "${apo.replace(/\s+/g, " ").trim()}")`)
         : fail(`no apogee after Launch ("${apo}")`);
 
+      // a dispersion run waits while another app is on the screen (Android has to tell the page) and carries on after
+      console.log("  ..   leaving the app during a dispersion run");
+      const flights = () =>
+        pg.evaluate(() => ({
+          n: +(/^Flying (\d+) of/.exec(document.getElementById("mcmsg").textContent) || [0, 0])[1],
+          hidden: document.hidden,
+        }));
+      await pg.evaluate(() => {
+        L.mcN = 1000;
+        runNow("anyway");
+      });
+      await sleep(3000);
+      for (let i = 0; i < 30 && !(await flights()).n; i++) await sleep(500);
+      adb("shell", "input", "keyevent", "KEYCODE_HOME");
+      await sleep(6000);
+      const left = await flights();
+      await sleep(5000);
+      const still = await flights();
+      adb("shell", "am", "start", "-n", ACT);
+      await sleep(6000);
+      const back = await flights();
+      left.n > 0 && left.hidden && still.n === left.n && !back.hidden && back.n > still.n
+        ? pass(`a dispersion run waits while the app is left (${left.n}, ${still.n}, then ${back.n} flights)`)
+        : fail(`leaving the app during a dispersion run: ${JSON.stringify([left, still, back])}`);
+      await pg.evaluate(() => document.getElementById("mccancel").click());
+      await sleep(1000);
+
       // a design file, through Open design file and Android's file picker
       console.log("  ..   opening a design file through the file picker");
       console.log("  ..   memory: " + appMemory());

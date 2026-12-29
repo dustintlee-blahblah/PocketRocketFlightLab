@@ -5,7 +5,7 @@
 import { APO_ACCURACY } from "../../data/apogee-accuracy.js";
 import { L, series, units } from "../design/defaults.js";
 import { findMotor, flightFirst } from "../motors/clusters.js";
-import { flyAll } from "./flight-pool.js";
+import { flyAll, onScreen } from "./flight-pool.js";
 import { simulate } from "./simulate.js";
 import { isThree } from "./staging.js";
 import { css, drawChart, niceTicks } from "../ui/charts.js";
@@ -112,8 +112,19 @@ export async function runMC() {
   drawMC();
   document.getElementById("mccancel").hidden = false;
   msg.textContent = `Flying ${N} dispersion flights…`;
-  const t0 = performance.now(),
-    halted = () => mcStop || !lastSim || lastSim.when !== w;
+  // seconds in the air don't count the time the app was off the screen, when the run waits
+  let t0 = performance.now(),
+    hid = document.hidden ? t0 : 0;
+  const seen = () => {
+    const now = performance.now();
+    if (document.hidden) hid = hid || now;
+    else if (hid) {
+      t0 += now - hid;
+      hid = 0;
+    }
+  };
+  document.addEventListener("visibilitychange", seen);
+  const halted = () => mcStop || !lastSim || lastSim.when !== w;
   let pts = [],
     shown = t0;
   try {
@@ -174,7 +185,7 @@ export async function runMC() {
       if (now - shown < 100 && done < N) return false;
       shown = now;
       const left = Math.round((((now - t0) / done) * (N - done)) / 1000);
-      msg.textContent = `Flying ${done} of ${N}…${done > 9 && left > 9 ? ` about ${left < 60 ? `${left} s` : `${Math.round(left / 60)} min`} left. Keep the app open.` : ""}`;
+      msg.textContent = `Flying ${done} of ${N}…${done > 9 && left > 9 ? ` about ${left < 60 ? `${left} s` : `${Math.round(left / 60)} min`} left. Pauses if you leave the app.` : ""}`;
       return true;
     };
     const mb1 = SD.twoStage && mb && isThree(SD) ? flightFirst(SD) : null,
@@ -186,6 +197,10 @@ export async function runMC() {
     // here, one at a time, what the other cores didn't fly (all of them where the browser has no workers)
     for (let i = 0; i < N && !halted(); i++) {
       if (pts[i]) continue;
+      if (document.hidden) {
+        await onScreen();
+        if (halted()) break;
+      }
       // let the page draw and answer taps between flights: every flight when they are slow, a few at a time when quick
       if (land(i, simulate(jobs[i].D, jobs[i].L, m, mb, { noRef: true, noDrop: true, mb1 }).st))
         await new Promise((r) => setTimeout(r, 0));
@@ -193,6 +208,7 @@ export async function runMC() {
     pts = pts.filter(Boolean);
   } finally {
     mcBusy = false;
+    document.removeEventListener("visibilitychange", seen);
     document.getElementById("mccancel").hidden = true;
     if (mcAgain) {
       mcAgain = false;

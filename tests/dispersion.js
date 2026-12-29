@@ -87,6 +87,52 @@ const check = (ok, what) => {
     if (k === "three") check(a.three && c.three, "three: it is a three-stage flight");
     if (k === "one") check((await fly(broken, k)).pts === c.pts, "workers that fail: flown in the page, same landings");
   }
+  // leaving the app: no new flight starts until it is back on the screen, and the landings are the same
+  for (const [how, p] of [
+    ["workers", real],
+    ["in the page", none],
+  ]) {
+    const r = await p.evaluate(async () => {
+      const wait = (ms) => new Promise((f) => setTimeout(f, ms)),
+        msg = document.getElementById("mcmsg"),
+        count = () => +(/^Flying (\d+) of/.exec(msg.textContent) || [0, 0])[1];
+      let off = false;
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => off });
+      const show = (on) => {
+        off = !on;
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      const run = async (leave) => {
+        L.mcN = 400;
+        runNow("anyway");
+        let still = null;
+        if (leave) {
+          while (!count()) await wait(5);
+          show(false);
+          await wait(1500); // the flights under way land
+          const a = count();
+          await wait(3000);
+          still = [a, count()];
+          show(true);
+        }
+        while (!(lastMC && lastSim && lastMC.when === lastSim.when)) await wait(20);
+        return { pts: JSON.stringify(lastMC.pts), secs: lastMC.secs, still };
+      };
+      const t0 = performance.now(),
+        a = await run(true),
+        took = (performance.now() - t0) / 1000,
+        b = await run(false);
+      delete document.hidden;
+      return { ...a, same: a.pts === b.pts, took };
+    });
+    const [a, z] = r.still;
+    check(a > 0 && a < 400 && a === z, `left the app (${how}): the run waits (${a} flights, still ${z} 3 s later)`);
+    check(r.same, `back in the app (${how}): it finishes, with the same landings`);
+    check(
+      r.took - r.secs > 4,
+      `the time away isn't counted (${how}: ${r.secs.toFixed(1)} s of ${r.took.toFixed(1)} s)`,
+    );
+  }
   const t = await real.evaluate(async () => {
     L.mcN = 1000;
     runNow();

@@ -15,7 +15,8 @@ version.
   a run finishes several times sooner on most phones, the app keeps answering while it goes, and Cancel stops it at
   once. The count shows the time left. The landings are the same, to the last digit, however many cores fly them; where
   a browser can't do it, the flights are flown one at a time as before. The flight calculation itself is about a fifth
-  quicker.
+  quicker. The run pauses while you are in another app or the screen is off, to save the battery, and carries on when you
+  come back.
 - **Mach number beside the speed:** on the Velocity chart (at the peak, and at the time you touch) and in the flight
   animation, 2D, 3D and video. It is the Mach number of the speed shown, which is the vertical speed; Max Mach counts the
   sideways speed too, so it can be a little higher.
