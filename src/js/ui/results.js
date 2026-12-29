@@ -12,7 +12,7 @@ import { renderFlightLog } from "../flightlog/flight-log.js";
 import { flightBoost, flightFirst, flightMotor } from "../motors/clusters.js";
 import { stability } from "../physics/aerodynamics.js";
 import { atmosphere, baroReading, narHeight } from "../physics/atmosphere.js";
-import { mcAuto, renderApoTol, renderMC } from "../physics/monte-carlo.js";
+import { mcAuto, renderApoTol } from "../physics/monte-carlo.js";
 import { noseWeightPlan } from "../physics/nose-weight.js";
 import { simulate } from "../physics/simulate.js";
 import { isThree, stackStability } from "../physics/staging.js";
@@ -23,6 +23,7 @@ import { profNoteRender, supRender } from "./donate.js";
 import { renderDragHints } from "./drag-hints.js";
 import { renderDragRef } from "./drag-profile-ui.js";
 import { renderLoads } from "./flight-loads.js";
+import { renderMC } from "./landing-map.js";
 import { TGT_NAME } from "./motor-tab.js";
 import { renderRSO, renderWindTable, resultFlags } from "./rso-checklist.js";
 import { fmt, fromDisp, speedAlso, uname } from "./units.js";
@@ -117,6 +118,9 @@ export function renderResults() {
     document.getElementById("orkref").hidden = true;
     document.getElementById("aporaw").hidden = true;
     document.getElementById("aponar").hidden = true;
+    // nothing of the last flight stays behind (another rocket may be open by now)
+    document.getElementById("stagepanel").hidden = true;
+    renderRecovery();
     return;
   }
   document.getElementById("stats").hidden = false;
@@ -158,7 +162,9 @@ export function renderResults() {
     .join("");
   const flags = resultFlags(st, SL, m, D);
   renderWindTable();
-  document.getElementById("flags").innerHTML = flags.map(([c, t]) => `<span class="flag ${c}">${t}</span>`).join("");
+  document.getElementById("flags").innerHTML = flags
+    .map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`)
+    .join("");
   renderDragHints();
   renderRSO();
   const ref = document.getElementById("orkref");
@@ -680,7 +686,7 @@ export function resultGroups(st, S) {
         ]
       : []),
     [
-      "Max angle of attack",
+      "Max angle of attack, climb",
       st.tumble ? "Tumbles" : st.maxAoA != null ? st.maxAoA.toFixed(1) : "0.0",
       st.tumble ? "" : "°",
     ],

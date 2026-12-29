@@ -59,7 +59,7 @@ with others.
 
 The OFL allows the licensed fonts to be used, studied, modified and
 redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
+fonts, including any derivative works, can be bundled, embedded,
 redistributed and/or sold with any software provided that any reserved
 names are not used by derivative works. The fonts and derivatives,
 however, cannot be released under any other type of license. The
@@ -155,7 +155,7 @@ with others.
 
 The OFL allows the licensed fonts to be used, studied, modified and
 redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
+fonts, including any derivative works, can be bundled, embedded,
 redistributed and/or sold with any software provided that any reserved
 names are not used by derivative works. The fonts and derivatives,
 however, cannot be released under any other type of license. The
@@ -244,6 +244,17 @@ each curve is listed in the source code, in tools/motor-catalog/curve-licenses.j
 their certification sheets (tools/motor-catalog/corrections.json). Makers' and motor names belong to their owners,
 who are not affiliated with this app.
 
+== Parts catalog ==
+The builder's parts catalog (makers' body tubes, nose cones, transitions, couplers, rings, bulkheads, launch lugs,
+parachutes and streamers) is built from the openrocket-database project (https://github.com/dbcook/openrocket-database),
+Copyright 2014-2022 Dave Cook, licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0), converted to the app's compact format (tools/parts-catalog/): sizes in
+millimetres, one entry per part number, impossible sizes left out, and a listed weight turned into the material density
+for tubes, couplers, rings and bulkheads. The parachutes of Fruity Chutes, Rocketman, Spherachutes, b2 Rocketry
+(SkyAngle) and Top Flight Recovery (X-Type) were added by this app (tools/parts-catalog/extra/) from the sizes, weights,
+drag coefficients and descent ratings those makers publish, as each script there records. Part numbers and makers'
+names belong to their makers, who are not affiliated with this app.
+
 == Launch site photo and terrain ==
 In the United States the 3D flight view's ground photo comes from the U.S. Geological Survey's imagery service (The
 National Map, https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer), and the shape of the land
@@ -293,11 +304,28 @@ stray heights and leaves out the sea floor. Their sources
 - Norway: © Kartverket.
 - United Kingdom: © Environment Agency copyright and/or database right 2015. All rights reserved.
 
+== CAD export: STEP and STL (3D model kernel) ==
+The CAD export is built with Open CASCADE Technology (OCCT), compiled to WebAssembly by replicad-opencascadejs, and
+the replicad library. This code makes use of, and is based on, facilities provided by the Open CASCADE Technology
+software (https://dev.opencascade.org). They ship as one separate file, step-kernel.js, loaded only when Export CAD
+is used; it is not part of the app page.
+- Open CASCADE Technology: Copyright 1999-2025 Open CASCADE SAS and others, GNU Lesser General Public License
+  version 2.1 with the Open CASCADE Exception 1.0 (https://dev.opencascade.org/resources/licensing). Its source is at
+  https://git.dev.opencascade.org/gitweb/?p=occt.git and the WebAssembly build's at
+  https://github.com/sgenoud/replicad (packages/replicad-opencascadejs). step-kernel.js is rebuilt from those packages,
+  at the versions pinned in package-lock.json, by `node tools/build-step-kernel.js`; swapping in a rebuilt or modified
+  step-kernel.js (beside the web page, or by rebuilding the Android app from this repository) is permitted and
+  supported.
+- replicad: Copyright 2023 QuaroTech Sàrl, MIT License (https://github.com/sgenoud/replicad).
+- Emscripten (the JavaScript runtime inside the WebAssembly build): Copyright the Emscripten authors, MIT License
+  (https://github.com/emscripten-core/emscripten).
 
 == Design file compatibility ==
-The app opens and saves OpenRocket (.ork) and RockSim (.rkt) design files for compatibility. OpenRocket and RockSim are separate programs and are not affiliated with this app.
+The app opens and saves OpenRocket (.ork) and RockSim (.rkt) design files and opens RASAero II (.CDX1) design files, for compatibility. OpenRocket, RockSim and RASAero II are separate programs and are not affiliated with this app.
 
 
 == Weather forecasts ==
 NOAA GFS forecasts served by Open-Meteo.com, licensed under Creative Commons Attribution 4.0
 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Built-in motor thrust curves: the OpenRocket motor database (https://github.com/openrocket/motor-database), from ThrustCurve.org (https://www.thrustcurve.org/).

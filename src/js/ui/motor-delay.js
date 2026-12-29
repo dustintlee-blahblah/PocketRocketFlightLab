@@ -187,7 +187,7 @@ export function mdRender() {
   const custom = v != null && !sk.list.includes(v);
   sel.innerHTML =
     sk.list.map((x) => `<option value="${x}">${x} s${x === 0 ? " (fires at burnout)" : ""}</option>`).join("") +
-    `<option value="P">Plugged (no ejection charge)</option><option value="C">Custom time…</option>`;
+    `<option value="P">Plugged, no charge</option><option value="C">Custom time…</option>`;
   sel.value = v == null ? "P" : custom ? "C" : String(v);
   document.getElementById("mdlab").textContent = two ? `${TGT_NAME[tg]} motor ejection delay` : "Ejection delay";
   const cf = document.getElementById("mdcustf"),
@@ -315,7 +315,7 @@ function mdRenderExtra(tg) {
           sk = mdStock(m),
           v = k.delay == null || !(+k.delay >= 0) ? null : +k.delay,
           cust = v != null && !sk.list.includes(v);
-        return `<div class="grid" data-mi="${i}"><div class="fld"><label>${esc(k.name || "Motor mount")}: ${esc(m ? m.cn || m.name : k.motor.name)}${k.cluster && k.cluster !== "single" ? ` (${esc(k.cluster)})` : ""}</label><div class="in"><select class="mdxsel">${sk.list.map((x) => `<option value="${x}"${!cust && v === x ? " selected" : ""}>${x} s${x === 0 ? " (fires at burnout)" : ""}</option>`).join("")}<option value="P"${v == null ? " selected" : ""}>Plugged (no ejection charge)</option><option value="C"${cust ? " selected" : ""}>Custom time…</option></select></div></div>
+        return `<div class="grid" data-mi="${i}"><div class="fld"><label>${esc(k.name || "Motor mount")}: ${esc(m ? m.cn || m.name : k.motor.name)}${k.cluster && k.cluster !== "single" ? ` (${esc(k.cluster)})` : ""}</label><div class="in"><select class="mdxsel">${sk.list.map((x) => `<option value="${x}"${!cust && v === x ? " selected" : ""}>${x} s${x === 0 ? " (fires at burnout)" : ""}</option>`).join("")}<option value="P"${v == null ? " selected" : ""}>Plugged, no charge</option><option value="C"${cust ? " selected" : ""}>Custom time…</option></select></div></div>
       <div class="fld"${cust ? "" : " hidden"}><label>Custom delay</label><div class="in"><input class="mdxcust" type="number" inputmode="decimal" step="0.1" min="0" value="${cust ? v : ""}"><span class="u">s</span></div></div></div>`;
       })
       .join("") +

@@ -4,9 +4,9 @@
 import { BLD, bldRender } from "../builder/builder-ui.js";
 import { store } from "../core/storage.js";
 import { setUnitsValue, units } from "../design/defaults.js";
-import { drawMC } from "../physics/monte-carlo.js";
 import { drawChart, drawProfile } from "./charts.js";
 import { renderForms } from "./forms.js";
+import { drawMC } from "./landing-map.js";
 import { siteRender } from "./launch-sites.js";
 import { renderMotors } from "./motor-tab.js";
 import { renderResults } from "./results.js";

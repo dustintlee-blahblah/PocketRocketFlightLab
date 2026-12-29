@@ -5,10 +5,10 @@
 import { BLD, bldRender } from "../builder/builder-ui.js";
 import { keepItem, store } from "../core/storage.js";
 import { PROFILE, units } from "../design/defaults.js";
-import { drawMC } from "../physics/monte-carlo.js";
 import { drawChart, drawProfile } from "./charts.js";
 import { profNoteRender } from "./donate.js";
 import { lenWeightShow, setLenWeight, setUnits } from "./events.js";
+import { drawMC } from "./landing-map.js";
 import { learnOpen } from "./learn.js";
 import { renderMotors } from "./motor-tab.js";
 import { renderResults } from "./results.js";

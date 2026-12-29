@@ -8,6 +8,7 @@ import { allMotors, D } from "../design/defaults.js";
 import { parseOrk } from "./openrocket-import.js";
 import { ORK_SIM } from "./save.js";
 import { brandOfMfr } from "../motors/catalog-lookup.js";
+import { stdPressure } from "../physics/atmosphere.js";
 import { rktEj } from "../recovery/ejection-charge.js";
 /* ---------- RockSim .rkt import: converted to the .ork file layout, then read by the .ork importer ---------- */
 /**
@@ -527,7 +528,7 @@ export function parseRkt(xml) {
   if (rktSite.mmHg) {
     // RockSim's barometer reading: used as the pad pressure only when it is plausible for the field elevation (a sea-level default at a high field is not)
     const pa = rktSite.mmHg * 133.322,
-      std = 101325 * Math.pow(1 - 2.25577e-5 * (r.launch.elev || 0), 5.25588);
+      std = stdPressure(r.launch.elev || 0);
     // RockSim's defaults (about 750–762 mmHg, sea-level values) are skipped; a reading near the standard pressure for the field is taken as a real station reading
     const isDefault = rktSite.mmHg >= 749 && rktSite.mmHg <= 762;
     if (!isDefault && Math.abs(pa - std) / std < 0.06) r.launch.pressure = pa;

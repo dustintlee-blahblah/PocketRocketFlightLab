@@ -1064,7 +1064,10 @@ function flMerge(v) {
  * @param {object} [f]
  */
 export function flOpen(f) {
-  if (!lastSim) return;
+  if (!lastSim) {
+    prToast("Tap Launch first: a flight is compared with the app’s prediction.");
+    return;
+  }
   const today = new Date(),
     iso = new Date(today.getTime() - today.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const n = f

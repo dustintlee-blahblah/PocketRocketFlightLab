@@ -135,8 +135,8 @@ export const FIELDS = {
       "L",
       null,
       [
-        ["typical", "Increases, typical day (1/7 power)"],
-        ["shear", "Increases, calm morning or evening (0.25 power)"],
+        ["typical", "Typical day (1/7 power)"],
+        ["shear", "Calm morning or evening (0.25)"],
         ["constant", "Same at all altitudes"],
       ],
     ],

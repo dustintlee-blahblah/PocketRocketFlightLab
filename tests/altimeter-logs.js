@@ -317,7 +317,7 @@ const ok = (what, cond, got) => {
   ok("Flight vs prediction: chart", m.chart);
   ok(
     "Flight vs prediction: events",
-    ["Burnout", "Top speed", "Charge", "Highest point"].every((x) => m.rows.includes(x)),
+    ["Top speed at", "Top speed", "Charge", "Highest point"].every((x) => m.rows.includes(x)),
     m.rows,
   );
   ok("Flight vs prediction: charge before apogee", m.early);

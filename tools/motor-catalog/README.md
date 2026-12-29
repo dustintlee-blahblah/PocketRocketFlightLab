@@ -55,7 +55,7 @@ points at the same motor (same brand and diameter, the same name or common name,
 
 ## The catalog shipped now
 
-1,126 motors from OpenRocket's database version 20261220071145, 27 of them corrected and one repeat left out
+1,126 motors from OpenRocket's database version 20260920070751, 27 of them corrected and one repeat left out
 (`corrections.json`), 39 on a marked curve (`marked-curves.json`): AeroTech 319, Cesaroni 309, AMW 87, Contrail 67,
 Loki 63, Gorilla 52, Hypertek 47, Kosdon 30, Estes 25, Ellis Mountain 24, Quest 19, Sky Ripper 17, Apogee 12,
 Klima 9, RATT Works 9, West Coast Hybrids 6, Roadrunner 5, Tendera 5, Historical 4, Propulsion Polymers 4,

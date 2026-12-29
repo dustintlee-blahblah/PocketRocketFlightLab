@@ -12,7 +12,7 @@ import { noseR } from "../physics/geometry.js";
 import { DIMS, fmt, uname } from "../ui/units.js";
 /* ---------- ejection charge: black powder for a recovery compartment ----------
    Ideal gas: m = P·V / (R·T), with R = 22.16 ft·lbf/(lbm·°R) = 265.9 in·lbf/(lbm·°R) and T = 3307 °R for black powder's
-   combustion gas (the figures most rocketry ejection calculators use; 15 psi in a 1 in² × 1 in volume ≈ 0.0061 g).
+   combustion gas (the figures most rocketry ejection calculators use; 15 psi in 1 in³ ≈ 0.0077 g).
    Shear pins: their combined strength over the bulkhead area is added to the separation pressure. Substitutes: Pyrodex
    loads 1:1 with black powder by volume and weighs about 77% as much for that volume; Triple Seven loads at 85% of the
    black powder volume (the makers' loading guidance), about 65% of the black powder weight. */
@@ -76,24 +76,30 @@ const BP = {
   },
 };
 /**
- * Black powder for one compartment (ideal gas, see above).
- * @param {{d:number, l:number, p:number, n:number, pin:string}} v inside diameter and length (m), separation
- *   pressure (Pa), shear pin count and size
+ * Black powder that brings a compartment to its pressure (ideal gas, see above).
+ * @param {number} dia inside diameter, m
+ * @param {number} V volume, in³
+ * @param {number} p separation pressure, Pa
+ * @param {number} n shear pins
+ * @param {string} pin their size (BP_PIN)
  * @returns {{A:number, V:number, pSep:number, pPin:number, P:number, g:number, force:number}} area in², volume in³,
  *   pressures psi, black powder grams, force on the bulkhead lbf
  */
-function bpCalc(v) {
-  const diaIn = v.d / IN,
-    lenIn = v.l / IN,
-    A = (Math.PI / 4) * diaIn * diaIn,
-    V = A * lenIn,
-    pPin = v.n > 0 && A > 0 ? (v.n * BP_PIN[v.pin]) / A : 0,
-    pSep = v.p / 6894.757,
+function bpGrams(dia, V, p, n, pin) {
+  const d = dia / IN,
+    A = (Math.PI / 4) * d * d,
+    pPin = n > 0 && A > 0 ? (n * BP_PIN[pin]) / A : 0,
+    pSep = p / 6894.757,
     P = pSep + pPin;
-  const lbm = (P * V) / (265.92 * 3307),
-    g = lbm * 453.592;
-  return { A, V, pSep, pPin, P, g, force: P * A };
+  return { A, V, pSep, pPin, P, g: ((P * V) / (265.92 * 3307)) * 453.592, force: P * A };
 }
+/**
+ * Black powder for the single-compartment calculator.
+ * @param {{d:number, l:number, p:number, n:number, pin:string}} v inside diameter and length (m), separation
+ *   pressure (Pa), shear pin count and size
+ * @returns {object} as bpGrams
+ */
+const bpCalc = (v) => bpGrams(v.d, (Math.PI / 4) * (v.d / IN) ** 2 * (v.l / IN), v.p, v.n, v.pin);
 /**
  * The aft-most body tube's inside diameter, name and a key that changes when that tube does.
  * @returns {{id:number, name:string, key:string}|null}
@@ -619,11 +625,7 @@ function bpRenderComps(comps, v, out) {
         Vx = Math.max(0, Math.PI * c.mount.ri ** 2 * (mFront - c.mount.x));
       }
       const V = c.V + Vx,
-        din = c.d / IN,
-        A = (Math.PI / 4) * din * din,
-        pPin = S.n > 0 ? (S.n * BP_PIN[S.pin]) / A : 0,
-        Pt = S.p / 6894.757 + pPin,
-        g = ((Pt * toIn3(V)) / (265.92 * 3307)) * 453.592;
+        { A, pPin, P: Pt, g } = bpGrams(c.d, toIn3(V), S.p, S.n, S.pin);
       return `<div class="bpcard" data-k="${esc(c.key)}"><div class="bph"><b>${esc(c.name)}</b> · ${esc(c.tubes.join(", "))}${c.holds.length ? ` · holds the ${c.holds.map(esc).join(" and ")}` : ""}</div>
       <div class="bpgeo">${where}${Vx > 0 ? `, plus ${vol(Vx)} of motor mount ahead of the motor` : ""} = <b>${vol(V)}</b> · ${pD(Pt * 6894.757).toFixed(units === "imp" ? 1 : 0)} ${pU}${pPin > 0 ? ` with ${S.n} pin${S.n > 1 ? "s" : ""}` : ""} · ${units === "imp" ? Math.round(Pt * A) + " lbf" : Math.round(Pt * A * 4.44822) + " N"} on the bulkhead</div>
       ${c.split && !c.split.done ? ((c.split.done = true), `<div class="bpsplit"><label>Bays divide at <span class="in"><input type="number" inputmode="decimal" step="any" data-split="${esc(c.split.key)}" value="${+(c.split.x / DIMS[units].len[1]).toFixed(Math.max(1, DIMS[units].len[2] - 1))}"><span class="u">${uname("len")} from the nose tip</span></span></label><span class="note">${c.split.set ? "Your setting." : "Estimated: nothing in the design separates the two bays."} Set it to where your electronics bay or coupler sits. <button type="button" class="linkbtn" data-share="${esc(c.split.key)}">They share one bay (chute release)</button></span></div>`) : ""}

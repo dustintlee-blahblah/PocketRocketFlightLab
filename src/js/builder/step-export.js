@@ -1048,7 +1048,12 @@ function stepOuterParts(R, bodies, warnings, fins = []) {
   };
   const post = (x, y, r, h) => R.makeCylinder(r, h, [x, y, 0], [0, 1, 0]);
   for (const b of bodies)
-    for (const c of b.kids) {
+    for (const c of b.kids.flatMap((q) =>
+      // several lugs one behind the other are drawn one by one (rail buttons count their own below)
+      q.k.type === "lug" && q.k.n > 1
+        ? Array.from({ length: q.k.n }, (_, i) => ({ ...q, x: q.x + i * (q.k.sep || 0) }))
+        : [q],
+    )) {
       const k = c.k,
         x0 = c.x * STEP_MM,
         len = c.len * STEP_MM;

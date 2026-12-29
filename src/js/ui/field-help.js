@@ -149,7 +149,7 @@ export function bldInfo(F) {
       "The balance point without the motor, measured from the nose tip (for a booster, from its front end). Off, it’s worked out from the parts. Switch Override on to enter the point you measured, balancing the rocket ready to fly without its motor.",
     dryInertia:
       "The rocket’s resistance to turning end over end about its CG, without the motor. It sets how quickly the rocket weathercocks and how strongly it oscillates.\n\nOff, it’s estimated from the parts. Switch Override on to enter a measured value (for example from a swing test).",
-    cdo: "A fixed drag coefficient for this part from the design file. Override on uses it; off calculates the part’s drag.",
+    cdo: "A fixed drag coefficient for this part from the design file. Override on uses it; off calculates the part’s drag. For fins, rail buttons and lugs it is for each one, as OpenRocket counts it.",
     otherCd:
       "Extra drag coefficient for things the parts don’t include, such as camera shrouds, switch bands or screw heads. Usually 0.",
     cdOverride:
@@ -252,7 +252,12 @@ export function bldInfo(F) {
           : "Seconds after apogee when it opens. 0 opens it at apogee.",
     mmOverhang: "How far the motor sticks out past the aft end of the tube.",
     overhang: "How far the motor sticks out past the aft end of the mount.",
-    n: t === "buttons" ? "How many rail buttons." : "Number of fins in this set, spaced evenly around the body.",
+    n:
+      t === "buttons"
+        ? "How many rail buttons."
+        : t === "fins"
+          ? "Number of fins in this set, spaced evenly around the body."
+          : "How many of these there are, one behind the other.",
     root: "Length of the fin where it joins the body.",
     tip: "Length of the fin’s outer edge.",
     span: "Height of the fin from the body to its tip.",
@@ -271,8 +276,9 @@ export function bldInfo(F) {
     pts: `The fin outline as x, y pairs in ${LU}, one pair per line. x runs aft along the root and y outward from the body; the root lies along y = 0.\n\nStart at the root’s leading edge (0, 0) and go round the outline.`,
     pos: `Where this part sits, measured from the front or the aft end of ${F.parent ? "the " + F.parent.name : "the body"}. Choose which end in the box on the left.`,
     size: "Standard motor diameter this mount holds. It sets the mount tube’s inside size.",
-    cluster: "How many motors this mount holds and how they’re arranged.",
-    sep: "Distance between the rail buttons.",
+    cluster:
+      "How many motors this mount holds and how they’re arranged. Every motor has its own tube, and each tube’s weight counts.",
+    sep: "Distance from the front of one to the front of the next.",
     cd: "Drag coefficient of the canopy: about 0.8 for flat chutes and 1.5 for dome or toroidal chutes. Use the maker’s figure if it gives one.",
     deploy:
       "When it opens: at apogee, by the motor’s ejection charge, at a set altitude on the way down (usually the main), or on a timer after liftoff.",

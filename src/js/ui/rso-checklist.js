@@ -450,7 +450,9 @@ export function rsoChecks(st, S, m, D, LL) {
         "Drogue descent",
         sp(st.drogueRate),
         st.drogueRate <= 30.5
-          ? "Typical drogue rates are 50–100 ft/s (15–30 m/s)."
+          ? st.drogueRate < 15.24
+            ? "Gentle for a drogue (50–100 ft/s, 15–30 m/s, is usual): it drifts farther before the main opens."
+            : "Typical drogue rates are 50–100 ft/s (15–30 m/s)."
           : "Faster than about 100 ft/s (30 m/s); the main opening will be harder. Consider a larger drogue.",
       );
     if (st.mainRate)
@@ -960,6 +962,39 @@ function standIns() {
   return out;
 }
 /**
+ * Whether the open design's fins leave a plane in which little steadies the rocket: one fin or a pair, alone. The lift
+ * and stability formulas (Barrowman) are for three fins or more, evenly spaced.
+ * @returns {string} the fins, in words; "" when they go round
+ */
+function finPlanes() {
+  if (!BLD) return "";
+  const sets = [];
+  for (const st of BLD.stages) {
+    for (const p of st.parts)
+      for (const k of p.kids || []) {
+        // tube fins, pods and side boosters are kept as the file has them
+        if (k.type === "raw" && /finset|<podset|<parallelstage/.test(k.xml || "")) return "";
+        if (k.type === "fins" && k.n > 0) sets.push(k);
+      }
+    // the stages above, flying with this one or on their own
+    if (!sets.length || sets.some((k) => k.n >= 3)) continue;
+    let xx = 0,
+      yy = 0,
+      xy = 0;
+    for (const k of sets) {
+      const w = k.n * (k.span || 0) ** 2,
+        a = ((k.rot || 0) * Math.PI) / 180;
+      xx += w * Math.cos(a) ** 2;
+      yy += w * Math.sin(a) ** 2;
+      xy += w * Math.cos(a) * Math.sin(a);
+    }
+    const mid = (xx + yy) / 2,
+      low = mid - Math.hypot((xx - yy) / 2, xy);
+    if (low < 0.6 * mid) return sets.map((k) => `${k.n} fin${k.n > 1 ? "s" : ""}`).join(" and ");
+  }
+  return "";
+}
+/**
  * The results flags: stability, rail exit speed, tumbling, deployment speed, landing...
  * @param {object} st
  * @param {object} S
@@ -1003,6 +1038,12 @@ export function resultFlags(st, S, m, D) {
             `Slow off the rail: ${fmt(orv, "speed")} ${uname("speed")} with an average thrust-to-weight of ${st.avgTtw.toFixed(1)}:1. Use a longer rail or a higher-thrust motor.`,
           ],
     );
+    const planes = finPlanes();
+    if (planes)
+      flags.push([
+        "bad",
+        `The fins steady this rocket in one plane only (${planes}). The stability margin and the flight here count them as if they went all the way round. Use three fins or more, or two pairs at right angles.`,
+      ]);
     flags.push(
       S.marginL >= 1.5
         ? ["good", st.staged ? "Stack stable at liftoff" : "Stable at liftoff"]
@@ -1016,15 +1057,15 @@ export function resultFlags(st, S, m, D) {
         : "";
     if (st.tumble) {
       // the tumble warning covers it; weathercocking numbers mean nothing once the rocket goes end over end
-    } else if (st.maxAoA > 20)
+    } else if (st.exitAoA > 20)
       flags.push([
         "bad",
-        `Strong weathercocking: the crosswind meets the rocket at up to ${st.maxAoA.toFixed(0)}° just after it leaves the rail${tiltTxt}. Use a longer rail or a faster motor, or wait for less wind.`,
+        `Strong weathercocking: the crosswind meets the rocket at up to ${st.exitAoA.toFixed(0)}° just after it leaves the rail${tiltTxt}. Use a longer rail or a faster motor, or wait for less wind.`,
       ]);
-    else if (st.maxAoA > 10)
+    else if (st.exitAoA > 10)
       flags.push([
         "warn",
-        `Noticeable weathercocking: up to ${st.maxAoA.toFixed(0)}° angle of attack off the rail${tiltTxt}.`,
+        `Noticeable weathercocking: up to ${st.exitAoA.toFixed(0)}° angle of attack off the rail${tiltTxt}.`,
       ]);
     {
       const cone = (lastSim && lastSim.L ? lastSim.L.cone : L.cone) ?? 20;
@@ -1100,7 +1141,7 @@ export function resultFlags(st, S, m, D) {
     if (st.maxMach > 5)
       flags.push([
         "warn",
-        `Flies at Mach ${st.maxMach.toFixed(1)}. Above Mach 5 the drag has no measurements to check it against (the methods are carried up from lower speeds), and the heating of the air around the rocket isn’t modeled. Treat the apogee as a rough estimate.`,
+        `Flies at Mach ${st.maxMach.toFixed(1)}. Above Mach 5 the drag has been checked against one rocket only, in a wind tunnel to Mach 7.2, and the heating of the air around the rocket isn’t modeled. Treat the apogee as a rough estimate.`,
       ]);
     else if (st.maxMach > 2)
       flags.push([

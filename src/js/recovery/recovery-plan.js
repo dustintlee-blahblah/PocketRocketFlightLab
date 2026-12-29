@@ -157,7 +157,10 @@ function recMotorOnly(D, U) {
   if (D.ejDelay == null) return { D: recNone(D), note: "plugged motor: nothing fires" };
   if (!dual) return { D: { ...D, deployMode: "motor" }, note: "the motor's charge deploys the chute" };
   if (aftMain && U.cr)
-    return { D: { ...D }, note: "the motor's charge puts the chute out; the chute release still opens it" };
+    return {
+      D: { ...D, deployMode: "motor" },
+      note: "the motor's charge puts the chute out; the chute release still opens it",
+    };
   return aftMain
     ? { D: { ...D, recovery: "single", deployMode: "motor" }, note: "the motor's charge pushes out the main" }
     : {
@@ -237,9 +240,9 @@ function recPlan() {
         P.notes.push({
           t: `This flight peaks at ${(st.maxAcc / 9.80665).toFixed(0)} g, past the ${nm}'s ${M.accG} g accelerometer.`,
         });
-      if (M.maxAlt > 0 && st.apogee > M.maxAlt * 0.3048)
+      if (M.maxAlt > 0 && st.maxAlt + (L0.elev || 0) > M.maxAlt * 0.3048)
         P.notes.push({
-          t: `This flight goes higher than the ${nm} reads (${fmt(M.maxAlt * 0.3048, "alt")} ${uname("alt")}).`,
+          t: `This flight goes higher than the ${nm} reads (${fmt(M.maxAlt * 0.3048, "alt")} ${uname("alt")} above sea level).`,
         });
     }
   }

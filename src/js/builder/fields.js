@@ -28,13 +28,19 @@ export const BLD_SIZES = [13, 18, 24, 29, 38, 54, 75, 98, 111, 114, 152];
  */
 const BLD_CLUSTERS = [
   ["single", "Single"],
-  ["double", "2 motors"],
+  ["double", "2 side by side"],
   ["3-row", "3 in a row"],
   ["3-ring", "3 in a ring"],
   ["4-ring", "4 in a ring"],
+  ["4-row", "4 in a row"],
+  ["3-star", "4 (3 around 1)"],
   ["5-ring", "5 in a ring"],
+  ["4-star", "5 (4 around 1)"],
   ["6-ring", "6 in a ring"],
-  ["7-ring", "7 (6 around 1)"],
+  ["5-star", "6 (5 around 1)"],
+  ["6-star", "7 (6 around 1)"],
+  ["9-star", "9 (8 around 1)"],
+  ["9-grid", "9 in a square"],
 ];
 /**
  * Deployment events offered for a recovery part: [event, label].
@@ -52,6 +58,17 @@ const BLD_DEPLOY = [
  */
 export function bldFields(p) {
   const posF = [["pos", "Position", "pos"]],
+    layouts = BLD_CLUSTERS.some((c) => c[0] === (p.cluster || "single"))
+      ? BLD_CLUSTERS
+      : [...BLD_CLUSTERS, [p.cluster, `From file (${p.cluster})`]],
+    // several one behind the other, for a part read from a file that has them (OpenRocket's instances)
+    many =
+      p.n >= 1
+        ? [
+            ["n", "How many", "int"],
+            ["sep", "Spacing", "num", "len"],
+          ]
+        : [],
     kw = [
       ["known", "Weight", "ovr", "smass"],
       ...(bldOvOn(p, "known") ? [["knownAll", "Includes the parts attached to it", "check"]] : []),
@@ -207,14 +224,7 @@ export function bldFields(p) {
                 ? [["ignDelay", "Airstart: lights this long after liftoff", "num", "time"]]
                 : []),
             ]),
-        [
-          "cluster",
-          "Motors in this mount",
-          "sel",
-          BLD_CLUSTERS.some((c) => c[0] === p.cluster)
-            ? BLD_CLUSTERS
-            : [...BLD_CLUSTERS, [p.cluster, `From file (${p.cluster})`]],
-        ],
+        ["cluster", "Motors in this mount", "sel", layouts],
         ["od", "Tube outside diameter", "num", "small"],
         ["wall", "Tube wall", "num", "small"],
         ["len", "Length", "num", "len"],
@@ -230,6 +240,8 @@ export function bldFields(p) {
         ["od", "Outside diameter", "num", "small"],
         ["wall", "Wall thickness", "num", "small"],
         ["len", "Length", "num", "len"],
+        // a cluster of plain tubes, from a file
+        ...(p.cluster && p.cluster !== "single" ? [["cluster", "Tubes like this", "sel", layouts]] : []),
         ...posF,
         ...mat(),
         ...kw,
@@ -240,6 +252,7 @@ export function bldFields(p) {
         ["od", "Outside diameter", "num", "small"],
         ["id_", "Hole diameter", "num", "small"],
         ["len", "Thickness", "num", "small"],
+        ...many,
         ...posF,
         ...mat(),
         ...kw,
@@ -249,6 +262,7 @@ export function bldFields(p) {
         ["name", "Name", "text"],
         ["od", "Diameter", "num", "small"],
         ["len", "Thickness", "num", "small"],
+        ...many,
         ...posF,
         ...mat(),
         ...kw,
@@ -278,6 +292,7 @@ export function bldFields(p) {
               ["id_", "Inside diameter", "num", "small"],
             ]),
         ["len", "Length", "num", "len"],
+        ...many,
         ...posF,
         ...mat(),
         ...kw,
@@ -385,7 +400,7 @@ export function bldRootFields(part) {
       null,
       BLD.settings,
       [
-        ["turb", "Turbulent from the nose (typical)"],
+        ["turb", "Turbulent (typical)"],
         ["natural", "Natural transition (very smooth, no joints near the nose)"],
       ],
     ],

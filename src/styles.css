@@ -6,14 +6,14 @@
   --muted: #5b6875;
   --line: #d3d9df;
   --field: #f6f8f9;
-  --accent: #d9501c;
+  --accent: #c94818;
   --accent-ink: #ffffff;
   --gulf: #8fcbeb;
   --gulf-soft: #e2f2fb;
   --gulf-ink: #21709f;
   --cg: #2b6cb0;
   --good: #2f855a;
-  --warn: #a8690f;
+  --warn: #8f570a;
   --bad: #c53030;
   --land: #2a78d6;
   --tumble: #c8102e;
@@ -498,8 +498,9 @@ nav.tabs button {
 }
 @media (max-width: 440px) {
   nav.tabs button {
-    font-size: 0.92rem;
-    letter-spacing: 0.03em;
+    /* no wider than its share of the screen, whatever the text size, so the names aren't cut off */
+    font-size: min(0.92rem, 3.75vw);
+    letter-spacing: 0.02em;
   }
 }
 nav.tabs button {
@@ -1051,7 +1052,7 @@ h2 + .subh {
   align-items: center;
   justify-content: center;
   font: 700 0.75rem/1 var(--f-body);
-  color: #fff;
+  color: var(--panel);
   margin-top: 1px;
 }
 .rso.good .ic {
@@ -2609,11 +2610,14 @@ html.typing .runbar {
 .tabs button.dot {
   position: relative;
 }
+nav.tabs button.dot {
+  overflow: visible;
+}
 .tabs button.dot::after {
   content: "";
   position: absolute;
-  top: 6px;
-  right: 8px;
+  top: -3px;
+  right: -2px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -3727,7 +3731,7 @@ footer .linkbtn {
   transition: transform 0.15s;
 }
 .ovsw input:checked + .ovtrack {
-  background: var(--accent, #d9501c);
+  background: var(--accent, #c94818);
 }
 .ovsw input:checked + .ovtrack::after {
   transform: translateX(16px);
@@ -4755,4 +4759,26 @@ table.cmpt {
 #crdremind .mrow {
   justify-content: flex-end;
   flex-wrap: wrap;
+}
+/* small buttons take a tap a little outside themselves too, so a finger finds them (they look the same) */
+.foldbtn,
+.linkbtn,
+#mchange,
+.seg button,
+#series button,
+.sitemgr button {
+  position: relative;
+}
+.foldbtn::before,
+.linkbtn::before,
+#mchange::before,
+.seg button::before,
+#series button::before,
+.sitemgr button::before {
+  content: "";
+  position: absolute;
+  inset: -8px -3px;
+}
+#mchange::before {
+  inset: -14px -10px;
 }

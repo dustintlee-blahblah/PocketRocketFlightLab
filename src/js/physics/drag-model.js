@@ -17,19 +17,19 @@
  *      the fin correction and fin trailing edges, TN 3819.
  *   3. Nose wave drag above Mach 2: second-order shock-expansion (NACA Report 1328) from the exact cone solution
  *      (noseCdSE in aerodynamics.js), in place of the measured curves' extension and Newtonian blend.
- *      From build 355 noses 2 to 6 diameters long take their drag from CFD tables up to Mach 3 (nose-tables.js).
- *   4. Boattails: TR R-100's equation 1, a wave drag term above Mach 1 and its base-diameter-ratio rule for the
- *      base pressure (at every speed), in place of TN 3819's boattail correction. The flow stays on boattails up
- *      to 15°, and the wave drag fades in from Mach 0.88 to 1 (NASA TN D-4013). From Mach 2.5 the wave drag is from
- *      wind-tunnel measurements instead (MIL-HDBK-762 figure 5-144).
+ *      From build 355 noses 2 to 10 diameters long (parabolic ones to 15) take their drag from CFD tables up to Mach 3
+ *      (nose-tables.js).
+ *   4. Boattails: their base pressure from TR R-100's base-diameter-ratio rule; the flow stays on up to 15°. Their own
+ *      pressure drag is worked out in aerodynamics.js (AERODYNAMICS.md has the method used now at each speed).
  *   5. Wave drag of sharp-edged fins: linear theory for the fin's own outline and section by the supersonic area
  *      rule (finWave3D below; from build 342), in place of a normal-Mach form with a fitted sweep factor and a
  *      separate transonic bump. From build 288 to 341 it was thin-airfoil theory on the free-stream Mach number,
  *      held at its value where the Mach line reaches the leading edge while the edge is swept behind it. Checked
- *      against the wing drag measured in flight in NACA TN 3697, NASA TR R-100 figure 5 and NACA RM E50D28. Near Mach 1 a transonic peak, 5.7·(t/c)^(5/3) with the sweep factor
- *      fitted to the RM-10's fins, from the Arcas fins' measured drag (NASA TN D-4013), where it is the larger,
- *      scaled for the fin's aspect ratio by the trend of transonic similarity theory (MIL-HDBK-762 figure 5-130).
+ *      against the wing drag measured in flight in NACA TN 3697, NASA TR R-100 figure 5 and NACA RM E50D28.
+ *      Near Mach 1 the measured transonic chart of NACA Report 1253 (finTransonic in aerodynamics.js), where it is
+ *      the larger.
  */
+import { finPieces } from "./geometry.js";
 
 /* ---------- Van Driest II: compressible turbulent skin friction ----------
    Van Driest, E. R., "The Problem of Aerodynamic Heating", Aeronautical Engineering Review 15 (October 1956),
@@ -238,7 +238,8 @@ const FW_GRID = (() => {
 let fwSin = null;
 const fwTables = new Map();
 /**
- * The chord and leading edge of a fin outline at the middle of each of n strips along its span.
+ * The chord and leading edge of a fin outline at the middle of each of n strips along its span (two or more of them on a
+ * strip across a notch or a slot).
  * @param {number[][]} ol outline points [x back from the root's leading edge, y out from the root], m
  * @param {number} n strips
  * @returns {{st:{y:number, x:number, c:number}[], dy:number}}
@@ -248,18 +249,7 @@ function fwStations(ol, n) {
     st = [];
   for (let j = 0; j < n; j++) {
     const y = ((j + 0.5) * span) / n;
-    let lo = Infinity,
-      hi = -Infinity;
-    for (let i = 0; i < ol.length; i++) {
-      const [xa, ya] = ol[i],
-        [xb, yb] = ol[(i + 1) % ol.length];
-      if ((ya - y) * (yb - y) <= 0 && ya !== yb) {
-        const xx = xa + ((y - ya) / (yb - ya)) * (xb - xa);
-        lo = Math.min(lo, xx);
-        hi = Math.max(hi, xx);
-      }
-    }
-    if (hi - lo > 1e-9) st.push({ y, x: lo, c: hi - lo });
+    for (const [lo, hi] of finPieces(ol, y)) if (hi - lo > 1e-9) st.push({ y, x: lo, c: hi - lo });
   }
   return { st, dy: span / n };
 }

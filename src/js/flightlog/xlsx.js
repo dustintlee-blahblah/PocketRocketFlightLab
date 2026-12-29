@@ -789,7 +789,7 @@ function flCsv(entries) {
  * @returns {string}
  */
 function flClassOf(f) {
-  if (f.cls) return f.cls;
+  if (/^[A-Z0-9/½¼]{1,4}$/i.test(f.cls || "")) return f.cls; // (a flight can come from someone else's file)
   const m = f.motorId && findMotor(f.motorId);
   if (m) {
     const mi = flMotorInfo(m, f.boostId ? findMotor(f.boostId) : null);

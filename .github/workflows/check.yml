@@ -17,7 +17,7 @@ permissions:
 jobs:
   web:
     name: Format, lint and tests
-    # Playwright 1.56 supports Chromium up to Ubuntu 24.04
+    # Playwright 1.65 supports Chromium up to Ubuntu 24.04
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -93,6 +93,15 @@ jobs:
 
       - name: Saving, and what must not be lost
         run: node tests/saving.js
+
+      - name: Clusters, repeated rings and lugs, pointed tails, notched fins (against OpenRocket's figures)
+        run: node tests/parts-count.js
+
+      - name: Black powder charges and Get weather, against figures worked out by hand
+        run: node tests/charges-weather.js
+
+      - name: Text in other people's files can't run code in the app
+        run: node tests/hostile-text.js
 
       - name: Back button and unsaved changes
         run: node tests/back-button.js

@@ -220,7 +220,7 @@ export function atmosphere(L, h) {
     ATM_TA = tempAloft; // the key has only a profile's ends: another day's can share them
     const H0 = geoH(fieldElev),
       Tc = L.tempC,
-      pg = pMeasured || 101325 * Math.pow(1 - 2.25577e-5 * fieldElev, 5.25588);
+      pg = pMeasured || stdPressure(fieldElev);
     // water vapor at the pad: saturation pressure (Tetens' formula) times the relative humidity
     ATM_BASE = {
       H0,
@@ -304,3 +304,10 @@ export function trueHeight(L, ind) {
 export function narHeight(ind, tempC) {
   return (ind * (273.15 + Math.round(tempC))) / 288.15;
 }
+/**
+ * The standard atmosphere's pressure at a height in its lowest layer (up to 11 km): what a field's is taken as when none
+ * was measured.
+ * @param {number} elev m above sea level
+ * @returns {number} Pa
+ */
+export const stdPressure = (elev) => 101325 * Math.pow(Math.max(1 - 2.25577e-5 * elev, 0.01), 5.25588);

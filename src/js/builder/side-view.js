@@ -406,13 +406,17 @@ export function bldDraw() {
             c.fillStyle = acc + "cc";
             c.lineWidth = 1.5;
           }
-          c.fillRect(xr, Y(ro), w, (ro - hole) * sc);
-          c.fillRect(xr, Yb(hole), w, (ro - hole) * sc);
-          if (on) {
-            c.strokeRect(xr, Y(ro), w, (ro - hole) * sc);
-            c.strokeRect(xr, Yb(hole), w, (ro - hole) * sc);
+          const n = Math.max(1, k.n || 1),
+            gap = n > 1 ? (k.sep || 0) * sc : 0;
+          for (let i = 0; i < n; i++) {
+            c.fillRect(xr + i * gap, Y(ro), w, (ro - hole) * sc);
+            c.fillRect(xr + i * gap, Yb(hole), w, (ro - hole) * sc);
+            if (on) {
+              c.strokeRect(xr + i * gap, Y(ro), w, (ro - hole) * sc);
+              c.strokeRect(xr + i * gap, Yb(hole), w, (ro - hole) * sc);
+            }
           }
-          hit = [x1 - 3, x2 + 3, Y(ro), Yb(ro)];
+          hit = [x1 - 3, x2 + 3 + (n - 1) * gap, Y(ro), Yb(ro)];
           break;
         }
         case "coupler": {
@@ -427,12 +431,17 @@ export function bldDraw() {
           // a rail-type lug: a solid slider as tall as the rail's button, with its narrower neck where it meets the body
           const RL = bldRailLug(k),
             hh = RL ? RL.h : k.od;
-          if (RL) {
-            const neck = Math.max(hh * 0.35 * sc, 1);
-            c.fillRect(x1, Y(rr) - neck, kk.len * sc, neck);
-            c.fillRect(x1, Y(rr + hh), kk.len * sc, Math.max(hh * sc - neck - 1, 1));
-          } else c.fillRect(x1, Y(rr + k.od), kk.len * sc, k.od * sc);
-          hit = [x1, x2, Y(rr + hh) - 4, Y(rr) + 2];
+          const n = Math.max(1, k.n || 1),
+            gap = n > 1 ? (k.sep || 0) * sc : 0;
+          for (let i = 0; i < n; i++) {
+            const xi = x1 + i * gap;
+            if (RL) {
+              const neck = Math.max(hh * 0.35 * sc, 1);
+              c.fillRect(xi, Y(rr) - neck, kk.len * sc, neck);
+              c.fillRect(xi, Y(rr + hh), kk.len * sc, Math.max(hh * sc - neck - 1, 1));
+            } else c.fillRect(xi, Y(rr + k.od), kk.len * sc, k.od * sc);
+          }
+          hit = [x1, x2 + (n - 1) * gap, Y(rr + hh) - 4, Y(rr) + 2];
           break;
         }
         case "buttons": {

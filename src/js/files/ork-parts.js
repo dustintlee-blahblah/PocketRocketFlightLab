@@ -140,6 +140,8 @@ export function orkReading(rocket, cfg, offStages, notes) {
     tubeFinSets: [],
     // inside a pod or side booster: its copies, the pod and booster being read, and its distance from the axis
     podK: 1,
+    clusterK: 1, // copies of the clustered motor tube the part is inside
+    clusterK2: 0, // and the average square of their distance from the rocket's axis, m²
     podCur: null,
     sbCur: null,
     podROff: 0,
@@ -257,10 +259,7 @@ function motorMountIn(rd, c, ri, isInner, xAft) {
     };
     if (!rd.sMotor[rd.curStage]) rd.sMotor[rd.curStage] = mo;
     if (!rd.motor) rd.motor = mo;
-    const clusterCfg = (elTxt(c, "clusterconfiguration") || "single").trim().toLowerCase();
-    const copies =
-      (clusterCfg === "single" ? 1 : clusterCfg === "double" ? 2 : Math.max(1, parseInt(clusterCfg, 10) || 1)) *
-      rd.podK;
+    const copies = clusterIn(c)[0] * rd.podK * rd.clusterK;
     const ignCfg = [...mountEl.getElementsByTagName("ignitionconfiguration")].find(
       (e) => e.getAttribute("configid") === rd.cfg,
     );
@@ -320,6 +319,46 @@ function ord(rd, el, key, re) {
   return rd.ORD[key].indexOf(el);
 }
 /**
+ * OpenRocket's cluster layouts: how many tubes, and the average of the square of their distance from the middle, in tube
+ * diameters (for the roll inertia). A star has a tube in the middle, so 5-star is six tubes. 7-ring is this app's old
+ * name for 6-star.
+ */
+const CLUSTERS = {
+  single: [1, 0],
+  double: [2, 1 / 4],
+  "3-row": [3, 2 / 3],
+  "4-row": [4, 5 / 4],
+  "3-ring": [3, 1 / 3],
+  "4-ring": [4, 1 / 2],
+  "5-ring": [5, 0.7236068],
+  "6-ring": [6, 1],
+  "3-star": [4, 3 / 4],
+  "4-star": [5, 4 / 5],
+  "5-star": [6, 5 / 6],
+  "6-star": [7, 6 / 7],
+  "7-ring": [7, 6 / 7],
+  "9-grid": [9, 2.6133333],
+  "9-star": [9, 1.7422222],
+};
+/**
+ * An inner tube's cluster layout.
+ * @param {Element} c
+ * @returns {[number, number]} from CLUSTERS; one tube for a layout OpenRocket doesn't have (it reads it as one too)
+ */
+const clusterIn = (c) =>
+  (c.tagName === "innertube" && CLUSTERS[(elTxt(c, "clusterconfiguration") || "single").trim().toLowerCase()]) ||
+  CLUSTERS.single;
+/**
+ * How many copies of a part one behind the other it stands for (OpenRocket's "instances": launch lugs, rail buttons,
+ * centering rings and bulkheads), and the distance between them.
+ * @param {Element} c
+ * @returns {{n:number, sep:number}}
+ */
+const copiesOf = (c) =>
+  ["launchlug", "railbutton", "centeringring", "bulkhead"].includes(c.tagName)
+    ? { n: Math.max(1, Math.round(elNum(c, "instancecount", 1))), sep: elNum(c, "instanceseparation", 0) }
+    : { n: 1, sep: 0 };
+/**
  * Adds a point mass to the rocket's totals and to the current stage.
  * @param {object} rd the reading
  * @param {number} m kg
@@ -329,6 +368,8 @@ function ord(rd, el, key, re) {
  */
 function addMass(rd, m, x, len = 0, k2 = 0) {
   if (m > 0 && isFinite(x)) {
+    m *= rd.clusterK;
+    k2 += rd.clusterK2;
     // inside pods: every copy, off the rocket's axis
     if (rd.podK > 1 || rd.podROff) {
       m *= rd.podK;
@@ -529,7 +570,7 @@ function readTransition(rd, c, x, parent, { len, cfin, rho }) {
 function readLug(rd, c, x, parent, { len, rho }) {
   const ro = elNum(c, "radius", elNum(c, "outerradius", 0.003));
   const ri = Math.max(ro - elNum(c, "thickness", 0.0005), 0);
-  const cnt = Math.max(1, elNum(c, "instancecount", 1));
+  const { n: cnt, sep } = copiesOf(c);
   const m = rho * Math.PI * (ro * ro - ri * ri) * len * cnt;
   // a rail-type lug (this app's): a solid slider, w wide and 2·ro tall, riding a 1010 or 1515 rail
   // a rail-type lug the app saved (tagged): a solid slider, w wide and 2·ro tall, riding a 1010 or 1515 rail. An
@@ -543,10 +584,10 @@ function readLug(rd, c, x, parent, { len, rho }) {
     len,
     n: cnt,
     si: rd.curStage,
-    cdo: odc(rd, c),
+    cdo: cnt * odc(rd, c), // an override is for each copy, as OpenRocket counts it
     ...(rail ? { rail, w: elNum(c, "prfllugw", rail === "r1515" ? 0.0157 : 0.0102) } : {}),
   });
-  return { m, ro, ri };
+  return { m, cg: x + len / 2 + ((cnt - 1) * sep) / 2, ro, ri };
 }
 /**
  * Rail buttons: their weight as OpenRocket works it out, and each one for its drag.
@@ -563,8 +604,7 @@ function readButtons(rd, c, x, parent, { len, rho }) {
     h = elNum(c, "height", 0.0097),
     fl = elNum(c, "flangeheight", 0.002),
     bs = elNum(c, "baseheight", 0.002);
-  const cnt = Math.max(1, elNum(c, "instancecount", 1)),
-    sep = elNum(c, "instanceseparation", 0);
+  const { n: cnt, sep } = copiesOf(c);
   // weight as OpenRocket works it out: the base and flange discs at the outside diameter and the waist at the
   // inside diameter, in the button's material (Delrin when the file names none)
   const m = (rho || 1150) * Math.PI * ((od / 2) ** 2 * (bs + fl) + (id / 2) ** 2 * Math.max(h - fl - bs, 0)) * cnt;
@@ -577,7 +617,7 @@ function readButtons(rd, c, x, parent, { len, rho }) {
       h,
       ih: Math.max(h - fl - bs, 0),
       si: rd.curStage,
-      cdo: i === 0 ? odc(rd, c) : 0,
+      cdo: odc(rd, c), // for each button, as OpenRocket counts it
     });
   return { m, cg };
 }
@@ -593,7 +633,7 @@ function readButtons(rd, c, x, parent, { len, rho }) {
 function readInnerTube(rd, c, x, parent, { tag, len, rho }) {
   const ro = elIsAuto(c, "outerradius") ? parent.ri || 0 : elNum(c, "outerradius");
   const ri = Math.max(ro - elNum(c, "thickness", 0.001), 0);
-  const m = rho * Math.PI * (ro * ro - ri * ri) * len;
+  const m = rho * Math.PI * (ro * ro - ri * ri) * len * clusterIn(c)[0]; // every tube of a cluster
   if (tag === "innertube") motorMountIn(rd, c, ri, true, x + len);
   else if (len > 0) rd.joints.push({ x: x + len / 2, len, si: rd.curStage });
   return { m, ro, ri };
@@ -615,8 +655,9 @@ function readRing(rd, c, x, parent, { tag, len, rho }) {
   // an engine block is a ring given by its thickness (it has no inner radius of its own in the file)
   if (tag === "engineblock" && elKid(c, "thickness") && !elKid(c, "innerradius"))
     ri = Math.max(ro - elNum(c, "thickness"), 0);
-  const m = rho * Math.PI * Math.max(ro * ro - ri * ri, 0) * len;
-  return { m, ro, ri };
+  const { n, sep } = copiesOf(c);
+  const m = rho * Math.PI * Math.max(ro * ro - ri * ri, 0) * len * n;
+  return { m, cg: x + len / 2 + ((n - 1) * sep) / 2, ro, ri };
 }
 /**
  * A fin set's shape: root and tip chords, span, sweep and area. An elliptical or free-form set also keeps its outline,
@@ -779,7 +820,7 @@ function readFins(rd, c, x, parent, { tag, cfin, rho }) {
     ler: elNum(c, "prflleradius", 0),
     rs: cfin,
     si: rd.curStage,
-    cdo: odc(rd, c),
+    cdo: n * odc(rd, c), // for each fin, as OpenRocket counts it
     oi: ord(rd, c, "f", ORK_FINRE),
     par: parent ? parent.uid : 0,
     // on a pod: every pod's fins, around the pod's own body
@@ -920,7 +961,7 @@ function readTubeFins(rd, c, x, parent, { len, cfin, rho }) {
     rb,
     rs: cfin,
     si: rd.curStage,
-    cdo: odc(rd, c),
+    cdo: n * odc(rd, c),
     rot: (elNum(c, "rotation", 0) * Math.PI) / 180,
     id: elTxt(c, "id") || null,
     ...(rd.podCur ? { pod: rd.podCur.i, sb: rd.sbCur ? rd.sbCur.i : null } : {}),
@@ -1182,7 +1223,10 @@ function orkWalk(rd, c, x, parent) {
   // where the sums stood before this part, to place it and the parts on it as one when its CG override covers them
   const cgAll = !!oc && elTxt(c, "overridesubcomponentscg") === "true",
     at0 = { tm: rd.totalMass, mo: rd.moment, np: rd.massPts.length };
-  addMass(rd, m, cg, spread, k2);
+  const [tubes, off] = clusterIn(c),
+    kc = off * (2 * ro * elNum(c, "clusterscale", 1)) ** 2, // a cluster's tubes are off the axis
+    { n, sep } = copiesOf(c);
+  for (let i = 0; i < n; i++) addMass(rd, m / n, cg + (i - (n - 1) / 2) * sep, spread, k2 + kc);
   if (ro > 0 && ORK_BODY.includes(tag)) rd.maxR = Math.max(rd.maxR, ro);
   if (tag === "bodytube") {
     rd.R.last = ro;
@@ -1197,6 +1241,14 @@ function orkWalk(rd, c, x, parent) {
   if (tag === "parallelstage") rd.parDepth++; // an OpenRocket parallel (side booster) stage: its motors' charges are its own
   if (tag === "parallelstage" && rd.offStages.has(c)) {
     // switched off in this flight configuration: not on the rocket
+  } else if (tubes > 1) {
+    // what is inside a clustered tube is in every one of them
+    const was = [rd.clusterK, rd.clusterK2];
+    rd.clusterK *= tubes;
+    rd.clusterK2 += kc;
+    if (skipKids) walkCovered(rd, kids, me);
+    else for (const k of kids) orkWalk(rd, k, orkPlace(k, me), me);
+    [rd.clusterK, rd.clusterK2] = was;
   } else if (tag === "podset" || tag === "parallelstage") walkPod(rd, c, x, parent, me, kids, tag);
   else if (!skipKids) for (const k of kids) orkWalk(rd, k, orkPlace(k, me), me);
   else walkCovered(rd, kids, me);

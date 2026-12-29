@@ -6,12 +6,66 @@ version.
 
 ## Build 358 (not yet released)
 
+**Weights and stability that change (designs with these parts only)**
+
+- **Clustered motor tubes** are weighed for every motor. Only one was, so a cluster's tail was too light and its margin
+  read high. What is inside a clustered tube counts for each too. Layouts with a motor in the middle (OpenRocket's
+  "star") have all their motors; one was left out.
+- **Several rings, bulkheads or launch lugs in one part,** as OpenRocket files can have, are all there: their weight, their
+  drag and in the drawing. Only one was. Rockets from RASAero II files with launch lugs have two, so they fly up to 0.6%
+  lower (measured flights: 6.1% off on average before, 6.0% now).
+- **A tail cone that comes to a point** is flown as one. It was flown as a plain tube, with the CP too far aft and a full
+  base's drag.
+- **Drag overrides on fins, rail buttons and lugs** count for each one, as OpenRocket counts them.
+- **Fins with a notch or a slot:** the open part adds no area or lift.
+- **Two fins, or one:** a warning says they steady the rocket in one plane only.
+
+**Saving**
+
+- **Android, Save changes** always writes into the open design's own file. After a motor or altimeter file was picked and
+  the motor configuration changed, it could write over that file instead.
+- **Android, a cancelled save** is no longer taken as saved, for designs, reports, videos or anything else.
+- **Changes from just before the app was closed by force** come back.
+- **Large design files** keep their stored runs and pictures when the app is closed and opened again.
+- **A three-stage rocket's first-stage motor** counts as an unsaved change. Undoing every edit no longer leaves a design
+  marked unsaved, and the LOC Goblin example opens unmarked.
+- **Removing an uploaded motor that the rocket flies** asks first, and puts the nearest motor in its place in every tube.
+
+**Warnings and results**
+
+- **Recovery Plan and Staging** go when the results are cleared. They stayed, even for the next rocket opened.
+- **Recovery Plan, chute release with motor backup:** if the altimeter fails, the charge is shown at the motor's own delay.
+- **Weathercocking** is judged as the rocket leaves the rail. It took the largest angle of the whole climb.
+- **An altimeter flown above the height it can read** is pointed out (the note never appeared).
+- **Dispersion:** the rail's error goes every way, not only along its lean, so the landing area in calm air is no longer too
+  small; each stage's weight varies on its own; the apogee figures leave out flights that tumbled, as the range beside the
+  apogee does.
+- **Get weather** isn't used if the launch site was changed while it loaded.
+- **Drag calibration** isn't given to another rocket opened while it was being worked out.
+- **Motor temperature** no longer moves an airstart motor's lighting time.
+- **PDF report:** the landing map is the new one, with flights that tumbled marked; the charts' labels no longer overlap.
+
+**Files and safety**
+
+- **Motor files** whose motors' names start with a digit are read.
+- **A design or motor file can't run code in the app** through a motor's name or a flight's class.
+- **Export to RockSim:** a plugged motor is written as plugged; a cluster's tubes are all weighed.
+- **Licenses:** the Android and iPhone apps carry the parts library's and the CAD export's notices.
+
+**On the screen**
+
+- Tab names fit at any text size; chart labels have a clear edge; the Wind Tunnel's charts are drawn at the phone's size;
+  the light theme's orange and amber are a little deeper, to read better; small buttons are easier to hit.
+- With a keyboard or a screen reader: the focus goes into a box when it opens, stays there and comes back; Escape closes
+  whatever is on top.
+
+
 - **Dispersion, staged rockets:** the balance was varied by moving the sustainer's empty weight far enough to shift the
   whole rocket's CG, which threw a light sustainer's own CG off by up to its whole length. Too many flights came out as
   tumbling, and the apogee range was off. Now the whole rocket and each stage that flies on have their CG moved by the
   same share of their own length. Single-stage rockets and the predicted flight itself are unchanged.
 
-- **Dispersion runs on every core:** the flights are now shared among the phone's or computer's other processor cores, so
+- **Dispersion runs on several cores:** the flights are now shared among the phone's or computer's other processor cores, up to six, so
   a run finishes several times sooner on most phones, the app keeps answering while it goes, and Cancel stops it at
   once. The count shows the time left. The landings are the same, to the last digit, however many cores fly them; where
   a browser can't do it, the flights are flown one at a time as before. The flight calculation itself is about a fifth

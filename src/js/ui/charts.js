@@ -9,7 +9,7 @@ import { FIN_EDGES, IN } from "../core/units-and-fin-edges.js";
 import { series, setSeries, units } from "../design/defaults.js";
 import { flOverlay } from "../flightlog/xlsx.js";
 import { finGeom } from "../physics/aerodynamics.js";
-import { drawMCInto } from "../physics/monte-carlo.js";
+import { drawMCInto } from "./landing-map.js";
 import { lastSim, machNote } from "./results.js";
 import { SERIES } from "./rso-checklist.js";
 import { fmt, fromDisp, toDisp, uname } from "./units.js";
@@ -67,6 +67,7 @@ export function renderSeries() {
         CHART_CUR.t = null;
         store.set("rfs-series", series);
         renderSeries();
+        document.querySelector(`#series [data-s="${series}"]`)?.focus({ preventScroll: true }); // the row was redrawn
         drawChart();
       }),
   );
@@ -74,6 +75,22 @@ export function renderSeries() {
 /* the flight chart's read-out line: the time you touched (null for none), the run it's for, and how the last drawing
    mapped time to the screen (for turning a touch into a time) */
 const CHART_CUR = { t: null, sim: null, geo: null };
+/**
+ * Text on a chart, with an edge in the background's color so a line behind it doesn't run through the letters.
+ * @param {CanvasRenderingContext2D} c
+ * @param {string} t
+ * @param {number} x
+ * @param {number} y
+ */
+function haloText(c, t, x, y) {
+  c.save();
+  c.lineWidth = 4;
+  c.lineJoin = "round";
+  c.strokeStyle = css("--panel");
+  c.strokeText(t, x, y);
+  c.restore();
+  c.fillText(t, x, y);
+}
 /**
  * A value of a series at a time, read off straight between its samples (null outside them).
  * @param {number[]} ts times, increasing
@@ -352,7 +369,8 @@ export function drawChart() {
   c.textAlign = X(xs[im]) > W - (series === "vel" ? 165 : 90) ? "right" : "left";
   // (the peak's label gives way to the read-out line's)
   if (CHART_CUR.t == null || CHART_CUR.sim !== lastSim)
-    c.fillText(
+    haloText(
+      c,
       series === "drift"
         ? `${Math.abs(ys[im]).toFixed(0)} ${uname(dim)} ${ys[im] < 0 ? "downwind" : "upwind"}`
         : series === "pitch"
@@ -470,7 +488,7 @@ export function drawChart() {
       c.fill();
       c.textAlign = xa > W - 120 ? "right" : "left";
       c.textBaseline = "bottom";
-      c.fillText(`${ys[aoaFast].toFixed(1)}° at speed`, xa + (c.textAlign === "left" ? 7 : -7), Math.max(ya - 3, 14));
+      haloText(c, `${ys[aoaFast].toFixed(1)}° at speed`, xa + (c.textAlign === "left" ? 7 : -7), Math.max(ya - 3, 14));
     }
     const end = st.tDeploy != null ? "the chute opens" : "it reaches apogee";
     bLeg =

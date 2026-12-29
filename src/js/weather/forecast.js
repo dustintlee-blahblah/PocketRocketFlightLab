@@ -2,24 +2,13 @@
  * The weather forecast for the site (see the note below), the site's coordinates, and directions to it.
  */
 import { sitePhotoReady } from "../animation/site-photo.js";
-import { BLD, BLD_ROOT, bldRender, bldSave, setBLD, setBldSel } from "../builder/builder-ui.js";
-import { bldDerive } from "../builder/derive.js";
-import { bldDefault } from "../builder/model.js";
-import { bldFromOrk } from "../builder/ork-read.js";
-import { jclone } from "../core/helpers.js";
 import { store } from "../core/storage.js";
-import { D, L, units } from "../design/defaults.js";
-import { parseOrk } from "../files/openrocket-import.js";
-import { isOther, parseOther } from "../files/other-formats.js";
-import { setSource, SOURCE } from "../files/save.js";
-import { noteReopened, snapUpdate } from "../files/unsaved-changes.js";
-import { drawProfile, renderSeries } from "../ui/charts.js";
-import { setUnits } from "../ui/events.js";
+import { L } from "../design/defaults.js";
 import { showInfo } from "../ui/field-help.js";
 import { renderForms } from "../ui/forms.js";
 import { siteCur, siteMoved, siteRender } from "../ui/launch-sites.js";
 import { compass } from "../ui/results.js";
-import { changed, renderDragTable } from "../ui/state.js";
+import { changed } from "../ui/state.js";
 import { fmt, toDisp, uname } from "../ui/units.js";
 import { renderAloft, setAloftOpen } from "./winds-aloft.js";
 /* ---------- the weather forecast for the site: winds from the ground to about 100,000 ft ----------
@@ -814,46 +803,4 @@ export function start() {
     renderAloft();
     document.getElementById("aloftmsg").textContent = "";
   };
-  // the parts list behind the Rocket tab: kept between visits; rebuilt from the open file when an older version saved none
-  (function initBuilder() {
-    try {
-      setBLD(JSON.parse(localStorage.getItem("rfs-builder") || "null"));
-    } catch (e) {
-      setBLD(null);
-    }
-    if (!(BLD && BLD.stages && BLD.stages.length && BLD.settings)) {
-      setBLD(null);
-      if (SOURCE && SOURCE.text) {
-        try {
-          const isR = isOther(SOURCE),
-            r = isR ? parseOther(SOURCE.text, SOURCE.name) : parseOrk(SOURCE.text);
-          setBLD(bldFromOrk(isR ? r.orkXml : SOURCE.text, { ...r, rkt: isR }));
-          BLD.name = D.name || BLD.name;
-        } catch (e) {
-          setBLD(null);
-        }
-      }
-      if (!BLD) setBLD(bldDefault());
-      bldSave();
-    }
-    if (SOURCE && SOURCE.base && !SOURCE.base.M) setSource({ ...SOURCE, base: { ...SOURCE.base, M: jclone(BLD) } });
-    setBldSel(BLD_ROOT);
-    try {
-      bldDerive();
-    } catch (e) {}
-    snapUpdate();
-    bldRender();
-    noteReopened();
-  })();
-  setTimeout(renderDragTable, 0);
-  renderForms();
-  renderSeries();
-  setUnits(units);
-  document.getElementById("runbar").classList.add("stale");
-  document.querySelector("#runstat b").textContent = "Not run yet";
-  document.getElementById("runtime").textContent = "Set up your rocket, then tap Launch";
-  requestAnimationFrame(() => {
-    drawProfile();
-    renderDragTable();
-  });
 }

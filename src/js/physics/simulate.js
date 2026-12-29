@@ -37,14 +37,16 @@ import { coriolis, flightWind } from "./wind.js";
  * A motor's thrust curve as functions of time from ignition.
  * A cluster (m.members) adds each motor's thrust and mass, each starting at its own ignition delay.
  * @param {object} m motor: t (s) and F (N) thrust-curve points, totalMass and propMass (kg); or a cluster
+ * @param {number} [kT=1] its thrust against the curve's, from the grain's temperature: the burn is as much shorter
+ * @param {number} [kI=1] its impulse against the curve's
  * @returns {{tb:number, Itot:number, thrust:function(number):number, mass:function(number):number, peak:number}}
  *   burn time (s), total impulse (N·s), thrust (N) and motor mass (kg) at time t, and peak thrust (N). Propellant
  *   burns in proportion to the impulse delivered.
  */
-function motorModel(m) {
+function motorModel(m, kT = 1, kI = 1) {
   // a cluster: each motor's own thrust and burn, started at its own ignition time (an airstart starts later)
   if (m.members) {
-    const parts = m.members.map((e) => ({ mm: motorModel(e.m), n: e.n, d: Math.max(0, +e.d || 0) }));
+    const parts = m.members.map((e) => ({ mm: motorModel(e.m, kT, kI), n: e.n, d: Math.max(0, +e.d || 0) }));
     const tb = Math.max(...parts.map((p) => p.mm.tb + p.d)),
       Itot = parts.reduce((a, p) => a + p.n * p.mm.Itot, 0);
     return {
@@ -52,7 +54,7 @@ function motorModel(m) {
       Itot,
       thrust: (t) => parts.reduce((a, p) => a + p.n * p.mm.thrust(t - p.d), 0),
       mass: (t) => parts.reduce((a, p) => a + p.n * p.mm.mass(Math.max(0, t - p.d)), 0),
-      peak: Math.max(...m.F),
+      peak: Math.max(...m.F) * kT * kI,
     };
   }
   const tb = m.t[m.t.length - 1];
@@ -76,7 +78,15 @@ function motorModel(m) {
     return cum[i - 1] + ((t - m.t[i - 1]) * (m.F[i - 1] + Ft)) / 2;
   };
   const mass = (t) => m.totalMass - m.propMass * Math.min(1, impulse(t) / Itot);
-  return { tb, Itot, thrust, mass, peak: Math.max(...m.F) };
+  const peak = Math.max(...m.F);
+  if (kT === 1 && kI === 1) return { tb, Itot, thrust, mass, peak };
+  return {
+    tb: tb / kT,
+    Itot: Itot * kI,
+    thrust: (t) => kI * kT * thrust(kT * t),
+    mass: (t) => mass(kT * t),
+    peak: peak * kT * kI,
+  };
 }
 /**
  * Where the rocket's rail guides are, for rail friction: the aft guide's position and the gap to the front one.
@@ -166,25 +176,15 @@ export function simulate(D, L, m, mb, opts = {}) {
      burn shortens by 1/k, keeping the total impulse (temperature sensitivity of burn rate, Sutton & Biblarz) */
   const kT = Math.exp(0.002 * (L.motorDT || 0)),
     kI = L.impScale > 0 ? L.impScale : 1; // kI: motor-to-motor impulse variation (Monte Carlo)
-  const tempScale = (M) =>
-    kT === 1 && kI === 1
-      ? M
-      : {
-          ...M,
-          Itot: M.Itot * kI,
-          tb: M.tb / kT,
-          peak: M.peak * kT * kI,
-          thrust: (t) => kI * kT * M.thrust(kT * t),
-          mass: (t) => M.mass(kT * t),
-        };
-  let MS = tempScale(motorModel(m));
-  const MB = staged ? tempScale(motorModel(mb)) : null;
+  const burning = (x) => motorModel(x, kT, kI);
+  let MS = burning(m);
+  const MB = staged ? burning(mb) : null;
   /* three stages: the whole stack climbs on the first-stage motor, drops that stage at its burnout, and the booster lights
      midDelay later; from there it flies as a two-stage rocket, with every booster and sustainer time shifted by tOff */
   const mb1 = staged && isThree(D) ? (opts.mb1 !== undefined ? opts.mb1 : flightFirst(D)) : null,
     three = !!mb1,
     S1 = three ? { ...D, ...D.s1 } : null;
-  const M1 = three ? tempScale(motorModel(mb1)) : null,
+  const M1 = three ? burning(mb1) : null,
     t1Burn = three ? M1.tb : -1,
     tOff = three ? t1Burn + Math.max(0, D.midDelay || 0) : 0;
   // each lower stage separates its set delay after its motor burns out, or when the stage above lights, whichever comes first
@@ -233,7 +233,7 @@ export function simulate(D, L, m, mb, opts = {}) {
         const mot = (D.extraMotors || [])
           .filter((e) => e && e.sb === b.i && findMotor(e.id))
           .map((e) => ({
-            mm: tempScale(motorModel(findMotor(e.id))),
+            mm: burning(findMotor(e.id)),
             n: e.n || 1,
             d: +e.d || 0,
             ej: e.sbEj ?? e.ej,
@@ -275,6 +275,22 @@ export function simulate(D, L, m, mb, opts = {}) {
         ? D.dryMass + m.totalMass + D.bDryMass + mbm(t)
         : D.dryMass + (ignOK ? MS.mass(t - tIgn) : m.totalMass);
   const mass = (t) => (SB.length ? mass0(t) - sbMass(t) : mass0(t));
+  // propellant burned in the next h seconds by what is attached at t (not a stage dropped meanwhile)
+  const burnt = (t, h) =>
+    stack1(t)
+      ? M1.mass(t) - M1.mass(t + h)
+      : stack(t)
+        ? mbm(t) - mbm(t + h)
+        : (ignOK ? MS.mass(t - tIgn) - MS.mass(t + h - tIgn) : 0) -
+          sbOff(t).reduce(
+            (a, b) =>
+              a +
+              b.mot.reduce(
+                (q, x) => q + x.n * (x.mm.mass(Math.max(0, t - x.d)) - x.mm.mass(Math.max(0, t + h - x.d))),
+                0,
+              ),
+            0,
+          );
   const nozzleAt = (t) =>
     stack1(t)
       ? t < M1.tb
@@ -312,7 +328,9 @@ export function simulate(D, L, m, mb, opts = {}) {
   const th = (L.angle * Math.PI) / 180,
     windVec = flightWind(L);
   // axes: x downwind, y to the left of downwind, z up. The rail leans upwind, or toward a set compass direction.
-  const relAz = ((L.railMode === "fixed" ? (L.railDir || 0) - ((L.windDir ?? 270) + 180) : 180) * Math.PI) / 180;
+  const relAz =
+    (((L.railMode === "fixed" ? (L.railDir || 0) - ((L.windDir ?? 270) + 180) : 180) + (L.railOff || 0)) * Math.PI) /
+    180; // railOff: a dispersion flight's error in where the rail leans
   const rx = Math.sin(th) * Math.cos(relAz),
     ry = -Math.sin(th) * Math.sin(relAz),
     rz = Math.cos(th);
@@ -431,7 +449,7 @@ export function simulate(D, L, m, mb, opts = {}) {
     }
     const M = it.reduce((a, p) => a + p[0], 0),
       cg = it.reduce((a, p) => a + p[0] * p[1], 0) / M;
-    const mdot = Math.max(0, (mass(t) - mass(t + 0.005)) / 0.005);
+    const mdot = Math.max(0, burnt(t, 0.005) / 0.005);
     return {
       cg,
       I: it.reduce((a, p) => a + p[2] + p[0] * (p[1] - cg) ** 2, 0),
@@ -441,7 +459,7 @@ export function simulate(D, L, m, mb, opts = {}) {
   }
   /* roll (the sixth degree of freedom): fin cant drives it, the fins' own sweep through the air damps it,
      and the spin's angular momentum couples into pitch and yaw (gyroscopic precession) */
-  const airRoll = (I, m0, R) => (I > 0 ? I : m0 * 0.5 * R * R); // without the parts list: a thin-walled tube's worth
+  const airRoll = (I, m0, R) => (I > 0 ? I : m0 * 0.5 * R * R); // without the parts list: a solid cylinder's worth
   const IxxS = airRoll(D.rollInertia, D.dryMass, Gs.R),
     IxxB = staged ? airRoll(D.bRollInertia, D.bDryMass, D.bDiameter / 2) : 0,
     IxxC = three ? airRoll(S1.bRollInertia, S1.bDryMass, S1.bDiameter / 2) : 0;
@@ -1042,6 +1060,8 @@ export function simulate(D, L, m, mb, opts = {}) {
           const aoa =
             (Math.acos(Math.max(-1, Math.min(1, (s[6] * vrx + s[7] * vry + s[8] * vz) / vrr))) * 180) / Math.PI;
           st.maxAoA = Math.max(st.maxAoA || 0, aoa);
+          // as the wind meets it leaving the rail, before it has turned into it
+          if (st.offRailT != null && t <= st.offRailT + 1) st.exitAoA = Math.max(st.exitAoA || 0, aoa);
         }
       }
     }
@@ -1601,7 +1621,7 @@ function flyBooster(D, L, mb, start, windVec, out, key = "b") {
       dx = vr > 1e-6 ? vrx / vr : 0,
       dy = vr > 1e-6 ? vry / vr : 0,
       dz = vr > 1e-6 ? vz / vr : 0;
-    const gz = g * (6371000 / (6371000 + Math.max(z, 0))) ** 2;
+    const gz = g * (6371000 / (6371000 + (L.elev || 0) + Math.max(z, 0))) ** 2;
     return [
       vx,
       vz,

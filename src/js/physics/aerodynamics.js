@@ -10,12 +10,12 @@
 import { FIN_SWEEP_N, finSweepRatio, finWaveK } from "../core/units-and-fin-edges.js";
 import { finWave3D, heatCoef, vanDriestRatio, VD_R, wallThermal } from "./drag-model.js";
 import { bodyPressures } from "./flow-picture.js";
-import { noseR, noseSpec, noseTip } from "./geometry.js";
+import { finPieces, noseR, noseSpec, noseTip } from "./geometry.js";
 import { noseTableCd } from "./nose-tables.js";
 /* ---------- aerodynamics: component drag buildup from the published aerospace literature (zero angle of attack) ----------
    Skin friction: Prandtl–Schlichting turbulent flat-plate law, boundary layer turbulent from the tip (Schlichting, Boundary-Layer Theory),
      fully rough plate law (White, Viscous Fluid Flow) blended in by roughness Reynolds number between Nikuradse's smooth (k+≈5)
-     and fully rough (k+≈70) limits, compressibility factor (1+0.144M²)^-0.65 (adiabatic-wall approximation).
+     and fully rough (k+≈70) limits, compressibility by Van Driest II at the skin's temperature (drag-model.js).
    Form factors: Hoerner, Fluid-Dynamic Drag (1965) — bodies 1+1.5(d/l)^1.5+7(d/l)^3, fin sections 1+2(t/c)+60(t/c)^4.
    Forebody pressure drag below the critical Mach number: Hoerner's shoulder-angle rule, 0.8·sin²(shoulder angle).
    Transonic and supersonic nose drag: free-flight and wind-tunnel measurements in NASA TR R-100 (Stoney, 1961), figs. 11–12.
@@ -1357,7 +1357,7 @@ export function bodySegments(D) {
     Ln = Math.min(D.noseLen, L),
     ns = noseSpec(D);
   const tl = Math.max(0, Math.min(D.tailLen || 0, L - Ln)),
-    Rt = tl > 0 ? Math.max(0, (D.tailDia || D.diameter) / 2) : R;
+    Rt = tl > 0 ? Math.max(0, (D.tailDia ?? D.diameter) / 2) : R;
   const segs = [{ kind: "nose", x: 0, len: Ln, r1: 0, r2: R, shape: ns.shape, param: ns.param }];
   if (L - Ln - tl > 0) segs.push({ kind: "tube", x: Ln, len: L - Ln - tl, r1: R, r2: R });
   if (tl > 0) segs.push({ kind: "trans", x: L - tl, len: tl, r1: R, r2: Rt, shape: "conical", param: 0 });
@@ -1468,8 +1468,8 @@ export function finOutline(f) {
 }
 /**
  * A fin's geometric properties from its outline, by thin spanwise strips: exact for any shape (a trapezoid gives
- * Barrowman's closed forms). Sweep angles are strip averages of the local mid-chord and leading-edge slopes (Barrowman
- * 1967, applied strip by strip to any outline).
+ * Barrowman's closed forms). Only solid chord counts: a notch or a slot adds no area or lift. Sweep angles are strip
+ * averages of the local mid-chord and leading-edge slopes (Barrowman 1967, applied strip by strip to any outline).
  * @param {object} f fin set
  * @returns {{area:number, span:number, mac:number, xcp:number, cnX:number, edgeH:number, yMac:number, I1:number,
  *   I2:number}|null} area (m²), span, mean aerodynamic chord, the quarter-MAC point from the root leading edge (Barrowman's
@@ -1481,18 +1481,8 @@ export function finGeom(f) {
     span = Math.max(...ol.map((p) => p[1])),
     N = 240;
   const cut = (y) => {
-    let lo = Infinity,
-      hi = -Infinity;
-    for (let i = 0; i < ol.length; i++) {
-      const [xa, ya] = ol[i],
-        [xb, yb] = ol[(i + 1) % ol.length];
-      if ((ya - y) * (yb - y) <= 0 && ya !== yb) {
-        const xx = xa + ((y - ya) / (yb - ya)) * (xb - xa);
-        lo = Math.min(lo, xx);
-        hi = Math.max(hi, xx);
-      }
-    }
-    return hi >= lo ? [lo, hi] : null;
+    const P = finPieces(ol, y);
+    return P.length ? [P[0][0], P[P.length - 1][1], P] : null;
   };
   let A = 0,
     C2 = 0,
@@ -1519,13 +1509,15 @@ export function finGeom(f) {
       const ym = (k + 0.5) * dy,
         cm = cut(ym);
       if (cm) {
-        const ch = cm[1] - cm[0];
-        A += ch * dy;
-        C2 += ch * ch * dy;
-        QC += ch * (cm[0] + ch / 4) * dy;
-        C2y += ch * ch * ym * dy;
-        I1 += ch * ym * dy;
-        I2 += ch * ym * ym * dy;
+        for (const [x0, x1] of cm[2]) {
+          const ch = x1 - x0;
+          A += ch * dy;
+          C2 += ch * ch * dy;
+          QC += ch * (x0 + ch / 4) * dy;
+          C2y += ch * ch * ym * dy;
+          I1 += ch * ym * dy;
+          I2 += ch * ym * ym * dy;
+        }
       }
     }
     prev = c;

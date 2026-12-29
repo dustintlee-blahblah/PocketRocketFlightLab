@@ -63,6 +63,20 @@ export function unflipNoses(doc) {
   }
 }
 /**
+ * The weight, CG and length of a design's stages together, as parseOrk reads them, without asking for a design that
+ * could fly (a payload stage has no fins).
+ * @param {Document} doc the design, as an XML document
+ * @returns {{m:number, cg:number, len:number}} kg, and m from the nose tip
+ */
+export function orkWeight(doc) {
+  const rocket = doc.getElementsByTagName("rocket")[0],
+    { cfg, offStages } = orkConfig(doc, rocket, {}),
+    rd = orkReading(rocket, cfg, offStages, []);
+  orkReadStages(rd);
+  orkStaging(rd);
+  return { m: rd.totalMass, cg: rd.totalMass > 0 ? rd.moment / rd.totalMass : 0, len: rd.cursor };
+}
+/**
  * Reads an OpenRocket design.
  * @param {string} xml the design XML
  * @param {{offIds:string[]}} [opts] offIds: the ids of stages switched off (the builder passes them, since its own

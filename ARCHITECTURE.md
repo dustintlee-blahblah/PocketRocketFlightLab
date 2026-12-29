@@ -16,14 +16,14 @@ version and, wrapped in an Android WebView, the Android app.
   finds exports nothing uses.
 - **Loading a module only defines things.** A module's top level holds functions, classes and constants that need
   nothing from outside it. What it does when the app opens (wiring up buttons, reading saved settings, the first
-  drawing) is in its exported `start()`. `src/js/main.js` imports every module, then calls the `start()`s in a fixed
+  drawing) is in its exported `start()`. `src/js/main.js` imports every module that has one, then calls the `start()`s in a fixed
   order, the order the start-up depends on. Keep it that way: a top-level statement that calls into another module
   could run before that module is ready.
 - **Shared state.** A few variables are shared across modules: the design `D`, the conditions `L`, the builder's
   `BLD`, the last run `lastSim`, the chosen motors and so on. Other modules read them through their imports (always
   the current value) and change them with the setter their module exports (`setD(...)`, `setLastSim(...)`), since an
   imported name can't be assigned. Objects like `D` and `L` are also changed in place.
-- **`window.__pr`** is a live view of every module's exports, for the tests and the browser console. The tests open
+- **`window.__pr`** is a live view of the exports of the modules `main.js` lists, for the tests and the browser console. The tests open
   the page with `window.PR_EXPOSE` set, which also makes each of them a global.
 - **Moving code between modules.** `tools/move-code.js` moves declarations (with their comments) from one module to
   another, and `tools/relink.js` then rewrites every module's imports and exports from what it uses. `npm run lint`
@@ -56,7 +56,9 @@ change. Opening a file goes the other way: `loadDesignXml()` (`files/open-file.j
 Saving writes `BLD` as OpenRocket XML (`builder/ork-export.js`) merged into the original file so that what the app
 doesn't edit is kept (`builder/ork-merge.js`).
 
-Settings, the current design and conditions are kept in `localStorage` (`core/storage.js`); recently opened files in
+Settings, the current design and conditions are kept in `localStorage` (`core/storage.js`), with a second copy of the
+latest changes in IndexedDB for when the app is closed by force before the browser has written them; a design file too big
+for `localStorage` is kept there too; recently opened files in
 IndexedDB (`files/recent.js`).
 
 ## What happens when you tap Launch
@@ -115,20 +117,20 @@ computed. In outline (AERODYNAMICS.md has every term, its source at each speed, 
   (`crossK`: by crossflow Mach number and length; 1.1 until build 355). It moves the CP forward as the rocket tilts;
   the static CP includes it at a typical 2°.
 - Five or more fins at one station shield each other (factors as OpenRocket uses: 5 fins 0.948 ... more than 8, 0.75).
-- `CP_UNC` (2.3% of body length) is the model's measured error against the Arcas data; it gives the margin's
+- `CP_UNC` (3.8% of body length) is the model's measured error against nine finned rockets; it gives the margin's
   uncertainty range.
 
 **Drag (zero angle of attack, built up by component)**
 
 - Skin friction: Prandtl–Schlichting turbulent flat plate, rough-wall law blended in by roughness Reynolds number,
-  compressibility correction. Form factors from Hoerner (Fluid-Dynamic Drag).
-- Nose pressure drag: Hoerner's shoulder-angle rule below the critical Mach number; NASA TR R-100 measurements through
-  the transonic and supersonic range. Flares and shoulders above Mach 1: Bonney's cone correlation (via Fleeman).
+  Van Driest II for the air's compressibility at the skin's own temperature. Form factors from Hoerner (Fluid-Dynamic Drag).
+- Nose pressure drag: Hoerner's shoulder-angle rule below the critical Mach number; above it, tables from CFD runs for the
+  usual shapes and lengths (`physics/nose-tables.js`) and NASA TR R-100's measurements for the rest. Flares and shoulders above Mach 1: Bonney's cone correlation (via Fleeman).
   A rounded nose tip (`tipCapCd()`) costs nothing below Mach 0.8 and rises to modified Newtonian theory over its
   frontal area by Mach 1.3, with the sharp nose's drag over the rest, as DATCOM builds a spherically blunted cone.
-- Base drag: Fleeman's correlation below Mach 0.95; above Mach 1.2, the measured base pressure in NACA TN 3819 (Love):
-  bodies of revolution, the effect of a boattail and of fins at the base, and two-dimensional fin trailing edges; less
-  the motor nozzle's exit area during the burn. See [AERODYNAMICS.md](AERODYNAMICS.md).
+- Base drag: the base pressure measured in flight in NASA TR R-100 to Mach 2 and in NACA TN 3819 (Love) above, which
+  also gives the effect of fins at the base and two-dimensional fin trailing edges; less the motor nozzle's exit area
+  during the burn. See [AERODYNAMICS.md](AERODYNAMICS.md).
 - Boattail separation (Hoerner), fin edges (stagnation pressure, Newtonian and Ackeret wave drag by edge type; blunt
   trailing edges below Mach 1 with Hoerner's two-dimensional base drag, 0.135/∛C_f from each fin's own friction), launch
   lugs and rail buttons (Hoerner protuberance drag), tumbling (Allen–Perkins crossflow).
@@ -178,6 +180,10 @@ computed. In outline (AERODYNAMICS.md has every term, its source at each speed, 
 - **Weather** (`weather/`): the forecast for the site and winds aloft.
 - **Report** (`report/pdf-report.js`): the PDF flight report (jsPDF) and file downloads on each platform.
 - **Animation** (`animation/`): the flight replayed as a side view, and its video export.
+- **Boxes** (`ui/dialogs.js`): every pop-up is on one list. From it come the phone's Back button (`window.prBack`),
+  Escape, and the keyboard's focus going into a box, staying there and coming back. A new box is added to that list.
+- **Opening the app** (`core/reopen.js`): the rocket left open last time, and the screens drawn for it.
+- **Saving on Android** (`files/android-save.js`): waits for the phone to say a file was written, or the save cancelled.
 
 ## Reading the code: names and landmarks
 
@@ -207,25 +213,25 @@ where they are read.
 
 Functions and variables of one feature share a prefix, which also tells you the folder:
 
-| Prefix             | Feature                                                                | Where                           |
-| ------------------ | ---------------------------------------------------------------------- | ------------------------------- |
-| `bld`              | the rocket builder (`bldNew`, `bldFields`, `bldRender`, `bldToOrk`...) | `builder/`                      |
-| `fl`               | the flight log (`flList`, `flFit`, `flOpen`...)                        | `flightlog/flight-log.js`       |
-| `cal`              | drag calibration                                                       | `flightlog/drag-calibration.js` |
-| `alt`              | altimeter files and the altimeter list                                 | `flightlog/`                    |
-| `fc`               | Flight vs prediction                                                   | `flightlog/flight-compare.js`   |
-| `rec`              | the Recovery Plan                                                      | `recovery/recovery-plan.js`     |
-| `md`               | motor delays and the motor configuration picker                        | `ui/motor-delay.js`             |
-| `mc`               | landing dispersion (Monte Carlo)                                       | `physics/monte-carlo.js`        |
-| `wt`               | the Wind Tunnel                                                        | `ui/wind-tunnel.js`             |
-| `wx`               | the weather forecast                                                   | `weather/forecast.js`           |
-| `site`             | saved launch sites                                                     | `ui/launch-sites.js`            |
-| `anim`             | the flight animation                                                   | `animation/`                    |
-| `bp`               | black powder (ejection charges)                                        | `recovery/ejection-charge.js`   |
-| `rso`              | the RSO checklist                                                      | `ui/rso-checklist.js`           |
-| `pr`               | app-wide helpers reachable from anywhere (`prToast`)                   | `files/save.js`                 |
-| `render…`, `draw…` | put HTML on the page; paint a canvas                                   | throughout                      |
-| `set…`             | the setter for a shared variable (`setD`, `setLastSim`)                | beside the variable             |
+| Prefix             | Feature                                                                | Where                                         |
+| ------------------ | ---------------------------------------------------------------------- | --------------------------------------------- |
+| `bld`              | the rocket builder (`bldNew`, `bldFields`, `bldRender`, `bldToOrk`...) | `builder/`                                    |
+| `fl`               | the flight log (`flList`, `flFit`, `flOpen`...)                        | `flightlog/flight-log.js`                     |
+| `cal`              | drag calibration                                                       | `flightlog/drag-calibration.js`               |
+| `alt`              | altimeter files and the altimeter list                                 | `flightlog/`                                  |
+| `fc`               | Flight vs prediction                                                   | `flightlog/flight-compare.js`                 |
+| `rec`              | the Recovery Plan                                                      | `recovery/recovery-plan.js`                   |
+| `md`               | motor delays and the motor configuration picker                        | `ui/motor-delay.js`                           |
+| `mc`               | landing dispersion (Monte Carlo): the flights, and their map and tiles | `physics/monte-carlo.js`, `ui/landing-map.js` |
+| `wt`               | the Wind Tunnel                                                        | `ui/wind-tunnel.js`                           |
+| `wx`               | the weather forecast                                                   | `weather/forecast.js`                         |
+| `site`             | saved launch sites                                                     | `ui/launch-sites.js`                          |
+| `anim`             | the flight animation                                                   | `animation/`                                  |
+| `bp`               | black powder (ejection charges)                                        | `recovery/ejection-charge.js`                 |
+| `rso`              | the RSO checklist                                                      | `ui/rso-checklist.js`                         |
+| `pr`               | app-wide helpers reachable from anywhere (`prToast`)                   | `files/save.js`                               |
+| `render…`, `draw…` | put HTML on the page; paint a canvas                                   | throughout                                    |
+| `set…`             | the setter for a shared variable (`setD`, `setLastSim`)                | beside the variable                           |
 
 ### Conventions
 
@@ -242,7 +248,7 @@ Functions and variables of one feature share a prefix, which also tells you the 
 
 ### Inside the largest functions
 
-Four functions are long because each is one job done in a fixed order, sharing a lot of working state. They are built
+About ten functions are longer than 400 lines, the longest of them because each is one job done in a fixed order, sharing a lot of working state. They are built
 from named inner steps; read them by these landmarks.
 
 **`simulate()`** (`physics/simulate.js`): set-up first (the motors' thrust and mass models `MS` and `MB`, staging times,

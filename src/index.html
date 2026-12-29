@@ -33,7 +33,7 @@
   window.prColors=function(main,acc){
     const root=document.documentElement.style, dark=isDark(), W=[255,255,255], K=[0,0,0];
     const m=hx(main);
-    if(m){const c=dark?mix(m,W,0.18):m;root.setProperty("--accent",rgb(c));root.setProperty("--accent-ink",lum(c)>0.4?"#141414":"#FFFFFF");root.setProperty("--splash-accent",rgb(mix(m,W,0.12)));}
+    if(m){const c=dark?mix(m,W,0.18):m;root.setProperty("--accent",rgb(c));root.setProperty("--accent-ink",lum(c)>0.18?"#141414":"#FFFFFF");root.setProperty("--splash-accent",rgb(mix(m,W,0.12)));}
     else["--accent","--accent-ink","--splash-accent"].forEach(v=>root.removeProperty(v));
     window.PR_ACCENT=m?{hex:main,rgb:m}:null;
     const a=hx(acc);
@@ -46,6 +46,20 @@
   try{window.prColors(JSON.parse(localStorage.getItem("rfs-accent")||"null"),JSON.parse(localStorage.getItem("rfs-accent2")||"null"));}catch(e){}
 })();
 </script>
+<script>/* a browser from before 2022 can't open design files, and may not run the app at all: say so instead of doing nothing */
+(function(){
+  try{new DecompressionStream("deflate-raw");return;}catch(e){}
+  window.addEventListener("load",function(){
+    if(document.getElementById("pwaold"))return;
+    var android=!!window.PocketRocketApp,d=document.createElement("div");
+    d.id="oldbrowser";
+    d.setAttribute("role","alert");
+    d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#15202A;color:#fff;padding:18px 20px 28px;font:16px/1.45 system-ui,sans-serif";
+    d.textContent=android?"This phone's Android System WebView is too old for Pocket Rocket Flight Lab, so parts of it won't work. Update Android System WebView and Chrome in the Play Store, then open the app again.":"This browser is too old for Pocket Rocket Flight Lab, so parts of it won't work. Update it, then open this page again.";
+    d.onclick=function(){d.parentNode.removeChild(d);};
+    document.body.appendChild(d);
+  });
+})();</script>
 <script>/* start with no rocket loaded, unless this is a reload within the same session or the rocket open last time has unsaved changes */
 try{if(sessionStorage.getItem("rfs-active")!=="1"){if(localStorage.getItem("rfs-unsaved")==="1"){sessionStorage.setItem("rfs-active","1");window.PR_REOPENED=true;}else document.documentElement.classList.add("nodesign");}}catch(e){document.documentElement.classList.add("nodesign");}</script>
 
@@ -102,7 +116,7 @@ try{if(sessionStorage.getItem("rfs-active")!=="1"){if(localStorage.getItem("rfs-
           <button type="button" class="sw" data-main="#2B6CB0" style="--c:#2B6CB0" aria-label="Blue"></button>
           <button type="button" class="sw" data-main="#6B46C1" style="--c:#6B46C1" aria-label="Purple"></button>
           <button type="button" class="sw" data-main="#B83280" style="--c:#B83280" aria-label="Pink"></button>
-          <label class="sw swcustom" aria-label="Pick any color" title="Pick any color"><input type="color" id="s-main"></label>
+          <label class="sw swcustom" aria-label="Pick any color" title="Pick any color"><input type="color" id="s-main" aria-label="Pick any main color"></label>
         </div></div>
         <div class="setcol"><span>Accent color</span><div class="swatches" role="group" aria-label="Accent color">
           <button type="button" class="sw" data-acc="" style="--c:#8FCBEB" aria-label="Light blue (default)"></button>
@@ -113,7 +127,7 @@ try{if(sessionStorage.getItem("rfs-active")!=="1"){if(localStorage.getItem("rfs-
           <button type="button" class="sw" data-acc="#D6BCFA" style="--c:#D6BCFA" aria-label="Lavender"></button>
           <button type="button" class="sw" data-acc="#CBD5E0" style="--c:#CBD5E0" aria-label="Silver"></button>
           <button type="button" class="sw" data-acc="#2D3748" style="--c:#2D3748" aria-label="Charcoal"></button>
-          <label class="sw swcustom" aria-label="Pick any color" title="Pick any color"><input type="color" id="s-acc"></label>
+          <label class="sw swcustom" aria-label="Pick any color" title="Pick any color"><input type="color" id="s-acc" aria-label="Pick any accent color"></label>
         </div></div>
         <button type="button" class="linkbtn setreset" id="s-colreset">Reset to the default colors</button>
       </div>
@@ -132,14 +146,14 @@ try{if(sessionStorage.getItem("rfs-active")!=="1"){if(localStorage.getItem("rfs-
   <div class="livery" aria-hidden="true"></div>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" id="t-rocket" aria-selected="true">Rocket</button>
-    <button role="tab" id="t-motor" aria-selected="false">Motor</button>
-    <button role="tab" id="t-flight" aria-selected="false">Range</button>
-    <button role="tab" id="t-results" aria-selected="false">Results</button>
+    <button role="tab" id="t-rocket" aria-controls="v-rocket" aria-selected="true">Rocket</button>
+    <button role="tab" id="t-motor" aria-controls="v-motor" aria-selected="false">Motor</button>
+    <button role="tab" id="t-flight" aria-controls="v-flight" aria-selected="false">Range</button>
+    <button role="tab" id="t-results" aria-controls="v-results" aria-selected="false">Results</button>
   </nav>
 
   <!-- RESULTS -->
-  <section class="view" id="v-results" hidden>
+  <section class="view" id="v-results" role="tabpanel" aria-labelledby="t-results" hidden>
     <div class="panel">
       <p class="eyebrow" id="apoeyebrow">Predicted true apogee, above ground</p>
       <div class="hero">
@@ -251,7 +265,7 @@ Formula: reading × (273.15 + °C) ÷ 288.15, with the temperature in whole degr
   </section>
 
   <!-- FLIGHT -->
-  <section class="view" id="v-flight" hidden>
+  <section class="view" id="v-flight" role="tabpanel" aria-labelledby="t-flight" hidden>
     <div class="panel" id="sitepanel">
       <h2>Launch site<button class="ib" type="button" data-title="Launch site" data-info="Keep the settings that belong to a field under the field's name, then choose it from Saved sites next time. To add a field, tap Manage, then Add site. With a connection, its field elevation is looked up from its coordinates, anywhere in the world; enter the club’s own figure if you have one. Change a site's settings here and tap Save Changes to keep them with it. Manage also renames and deletes sites, and exports them all to a file or imports them from one (to back them up, or take them to another device). A site keeps everything in this section (coordinates, field elevation, waiver ceiling, recovery area and the rest of the Range settings) plus the rail length, angle and lean and the safety cone from Launch pad.\n\nChoosing a site doesn't change today's weather, and opening another rocket keeps the chosen site.">i</button></h2>
       <div class="sitegrid" style="margin-bottom:12px">
@@ -308,7 +322,7 @@ Formula: reading × (273.15 + °C) ÷ 288.15, with the temperature in whole degr
   </section>
 
   <!-- ROCKET -->
-  <section class="view" id="v-rocket">
+  <section class="view" id="v-rocket" role="tabpanel" aria-labelledby="t-rocket">
     <div class="panel welcome" id="welcome">
       <h2>Get started</h2>
       <p class="note">Predict how high your rocket will fly, where it will land, and whether it's ready for the pad. Choose how to start:</p>
@@ -396,7 +410,7 @@ Formula: reading × (273.15 + °C) ÷ 288.15, with the temperature in whole degr
   </section>
 
   <!-- MOTORS -->
-  <section class="view" id="v-motor" hidden>
+  <section class="view" id="v-motor" role="tabpanel" aria-labelledby="t-motor" hidden>
     <div class="sidecol"><div class="panel" id="mtargetp" hidden>
       <p class="eyebrow">Choosing a motor for</p>
       <div class="seg" id="mtarget" role="group" aria-label="Stage"></div>
@@ -681,6 +695,8 @@ The size stays with this motor: it is saved in the design file, and choosing ano
       <p>The built-in motors are every motor in OpenRocket's motor database (1,126 motors from 27 makers): the curves published on ThrustCurve.org, about half of them from motor certification tests and the rest from makers and flyers, and the older motors in the RASAero motor list. Where a motor has more than one curve, the one closest to its certified figures is used, certification curves first. Entries found to be wrong are corrected from makers’ data sheets and certification test results. Other motors can be loaded from .eng, .rse or .zip files. <a href="https://www.thrustcurve.org/" target="_blank" rel="noopener">thrustcurve.org</a></p>
       <h3>Parts library</h3>
       <p>The builder’s parts library (about 3,700 body tubes, nose cones, transitions, couplers, rings, bulkheads, launch lugs, parachutes and streamers from 19 makers) is built from the openrocket-database project, © 2014–2022 Dave Cook, Apache License 2.0, and from the sizes, weights, drag coefficients and descent ratings that Fruity Chutes, Rocketman, Spherachutes, b2 Rocketry and Top Flight Recovery publish for their parachutes. Sizes and weights are the makers’ published or measured figures and can be wrong; check a part against the one in your hand. Makers’ names and part numbers belong to their makers, who are not affiliated with this app. <a href="https://github.com/dbcook/openrocket-database" target="_blank" rel="noopener">github.com/dbcook/openrocket-database</a></p>
+      <h3>CAD export</h3>
+      <p>Export CAD is built with Open CASCADE Technology (© Open CASCADE SAS and others, GNU LGPL 2.1 with the Open CASCADE Exception), replicad (© QuaroTech Sàrl, MIT License) and Emscripten (MIT License), in a file of its own, step-kernel.js, which can be replaced with a rebuilt one.</p>
       <h3>Launch site photo and terrain</h3>
       <p>The 3D flight view shows a photo of the launch site on the real shape of its land. They are fetched once for a site, about 1 to 4 MB, and kept on this device for use without a connection; untick Site photo in the 3D view to do without them. To get them the app sends the site’s coordinates to the services below, and nothing else about you or your rocket. There are none within about 6° of the poles. The flight itself is still flown over level ground at the pad’s height: near the ground the 3D picture eases it onto the land’s own height.</p>
       <p>In the United States the ground photo in the 3D flight animation is from the U.S. Geological Survey’s imagery service (The National Map), and the shape of the land under it from the USGS 3D Elevation Program, which also covers Canada and Mexico. Map services and data available from U.S. Geological Survey, National Geospatial Program.</p>

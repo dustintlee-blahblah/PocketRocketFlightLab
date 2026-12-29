@@ -24,7 +24,7 @@ import { flAll, flId, flKey, flList, flMotorName, flSaveAll, setFlNow } from "..
 import { zipData, zipEntries } from "../flightlog/xlsx.js";
 import { findMotor, flightBoost, flightMotor } from "../motors/clusters.js";
 import { aero, cdParts } from "../physics/aerodynamics.js";
-import { atmosphere } from "../physics/atmosphere.js";
+import { atmosphere, stdPressure } from "../physics/atmosphere.js";
 import { nozzleEstimate, simulate } from "../physics/simulate.js";
 import { isThree, stackDesign, stackDesign3 } from "../physics/staging.js";
 import { BP_ORK, FIN_ORK, LAUNCH_ORK, STATE_ORK } from "../recovery/ejection-charge.js";
@@ -297,7 +297,7 @@ function simOrkAdd(xml, R, cfg) {
     const at = add(c, "atmosphere");
     at.setAttribute("model", "extendedisa");
     add(at, "basetemperature", simN(L.tempC + 273.15));
-    add(at, "basepressure", simN(101325 * Math.pow(Math.max(1 - 2.25577e-5 * L.elev, 0.01), 5.25588)));
+    add(at, "basepressure", simN(stdPressure(L.elev)));
     if (!kid(c, "timestep")) add(c, "timestep", "0.05");
     if (!kid(c, "maxtime")) add(c, "maxtime", "1200");
   }
@@ -424,25 +424,28 @@ export function rktExportInfo() {
     atm = atmosphere(L, 0),
     own = (Dx) => cdParts(aero({ ...Dx, cdCurve: null, cdOverride: 0 }), 0.3 * atm.a, atm).cd,
     cd = on.some(Boolean) ? frames.map((Dx, i) => (!Dx ? 0 : on[i] ? St[keys[i]] : own(Dx))) : null;
-  const eng = (m, o) =>
-    m
-      ? [
-          {
-            // RockSim lists a motor under its full designation (H148R, not H148), without ThrustCurve's "HP-" in
-            // front or "/L" after it (G79W, not G79W/L; I140W, not HP-I140W)
-            code: String(m.name || m.cn || "")
-              .replace(/^HP-/i, "")
-              .replace(/\/L$/i, ""),
-            mfg: RKT_MFG[m.brand] || m.brand || m.mfr || "",
-            count: 1,
-            ignDelay: o.ign || 0,
-            // RockSim's ejection delay fires the motor's charge: on a booster that is what separates the stage above
-            // it (RockSim will not stage without one), on the top stage the recovery charge; below zero is plugged
-            ejDelay: !o.top ? 0 : D.deployMode === "motor" ? D.deployDelay || 0 : -1,
-            overhang: o.overhang || 0,
-          },
-        ]
-      : [];
+  const eng = (m, o, extras) => {
+    const one = (mo, n, d, ej) => ({
+      // RockSim lists a motor under its full designation (H148R, not H148), without ThrustCurve's "HP-" in
+      // front or "/L" after it (G79W, not G79W/L; I140W, not HP-I140W)
+      code: String(mo.name || mo.cn || "")
+        .replace(/^HP-/i, "")
+        .replace(/\/L$/i, ""),
+      mfg: RKT_MFG[mo.brand] || mo.brand || mo.mfr || "",
+      dia: mo.dia,
+      count: n,
+      ignDelay: (o.ign || 0) + (d || 0),
+      // RockSim's ejection delay fires the motor's charge: on a booster that is what separates the stage above
+      // it (RockSim will not stage without one), on the top stage the recovery charge; below zero is plugged
+      ejDelay: !o.top ? 0 : D.deployMode === "motor" ? (ej ?? -1) : -1,
+      overhang: o.overhang || 0,
+    });
+    return [
+      ...(m && !o.off ? [one(m, 1, o.d, D.ejDelay)] : []),
+      // the rest of a cluster, and the side boosters' motors
+      ...(extras || []).filter((e) => e && findMotor(e.id)).map((e) => one(findMotor(e.id), e.n || 1, e.d, e.ej)),
+    ];
+  };
   const m = findMotor(motorId),
     mb = D.twoStage ? findMotor(boostId) : null,
     m1 = isThree(D) ? findMotor(firstId) : null;
@@ -461,9 +464,22 @@ export function rktExportInfo() {
       pressure: L.pressure,
       turb: L.turb,
       engines: [
-        eng(m, { top: true, ign: D.twoStage ? D.stageDelay : 0, overhang: D.motorOverhang }),
-        eng(mb, { ign: isThree(D) ? D.midDelay : 0, overhang: D.bMotorOverhang ?? D.motorOverhang }),
-        eng(m1, { overhang: D.s1 ? (D.s1.bMotorOverhang ?? D.motorOverhang) : 0 }),
+        eng(
+          m,
+          { top: true, ign: D.twoStage ? D.stageDelay : 0, overhang: D.motorOverhang, off: D.mainOff, d: D.mainDelay },
+          D.extraMotors,
+        ),
+        eng(
+          mb,
+          {
+            ign: isThree(D) ? D.midDelay : 0,
+            overhang: D.bMotorOverhang ?? D.motorOverhang,
+            off: D.bMainOff,
+            d: D.bMainDelay,
+          },
+          D.bExtraMotors,
+        ),
+        eng(m1, { overhang: D.s1 ? (D.s1.bMotorOverhang ?? D.motorOverhang) : 0 }, D.s1ExtraMotors),
       ],
     },
   };

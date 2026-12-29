@@ -18,6 +18,7 @@ import { finTeEdge } from "../core/units-and-fin-edges.js";
 import { allMotors } from "../design/defaults.js";
 import { finishNear } from "../files/ork-parts.js";
 import { findMotor } from "../motors/clusters.js";
+import { stdPressure } from "../physics/atmosphere.js";
 /* ---------- the .ork file ---------- */
 /**
  * The motor type OpenRocket uses to find a motor along with its name: single-use, reload or hybrid.
@@ -106,6 +107,13 @@ export function bldToOrk(model, L, opts = {}) {
   const cat = (k) =>
     k.cat && k.cat.pn ? `<prflmaker>${e(k.cat.mk || "")}</prflmaker><prflpartno>${e(k.cat.pn)}</prflpartno>` : "";
   /**
+   * How many copies of a ring, bulkhead or lug there are, one behind the other (a part read from a file that had several).
+   */
+  const copies = (k) =>
+    k.n >= 1
+      ? `<instancecount>${Math.round(k.n)}</instancecount><instanceseparation>${n(k.sep || 0)}</instanceseparation>`
+      : "";
+  /**
    * A part's position element.
    */
   const pos = (k) =>
@@ -179,10 +187,7 @@ export function bldToOrk(model, L, opts = {}) {
       }
       case "mount":
       case "inner": {
-        const cl =
-          k.type === "mount"
-            ? `<clusterconfiguration>${e(k.cluster || "single")}</clusterconfiguration><clusterscale>${n(k.clusterScale || 1)}</clusterscale><clusterrotation>${n(k.clusterRot || 0)}</clusterrotation>`
-            : `<clusterconfiguration>single</clusterconfiguration><clusterscale>1.0</clusterscale><clusterrotation>0.0</clusterrotation>`;
+        const cl = `<clusterconfiguration>${e(k.cluster || "single")}</clusterconfiguration><clusterscale>${n(k.clusterScale || 1)}</clusterscale><clusterrotation>${n(k.clusterRot || 0)}</clusterrotation>`;
         return `<innertube>${head(k)}${bulk(k)}<length>${n(k.len)}</length><radialposition>0.0</radialposition><radialdirection>0.0</radialdirection><outerradius>${n(k.od / 2)}</outerradius><thickness>${n(k.wall)}</thickness>${cl}${k.type === "mount" ? motorMount(k, b.si) : ""}<subcomponents>${(k.inside || []).join("")}</subcomponents></innertube>`;
       }
       // a ring, bulkhead or coupler left to fit its tube (od 0; a ring's hole, id_ 0) is written as OpenRocket writes an
@@ -191,10 +196,10 @@ export function bldToOrk(model, L, opts = {}) {
       case "ring": {
         const ro = k.od > 0 ? k.od / 2 : R,
           inner = k.id_ > 0 ? k.id_ / 2 : bldMountR(b);
-        return `<centeringring>${head(k)}${bulk(k)}<length>${n(k.len)}</length><radialposition>0.0</radialposition><radialdirection>0.0</radialdirection><outerradius>${k.od > 0 ? n(ro) : "auto"}</outerradius><innerradius>${k.id_ > 0 ? n(Math.min(inner, ro)) : "auto"}</innerradius></centeringring>`;
+        return `<centeringring>${head(k)}${copies(k)}${bulk(k)}<length>${n(k.len)}</length><radialposition>0.0</radialposition><radialdirection>0.0</radialdirection><outerradius>${k.od > 0 ? n(ro) : "auto"}</outerradius><innerradius>${k.id_ > 0 ? n(Math.min(inner, ro)) : "auto"}</innerradius></centeringring>`;
       }
       case "bulkhead":
-        return `<bulkhead>${head(k)}${bulk(k)}<length>${n(k.len)}</length><radialposition>0.0</radialposition><radialdirection>0.0</radialdirection><outerradius>${k.od > 0 ? n(k.od / 2) : "auto"}</outerradius></bulkhead>`;
+        return `<bulkhead>${head(k)}${copies(k)}${bulk(k)}<length>${n(k.len)}</length><radialposition>0.0</radialposition><radialdirection>0.0</radialdirection><outerradius>${k.od > 0 ? n(k.od / 2) : "auto"}</outerradius></bulkhead>`;
       case "coupler": {
         const ro = k.od > 0 ? k.od / 2 : R;
         return `<tubecoupler>${head(k)}${bulk(k)}<length>${n(k.len)}</length><radialposition>0.0</radialposition><radialdirection>0.0</radialdirection><outerradius>${k.od > 0 ? n(ro) : "auto"}</outerradius><thickness>${n(Math.min(k.wall, ro))}</thickness><subcomponents/></tubecoupler>`;
@@ -204,8 +209,8 @@ export function bldToOrk(model, L, opts = {}) {
         // its kind and prfllugw its width for this app
         const RL = k.kind ? bldRailLug(k) : null; // only a type that was chosen here is written as one
         if (RL)
-          return `<launchlug>${head(k)}${fin(k)}${bulk(k)}<radialdirection>${n(k.dir || 0)}</radialdirection><radius>${n(RL.h / 2)}</radius><thickness>${n(RL.h / 2)}</thickness><length>${n(k.len)}</length><prfllug>${k.kind}</prfllug><prfllugw>${n(RL.w)}</prfllugw></launchlug>`;
-        return `<launchlug>${head(k)}${fin(k)}${bulk(k)}<radialdirection>${n(k.dir || 0)}</radialdirection><radius>${n(k.od / 2)}</radius><thickness>${n(Math.max((k.od - k.id_) / 2, 1e-4))}</thickness><length>${n(k.len)}</length>${k.kind ? `<prfllug>${k.kind}</prfllug>` : ""}</launchlug>`;
+          return `<launchlug>${head(k)}${copies(k)}${fin(k)}${bulk(k)}<radialdirection>${n(k.dir || 0)}</radialdirection><radius>${n(RL.h / 2)}</radius><thickness>${n(RL.h / 2)}</thickness><length>${n(k.len)}</length><prfllug>${k.kind}</prfllug><prfllugw>${n(RL.w)}</prfllugw></launchlug>`;
+        return `<launchlug>${head(k)}${copies(k)}${fin(k)}${bulk(k)}<radialdirection>${n(k.dir || 0)}</radialdirection><radius>${n(k.od / 2)}</radius><thickness>${n(Math.max((k.od - k.id_) / 2, 1e-4))}</thickness><length>${n(k.len)}</length>${k.kind ? `<prfllug>${k.kind}</prfllug>` : ""}</launchlug>`;
       }
       case "buttons": {
         const P = k.size === "custom" && k.dims ? k.dims : BLD_BUTTONS[k.size] || BLD_BUTTONS["1010"];
@@ -289,7 +294,7 @@ export function bldToOrk(model, L, opts = {}) {
     railMode: "into",
     railDir: 90,
   };
-  const cond = `<conditions><configid>${cfg}</configid><launchrodlength>${n(LL.rail)}</launchrodlength><launchintowind>${LL.railMode !== "fixed"}</launchintowind><launchrodangle>${n(LL.angle || 0)}</launchrodangle><launchroddirection>${n(LL.railMode === "fixed" ? LL.railDir || 90 : 90)}</launchroddirection><windaverage>${n(LL.wind || 0)}</windaverage><windturbulence>${n(LL.turb || 0)}</windturbulence><winddirection>${n(((LL.windDir || 0) * Math.PI) / 180)}</winddirection><wind model="average"><speed>${n(LL.wind || 0)}</speed><direction>${n(((LL.windDir || 0) * Math.PI) / 180)}</direction><standarddeviation>${n((LL.wind || 0) * (LL.turb || 0))}</standarddeviation></wind><windmodeltype>Average</windmodeltype><launchaltitude>${n(LL.elev || 0)}</launchaltitude><launchlatitude>${n(LL.lat ?? 40)}</launchlatitude><launchlongitude>${n(LL.lon ?? -111.9)}</launchlongitude><geodeticmethod>flat</geodeticmethod><atmosphere model="extendedisa"><basetemperature>${n((LL.tempC ?? 15) + 273.15)}</basetemperature><basepressure>${n(101325 * Math.pow(Math.max(1 - 2.25577e-5 * (LL.elev || 0), 0.01), 5.25588))}</basepressure></atmosphere><timestep>0.05</timestep><maxtime>1200.0</maxtime></conditions>`;
+  const cond = `<conditions><configid>${cfg}</configid><launchrodlength>${n(LL.rail)}</launchrodlength><launchintowind>${LL.railMode !== "fixed"}</launchintowind><launchrodangle>${n(LL.angle || 0)}</launchrodangle><launchroddirection>${n(LL.railMode === "fixed" ? LL.railDir || 90 : 90)}</launchroddirection><windaverage>${n(LL.wind || 0)}</windaverage><windturbulence>${n(LL.turb || 0)}</windturbulence><winddirection>${n(((LL.windDir || 0) * Math.PI) / 180)}</winddirection><wind model="average"><speed>${n(LL.wind || 0)}</speed><direction>${n(((LL.windDir || 0) * Math.PI) / 180)}</direction><standarddeviation>${n((LL.wind || 0) * (LL.turb || 0))}</standarddeviation></wind><windmodeltype>Average</windmodeltype><launchaltitude>${n(LL.elev || 0)}</launchaltitude><launchlatitude>${n(LL.lat ?? 40)}</launchlatitude><launchlongitude>${n(LL.lon ?? -111.9)}</launchlongitude><geodeticmethod>flat</geodeticmethod><atmosphere model="extendedisa"><basetemperature>${n((LL.tempC ?? 15) + 273.15)}</basetemperature><basepressure>${n(stdPressure(LL.elev || 0))}</basepressure></atmosphere><timestep>0.05</timestep><maxtime>1200.0</maxtime></conditions>`;
   const actives = model.stages.map((_, i) => `<stage number="${i}" active="true"/>`).join("");
   return `<?xml version='1.0' encoding='utf-8'?>\n<openrocket version="1.9" creator="Pocket Rocket Flight Lab"><rocket><name>${e(model.name || "My rocket")}</name><id>${model.rid || (model.rid = bldId())}</id><axialoffset method="absolute">0.0</axialoffset><position type="absolute">0.0</position><motorconfiguration configid="${cfg}" default="true">${actives}</motorconfiguration><referencetype>maximum</referencetype><subcomponents>${stages}</subcomponents></rocket><simulations><simulation status="outdated"><name>Simulation 1</name><simulator>RK4Simulator</simulator><calculator>BarrowmanCalculator</calculator>${cond}</simulation></simulations><photostudio/></openrocket>`;
 }

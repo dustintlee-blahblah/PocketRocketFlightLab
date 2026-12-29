@@ -52,6 +52,8 @@ npm test
      fails if a field or the flight changed. Run it after touching the builder, the file format or a part’s fields; add a
      new part type to `TYPES` at the top of `tests/roundtrip.js`.
    - `npm run test:drag` if you touched the drag model.
+   - `npm run test:step` if you touched the CAD export (it isn't in Check).
+   - `node tests/saving.js` and `node tests/back-button.js` if you touched saving, reopening or a pop-up box.
 4. **Modules.** Import what you use and export only what other modules need. Keep a module's top level to
    definitions; anything it does when the app opens goes in its `start()` (see ARCHITECTURE.md). To change a shared
    variable from another module, use the setter its module exports.

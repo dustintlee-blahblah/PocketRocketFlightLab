@@ -267,7 +267,7 @@ function fcRender() {
   const rows = [];
   const row = (label, meas, pred, diff, off) => rows.push({ label, meas, pred, diff: off ? off : diff, ng: !!off });
   const ap = early ? "Highest point" : "Apogee";
-  if (M.burn != null) row("Burnout", (M.burnEst ? "≈" : "") + S(M.burn), S(E.burn), fcDiff(E.burn, M.burn, "s"));
+  if (M.burn != null) row("Top speed at", (M.burnEst ? "≈" : "") + S(M.burn), S(E.burn), fcDiff(E.burn, M.burn, "s"));
   if (M.thrust != null) row("Thrust time", S(M.thrust), S(E.thrust), fcDiff(E.thrust, M.thrust, "s"));
   if (M.vmax > 0)
     row(

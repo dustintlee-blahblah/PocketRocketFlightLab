@@ -162,9 +162,10 @@ function ticks(lo, hi, n) {
  *   refLabel, band, vline, fmtX(x), fmtY(v), extra(i)}
  */
 function lineChart(el, cfg) {
-  const W = 560,
+  // drawn at its size on the screen, so the axis text isn't shrunk on a phone
+  const W = Math.round(Math.min(620, Math.max(300, el.clientWidth || 560))),
     H = 250,
-    m = { l: 50, r: 12, t: 10, b: 36 },
+    m = { l: 62, r: 12, t: 10, b: 36 },
     X = cfg.x,
     ser = cfg.series;
   let stacks = null;
@@ -209,11 +210,11 @@ function lineChart(el, cfg) {
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.title)}">`;
   for (const v of yt)
     svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" stroke="${grid}"/><text x="${m.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" fill="${mut}">${cfg.fmtY ? cfg.fmtY(v) : +v.toFixed(3)}</text>`;
-  for (const v of ticks(x0, x1, 7))
+  for (const v of ticks(x0, x1, W < 420 ? 5 : 7))
     svg += `<text x="${sx(v)}" y="${H - m.b + 15}" text-anchor="middle" font-size="11" fill="${mut}">${v}</text>`;
   svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="${mut}" stroke-opacity=".5"/>`;
   svg += `<text x="${(m.l + W - m.r) / 2}" y="${H - 3}" text-anchor="middle" font-size="11" fill="${mut}">${esc(cfg.xLabel)}</text>`;
-  svg += `<text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" font-size="11" fill="${mut}" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})">${esc(cfg.yLabel)}</text>`;
+  svg += `<text x="10" y="${(m.t + H - m.b) / 2}" text-anchor="middle" font-size="11" fill="${mut}" transform="rotate(-90 10 ${(m.t + H - m.b) / 2})">${esc(cfg.yLabel)}</text>`;
   if (cfg.band) {
     const [a, b] = cfg.band.map((v) => Math.min(Math.max(v, x0), x1));
     if (b > a)

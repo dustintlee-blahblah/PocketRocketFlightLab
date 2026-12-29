@@ -114,6 +114,8 @@ import * as m100 from "./files/rocksim-export.js";
 import * as m101 from "./ui/updates.js";
 import * as m102 from "./ui/membership-cards.js";
 import * as m103 from "./files/android-save.js";
+import * as m104 from "./ui/dialogs.js";
+import * as m105 from "./core/reopen.js";
 
 const modules = [
   m0,
@@ -175,6 +177,7 @@ const modules = [
   m56,
   m57,
   m58,
+  m105,
   m59,
   m60,
   m61,
@@ -220,6 +223,7 @@ const modules = [
   m101,
   m102,
   m103,
+  m104,
 ];
 for (const m of modules) if (typeof m.start === "function") m.start();
 

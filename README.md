@@ -136,6 +136,20 @@ tests/roundtrip.js                  changes every field of every builder part, s
 tests/inputs.js                     each input moves the results the way physics says; odd values break nothing
 tests/exports.js                    PDF report, flight data CSV, Flight Log backup and Save a copy, read back
 tests/walkthrough.js                every screen at phone size in light and dark: screenshots; fails on errors, overflow, blank charts
+tests/saving.js                     saving: cancelled saves, the right file, changes the browser hadn't written, big files, motors in use
+tests/back-button.js                Android's Back and Escape close every box; closing with unsaved changes and reopening
+tests/parts-count.js                clusters, repeated rings and lugs, pointed tails, notched fins: weights and CGs against OpenRocket's
+tests/hostile-text.js               text in other people's files can't run code in the app
+tests/charges-weather.js            black powder charges against hand-worked cases; a forecast put into the conditions
+tests/dispersion.js                 the dispersion run on other cores: same landings, pausing, cancelling
+tests/recovery.js, descent.js       charges, chutes and failures; the descent step by step
+tests/coast.js, flight-loads.js     the coast against exact answers; side loads and bending against beam theory
+tests/altimeter-logs.js             altimeter files from each maker, and flights compared with them
+tests/drag-profile.js               imported drag curves
+tests/rasaero.js, export-design.js, ork-overrides.js   files from and for other programs
+tests/site-photo.js, site-elevation.js                 a launch site's photo, terrain and elevation (stand-in services)
+tests/recent-menu.js, cad-busy.js   the Open Recent list; the box shown while a CAD file is built
+tests/step-export.js                the CAD export's shapes (about 10 minutes; not in Check: run it before a release)
 tests/android.js                    the Android app on an emulator: opens, runs, opens a design file, takes a shared log
 tools/set-build.js                  sets the build number everywhere it appears
 tools/screenshots.js                takes the screenshots in docs/images from the built app

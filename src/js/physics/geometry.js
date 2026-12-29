@@ -107,3 +107,21 @@ export function noseRTip(shape, param, x, R, L, tip) {
   if (!tip || x >= tip.xt) return noseR(shape, param, x, R, L);
   return x < tip.xs ? 0 : Math.sqrt(Math.max(tip.rt * tip.rt - (x - tip.xc) ** 2, 0));
 }
+/**
+ * The solid pieces of a fin's chord at a height: one, or more where the outline has a notch or a slot in it.
+ * @param {number[][]} ol outline points [x back from the root's leading edge, y out from the root], m
+ * @param {number} y m
+ * @returns {number[][]} [front, back] of each, m, front to back
+ */
+export function finPieces(ol, y) {
+  const xs = [];
+  for (let i = 0; i < ol.length; i++) {
+    const [xa, ya] = ol[i],
+      [xb, yb] = ol[(i + 1) % ol.length];
+    if (ya > y !== yb > y) xs.push(xa + ((y - ya) / (yb - ya)) * (xb - xa));
+  }
+  xs.sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] > xs[i]) out.push([xs[i], xs[i + 1]]);
+  return out;
+}

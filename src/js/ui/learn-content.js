@@ -89,7 +89,7 @@ export const LEARN_BANDS = {
       `<ul><li><b>Blunt noses</b> (and any nose the shock-expansion method can't handle) are blended from Mach 4 to 6 into <b>modified Newtonian theory</b>, which works out the pressure from that angle alone. Pointed noses stay with shock-expansion.</li>` +
       `<li><b>Friction</b> keeps falling as the boundary layer heats: by Mach 5 it is under half its low-speed value.</li>` +
       `<li>The fins' wave drag and lift carry on from the supersonic band.</li></ul>` +
-      `<p><b>Where it shows:</b> only the fastest amateur flights reach this band, briefly. The model's fastest checks are the Aerobee 150A wind-tunnel data to Mach 5 and the Arcas sounding rocket to Mach 4.6; nothing measured checks it past Mach 5. The Wind Tunnel on the Rocket tab goes to Mach 6.</p>`,
+      `<p><b>Where it shows:</b> only the fastest amateur flights reach this band, briefly. The model's fastest checks are the Aerobee 150A in a wind tunnel to Mach 7.2 and the Arcas sounding rocket to Mach 4.6; that one rocket is all that checks it past Mach 5. The Wind Tunnel on the Rocket tab goes to Mach 6.</p>`,
     links: [["validation", "Validation"]],
   },
 };
@@ -446,7 +446,7 @@ export function learnChapters() {
         `<li>Works out the drag and the push on the fins, from the rocket's shape, its speed and the angle it is flying at.</li>` +
         `<li>Adds up all the forces, and from them the rocket's speed, position and which way it points a moment later.</li></ol>` +
         `<p>The steps are very short: 2 thousandths of a second on the rail and while the motor burns, 1 hundredth while coasting, and longer under the parachute, where little changes. A typical flight takes many thousands of steps, in well under a second.</p>` +
-        `<p><b>How close is it?</b> Flown against 23 real flights with measured altitudes, the app's predictions came within about 6% on average. Your rocket can differ for reasons the app can't see:</p>` +
+        `<p><b>How close is it?</b> Flown against ${APO_ACCURACY.flights} real flights with measured altitudes, the app's predictions came within about 6% on average. Your rocket can differ for reasons the app can't see:</p>` +
         `<ul><li>The real weight and balance point, if they were estimated rather than measured.</li><li>The real finish, and small things like glue fillets, seams and decals.</li><li>Motors of the same type, which vary a little from one to the next.</li><li>Gusts, and the wind higher up, which no one measures at the pad.</li></ul>` +
         `<p>The best fix is your own data. Weigh the rocket and find its CG with the motor in, and enter those in the builder. After a flight, tap Compare with a real flight in the Flight Log on the Results tab, enter your altimeter's reading or import its file, save the flight and let the app calibrate to your rocket.</p>` +
         tryIt(
@@ -635,7 +635,7 @@ export function learnChapters() {
           [
             "Apogee, 30 flights, Mach 0.55 to 3.6 (check)",
             "Altimeters, GPS, accelerometers and tracking",
-            "6.1% (RASAero II: 5.7%)",
+            "6.0% (RASAero II: 5.7%)",
           ],
           ["Drag, Arcas sounding rocket, Mach 1.5 to 4.6 (check)", "NASA TN D-4014, wind tunnel", "12%, high"],
           [
@@ -719,7 +719,7 @@ export function learnChapters() {
         `<p><b>The atmosphere</b> is the U.S. Standard Atmosphere 1976 to 86 km, from the field's own temperature and pressure. The field's temperature is joined to the standard tropopause (−56.5 °C at 11 km) in a straight line, as OpenRocket does: a hot or cold day is mostly the air near the ground, and the air aloft keeps close to its season's mean (the Air Force Reference Atmospheres for each month put the density from 8 to 30 km within a few percent of the standard). Humidity lowers the density a little and raises the speed of sound (through the virtual temperature); viscosity follows Sutherland's law. A forecast's temperatures aloft replace the standard ones where they reach.</p>` +
         `<p><b>Wind</b> grows with height (by a profile you pick, or the forecast's winds aloft), with gusts, and the rocket turns into it off the rail.</p>` +
         tryIt(
-          "Results' charts show the flight as it was integrated, and Export CSV writes it out step by step for your own analysis.",
+          "Results' charts show the flight as it was integrated, and Download flight data, on the same tab, writes it out step by step for your own analysis.",
         ),
     },
     {
@@ -738,7 +738,7 @@ export function learnChapters() {
         `</tbody></table></div>` +
         `<p>The table is where real apogees landed against the app's prediction (negative: lower), over ${APO_ACCURACY.flights} flights from Mach 0.55 to 3.6 measured by altimeters, GPS, accelerometers and optical tracking. With this few flights the ranges are prediction intervals for one more flight: Student's t for that many flights, widened by √(1 + 1/n). They are the ranges behind the ± on Results and the waiver check, and they are worked out again from the flights whenever flights are added (five 1988–89 optical-tracking flights are compared but left out: two of them, one design on one motor, were measured 18% apart, and another's tracking error was 11.7%).</p>` +
         `<ul><li><b>Below Mach 0.8</b> the app is closest: drag here is mostly friction and base drag, both well measured.</li>` +
-        `<li><b>Mach 0.8 to 1.2</b> is the hardest band for every simulator: shocks come and go, and only measurements cover it. One flight (Raven, 18% under its prediction) sets much of this band's spread.</li>` +
+        `<li><b>Mach 0.8 to 1.2</b> is the hardest band for every simulator: shocks come and go, and only measurements cover it. One flight (Raven, 13% under its prediction) sets much of this band's spread.</li>` +
         `<li><b>Above Mach 1.2</b> the app has tended to predict high. The cause is being looked for in the drag model itself, rather than covered with a correction factor.</li></ul>` +
         `<p>Other checks: drag against NACA and NASA wind-tunnel and free-flight data within about 10% from Mach 1.2 to 3; the CP of nine finned rockets within 3.8% of length; and OpenRocket's own example files flown side by side.</p>` +
         tryIt(

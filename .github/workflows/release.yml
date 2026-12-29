@@ -5,7 +5,7 @@
 #   add "## Build N (date)" with its changes at the top of CHANGELOG.md
 #   git commit -am "Build N" && git push
 #
-# On each push to main whose build number has no release yet, the workflow checks the source and build.gradle agree on it and
+# After Check passes on a push to main whose build number has no release yet, the workflow checks the source and build.gradle agree on it and
 # the changelog has the build's notes, builds the page and the signed release APK, and publishes them as release
 # v<version>-build<N> of that commit (GitHub creates the tag). The description is .github/release-template.md with the
 # build's CHANGELOG.md section (tools/release-notes.js). The files:
@@ -27,8 +27,11 @@
 
 name: Release
 
+# It starts when Check has passed on a push to main, and takes that commit: a build whose tests fail isn't published.
 on:
-  push:
+  workflow_run:
+    workflows: ["Check"]
+    types: [completed]
     branches: ["main"]
   workflow_dispatch:
 
@@ -36,15 +39,23 @@ permissions:
   contents: write
 
 env:
+  # the commit Check passed on (by hand: the one the workflow was started from)
+  COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
   RELEASE_CERT_SHA256: b7257a22718c1b8f09d242edd309c8c253f92cb9f89befbb3a719a204a68ce78
 
 jobs:
   release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     outputs:
       exists: ${{ steps.tag.outputs.exists }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
 
       - name: Which build
         id: tag
@@ -128,7 +139,7 @@ jobs:
           cp web/step-kernel.js out/step-kernel.js
           cp node_modules/replicad-opencascadejs/LICENSE out/step-kernel-LICENSE-LGPL-2.1.txt
           (cd web/pwa && zip -q -r -X "../../out/PocketRocketFlightLab-iPhone-web-app-v${V}-build${N}.zip" .)
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --latest \
             --title "Pocket Rocket Flight Lab ${V} (build ${N})" --notes-file notes.md out/*
 
   # The installable web app for iPhones (tools/build-pwa.js), put on GitHub Pages with each new release:
@@ -161,6 +172,8 @@ jobs:
 
       - uses: actions/checkout@v7
         if: steps.pages.outputs.on == 'true'
+        with:
+          ref: ${{ env.COMMIT }}
 
       - uses: actions/setup-node@v7
         if: steps.pages.outputs.on == 'true'

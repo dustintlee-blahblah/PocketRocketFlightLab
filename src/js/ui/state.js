@@ -2,6 +2,7 @@
  * Run state: saving the design after a change, the notes that follow it (recovery, inertia, drag table), marking the
  * results out of date, and the Launch button (checks, then a run).
  */
+import { ANIM, animClose } from "../animation/animation.js";
 import { BLD, bldSave } from "../builder/builder-ui.js";
 import { store } from "../core/storage.js";
 import { FT } from "../core/units-and-fin-edges.js";
@@ -160,6 +161,7 @@ export function markStale() {
   document.getElementById("runbar").classList.add("stale");
   const had = !!lastSim || everRun;
   if (lastSim || !staleWhy) staleWhy = staleReason();
+  if (ANIM.on) animClose(); // it plays the run that is being cleared
   setLastSim(null);
   renderResults();
   {
@@ -226,7 +228,7 @@ export function runNow(ev) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if (document.documentElement.classList.contains("nodesign")) {
     showTab("rocket");
-    prToast("Open a rocket file first.");
+    prToast("Open or build a rocket first.");
     return;
   }
   readFields();

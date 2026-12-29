@@ -57,6 +57,13 @@ export function bldFromOrk(xml, info) {
     return mm ? parseFloat(mm[0]) : def;
   };
   /**
+   * How many copies of a ring, bulkhead or lug the file has, one behind the other, when it has more than one.
+   */
+  const copies = (el) => {
+    const n = Math.round(num(el, "instancecount", 1));
+    return n > 1 ? { n, sep: num(el, "instanceseparation") } : {};
+  };
+  /**
    * True if a child element's value is "auto".
    */
   const isAuto = (el, tag) => /^\s*auto/i.test(txt(el, tag) || "");
@@ -497,7 +504,7 @@ export function bldFromOrk(xml, info) {
                     : num(e, "outerradius")),
                 wall: num(e, "thickness", 0.0008),
                 len: num(e, "length"),
-                cluster: txt(e, "clusterconfiguration") || "single",
+                cluster: (txt(e, "clusterconfiguration") || "single").replace(/^7-ring$/, "6-star"),
                 clusterScale: num(e, "clusterscale", 1),
                 clusterRot: num(e, "clusterrotation"),
               });
@@ -510,6 +517,7 @@ export function bldFromOrk(xml, info) {
                 od: isAuto(e, "outerradius") ? (innerR ? 2 * innerR : 0) : 2 * num(e, "outerradius"),
                 id_: isAuto(e, "innerradius") ? 0 : 2 * num(e, "innerradius"),
                 len: num(e, "length"),
+                ...copies(e),
               });
               break;
             case "bulkhead":
@@ -517,6 +525,7 @@ export function bldFromOrk(xml, info) {
                 type: "bulkhead",
                 od: isAuto(e, "outerradius") ? (innerR ? 2 * innerR : 0) : 2 * num(e, "outerradius"),
                 len: num(e, "length"),
+                ...copies(e),
               });
               break;
             case "tubecoupler":
@@ -537,6 +546,7 @@ export function bldFromOrk(xml, info) {
                 id_: Math.max(2 * (num(e, "radius") - num(e, "thickness")), 0),
                 len: num(e, "length"),
                 dir: num(e, "radialdirection"),
+                ...copies(e),
               });
               break;
             case "railbutton": {

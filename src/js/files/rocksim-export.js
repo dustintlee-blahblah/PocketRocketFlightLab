@@ -9,13 +9,58 @@
  * parts cannot say, are listed in the notes that come back with the file.
  */
 import { esc } from "../core/helpers.js";
-import { parseOrk } from "./openrocket-import.js";
+import { orkWeight } from "./openrocket-import.js";
+import { stdPressure } from "../physics/atmosphere.js";
 
 /** RockSim's finish codes, nose and transition shape codes, and fin edge codes (as rocksim-import.js reads them). */
 const RKT_FINISH = ["polished", "smooth", "normal", "unfinished"];
 const RKT_SHAPE = { conical: 0, ogive: 1, ellipsoid: 3, power: 4, parabolic: 5, haack: 6 };
 const RKT_EDGE = { square: 0, rounded: 1, airfoil: 2 };
 
+/**
+ * Where the tubes of one of OpenRocket's cluster layouts sit.
+ * @param {string} name the layout ("4-ring")
+ * @returns {number[][]|null} each tube's distance from the middle, in tube diameters, and angle, degrees; null for one tube
+ */
+function clusterAt(name) {
+  const [, n, how] = /^(\d)-(row|ring|star|grid)$/.exec(name === "7-ring" ? "6-star" : name) || [],
+    N = +n,
+    round = (k, dist) => Array.from({ length: k }, (_, i) => [dist, (360 * i) / k]);
+  if (name === "double") return round(2, 0.5);
+  if (how === "row" && (N === 3 || N === 4))
+    return Array.from({ length: N }, (_, i) => [Math.abs(i - (N - 1) / 2), i < (N - 1) / 2 ? 180 : 0]);
+  if (how === "ring" && N >= 3 && N <= 6) return round(N, 0.5 / Math.sin(Math.PI / N));
+  if (how === "star" && N >= 3 && N <= 6) return [[0, 0], ...round(N, 1)];
+  if (name === "9-star") return [[0, 0], ...round(8, 1.4)];
+  if (name === "9-grid") return [[0, 0], ...round(4, 1.4), ...round(4, 1.4 * Math.SQRT2).map(([k, a]) => [k, a + 45])];
+  return null;
+}
+/**
+ * Puts a stage's motors in its mounts: each in the smallest free one it fits. Motors left over are counted with the last.
+ * @param {object[]} engines the stage's motors, with their count
+ * @param {{sn:number, d:number}[]} mounts its mounts: serial number and inside diameter, m
+ * @returns {object[]} the motors, each with its mount's sn and the count in it
+ */
+function seated(engines, mounts) {
+  const free = [...(mounts || [])],
+    out = [];
+  for (const e of engines || []) {
+    if (!e || !e.code || !(mounts || []).length) continue;
+    for (let left = Math.max(1, e.count || 1); left > 0; left--) {
+      const fits = free.filter((m) => m.d > (e.dia || 0) - 0.0012).sort((a, b) => a.d - b.d),
+        at = fits[0] || free[0];
+      if (!at) {
+        const last = out[out.length - 1];
+        if (last.code === e.code) last.count += left;
+        else out.push({ ...e, count: left, sn: last.sn });
+        break;
+      }
+      free.splice(free.indexOf(at), 1);
+      out.push({ ...e, count: 1, sn: at.sn });
+    }
+  }
+  return out;
+}
 /**
  * A design as a RockSim file.
  * @param {string} orkXml the design as an OpenRocket document (bldToOrk)
@@ -32,6 +77,26 @@ export function orkToRkt(orkXml, info = {}) {
     rocket = doc.getElementsByTagName("rocket")[0];
   if (!rocket || doc.getElementsByTagName("parsererror").length) throw new Error("The design could not be read.");
   const notes = new Set();
+  // a weight typed in for a part and all that is on it: RockSim has no such thing, so the parts on it weigh nothing
+  for (const el of [...rocket.getElementsByTagName("overridesubcomponentsmass")]) {
+    if (el.textContent.trim() !== "true" || /^(stage|rocket)$/.test(el.parentNode.tagName)) continue;
+    for (const sub of el.parentNode.getElementsByTagName("subcomponents"))
+      for (const c of sub.children) {
+        c.querySelectorAll(":scope > overridemass").forEach((w) => w.remove());
+        c.insertAdjacentHTML("beforeend", "<overridemass>0</overridemass>");
+      }
+  }
+  if (
+    [...rocket.getElementsByTagName("overridesubcomponentscg")].some(
+      (el) =>
+        el.textContent.trim() === "true" &&
+        !/^(stage|rocket)$/.test(el.parentNode.tagName) &&
+        el.parentNode.getElementsByTagName("subcomponents")[0]?.children.length,
+    )
+  )
+    notes.add(
+      "A CG typed in for a part and all that is on it was written for that part alone: check the CG in RockSim.",
+    );
   const kid = (el, tag) => [...el.children].find((c) => c.tagName === tag) || null,
     txt = (el, tag) => {
       const c = kid(el, tag);
@@ -146,6 +211,13 @@ export function orkToRkt(orkXml, info = {}) {
       `<SweepMode>1</SweepMode><CantAngle>${+((num(el, "cant") * Math.PI) / 180).toFixed(6)}</CantAngle>`
     );
   };
+  /** One of the copies a part stands for, converted where the part is (some parts take a size from the tube around them). */
+  function convCopy(el, copy, parentLen, stageLevel) {
+    el.parentNode.insertBefore(copy, el);
+    const xml = conv(copy, parentLen, stageLevel);
+    copy.remove();
+    return xml;
+  }
   /**
    * One OpenRocket part as RockSim's.
    * @param {Element} el
@@ -155,7 +227,23 @@ export function orkToRkt(orkXml, info = {}) {
    */
   function conv(el, parentLen, stageLevel = false) {
     const L = num(el, "length"),
-      o = { len: L, parentLen, stageLevel };
+      o = { len: L, parentLen, stageLevel },
+      many = Math.round(num(el, "instancecount", 1));
+    // several rings, bulkheads or lugs in one part: RockSim has no such thing, so each is written
+    if (many > 1 && ["launchlug", "centeringring", "bulkhead"].includes(el.tagName)) {
+      let s = "";
+      for (let i = 0; i < many; i++) {
+        const c = el.cloneNode(true),
+          a = kid(c, "axialoffset") || kid(c, "position"),
+          w = kid(c, "overridemass"), // an overridden weight is all of them together, and so is its CG
+          x = kid(c, "overridecg");
+        kid(c, "instancecount").remove();
+        if (a) a.textContent = String((parseFloat(a.textContent) || 0) + i * num(el, "instanceseparation"));
+        if (w) w.textContent = String(x ? (i ? 0 : num(el, "overridemass")) : num(el, "overridemass") / many);
+        s += convCopy(el, c, parentLen, stageLevel);
+      }
+      return s;
+    }
     switch (el.tagName) {
       case "nosecone": {
         const filled = txt(el, "filled") === "true" || num(el, "thickness") >= num(el, "aftradius") - 1e-9;
@@ -172,10 +260,25 @@ export function orkToRkt(orkXml, info = {}) {
           ro = num(el, inner ? "outerradius" : "radius"),
           ri = Math.max(ro - num(el, "thickness"), 0),
           mount = kid(el, "motormount");
-        if (inner && txt(el, "clusterconfiguration") && txt(el, "clusterconfiguration") !== "single")
-          notes.add("A cluster of motor tubes was written as one tube: add the others in RockSim.");
+        // a cluster: each tube, with all that is in it, where it sits
+        const at = inner ? clusterAt(txt(el, "clusterconfiguration") || "") : null;
+        if (at) {
+          const pitch = 2 * ro * num(el, "clusterscale", 1),
+            turn = num(el, "clusterrotation");
+          return at
+            .map(([k, deg]) => {
+              const c = el.cloneNode(true),
+                w = kid(c, "overridemass"); // an overridden weight is all of them together
+              kid(c, "clusterconfiguration").textContent = "single";
+              if (w) w.textContent = String(num(el, "overridemass") / at.length);
+              c.dataRadial = { radial: k * pitch, angle: deg + turn };
+              return convCopy(el, c, parentLen, stageLevel);
+            })
+            .join("");
+        }
+        if (el.dataRadial) Object.assign(o, el.dataRadial);
         return (
-          `<BodyTube>${common(el, o)}${mount && mounts[stageNow] ? (mounts[stageNow].push(serial), "") : ""}<OD>${mm(2 * ro)}</OD><ID>${mm(2 * ri)}</ID><IsMotorMount>${mount ? 1 : 0}</IsMotorMount>` +
+          `<BodyTube>${common(el, o)}${mount && mounts[stageNow] ? (mounts[stageNow].push({ sn: serial, d: 2 * ri }), "") : ""}<OD>${mm(2 * ro)}</OD><ID>${mm(2 * ri)}</ID><IsMotorMount>${mount ? 1 : 0}</IsMotorMount>` +
           `<MotorDia>${mm(mount ? motorDia(2 * ri) : 2 * ri)}</MotorDia><EngineOverhang>${mm(mount ? num(mount, "overhang") : 0)}</EngineOverhang>` +
           `<IsInsideTube>${inner ? 1 : 0}</IsInsideTube>${attached(el, L)}</BodyTube>`
         );
@@ -274,6 +377,7 @@ export function orkToRkt(orkXml, info = {}) {
           const c = el.cloneNode(true),
             a = kid(c, "axialoffset");
           if (a) a.textContent = String(x0 + i * sep);
+          if (kid(c, "overridemass")) kid(c, "overridemass").textContent = String(num(el, "overridemass") / n);
           s += `<LaunchLug>${common(c, { ...o, len: od, angle: num(el, "angleoffset") })}<OD>${mm(od)}</OD><ID>${mm(Math.max(od - 2 * h, 0))}</ID></LaunchLug>`;
         }
         return s;
@@ -342,18 +446,13 @@ export function orkToRkt(orkXml, info = {}) {
     notes.add("A CG override without a weight override was not written: RockSim’s go together.");
   /** The top n stages together without motors, as this app reads the design: weight (kg), CG from the nose tip and length (m). */
   const stack = (n) => {
-    try {
-      const d2 = new DOMParser().parseFromString(orkXml, "application/xml"),
-        sts = [...(kid(d2.getElementsByTagName("rocket")[0], "subcomponents")?.children || [])].filter(
-          (c) => c.tagName === "stage",
-        );
-      sts.slice(n).forEach((st) => st.remove());
-      [...d2.getElementsByTagName("motor")].forEach((m) => m.remove());
-      const d = parseOrk(new XMLSerializer().serializeToString(d2)).design;
-      return { m: d.dryMass || 0, cg: d.cgEmpty || 0, len: d.length + (d.twoStage ? d.bLength || 0 : 0) };
-    } catch (e) {
-      return { m: 0, cg: 0, len: 0 };
-    }
+    const d2 = new DOMParser().parseFromString(orkXml, "application/xml"),
+      sts = [...(kid(d2.getElementsByTagName("rocket")[0], "subcomponents")?.children || [])].filter(
+        (c) => c.tagName === "stage",
+      );
+    sts.slice(n).forEach((st) => st.remove());
+    [...d2.getElementsByTagName("motor")].forEach((m) => m.remove());
+    return orkWeight(d2);
   };
   const S = known ? used.map((st, i) => stack(i + 1)) : [],
     // a stage alone: what it adds to the stack above it, and where that sits behind its own front
@@ -400,14 +499,13 @@ export function orkToRkt(orkXml, info = {}) {
   const sim = info.sim;
   if (sim && Array.isArray(sim.engines) && sim.engines.some((l) => l && l.length)) {
     const sets = (i) =>
-      (sim.engines[i] || [])
-        .filter((e) => e && e.code && mounts[i] && mounts[i].length)
+      seated(sim.engines[i], mounts[i])
         .map(
-          (e, k) =>
-            `<EngineSet><EngineCount>${Math.max(1, e.count || 1)}</EngineCount><EngineCode>${esc(e.code)}</EngineCode>` +
+          (e) =>
+            `<EngineSet><EngineCount>${e.count}</EngineCount><EngineCode>${esc(e.code)}</EngineCode>` +
             `<IgnitionDelay>${+(e.ignDelay || 0).toFixed(3)}</IgnitionDelay><EngineMfg>${esc(e.mfg || "")}</EngineMfg>` +
             `<EngineOverhang>${mm(e.overhang || 0)}</EngineOverhang><CasingCG>0.</CasingCG>` +
-            `<MountSerialNo>${mounts[i][Math.min(k, mounts[i].length - 1)]}</MountSerialNo>` +
+            `<MountSerialNo>${e.sn}</MountSerialNo>` +
             `<EjectionDelay>${e.ejDelay == null || e.ejDelay < 0 ? "-1." : +e.ejDelay.toFixed(2)}</EjectionDelay></EngineSet>`,
         )
         .join("");
@@ -419,7 +517,7 @@ export function orkToRkt(orkXml, info = {}) {
         `<LaunchGuideLen>${mm(info.rail > 0 ? info.rail : 1.8288)}</LaunchGuideLen><LaunchWindDirection>0</LaunchWindDirection>` +
         `<LaunchWindSpeed>${n(sim.wind, 0)}</LaunchWindSpeed><LaunchDirection>0</LaunchDirection>` +
         `<LaunchAngle>${n(((sim.angle || 0) * Math.PI) / 180, 0)}</LaunchAngle>` +
-        `<LaunchBarometer>${n((sim.pressure > 0 ? sim.pressure : 101325 * Math.pow(1 - 2.25577e-5 * (sim.elev || 0), 5.25588)) / 133.322, 760)}</LaunchBarometer>` +
+        `<LaunchBarometer>${n((sim.pressure > 0 ? sim.pressure : stdPressure(sim.elev || 0)) / 133.322, 760)}</LaunchBarometer>` +
         `<LaunchLatitude>${n(sim.lat, 0)}</LaunchLatitude><LaunchHumidity>${n((sim.humidity ?? 0.5) * 100, 50)}</LaunchHumidity>` +
         `<LaunchTemperature>${n(sim.tempC, 15)}</LaunchTemperature><LaunchAltitude>${n(sim.elev, 0)}</LaunchAltitude>` +
         `<LaunchWindLowSpeed>${n(sim.wind, 0)}</LaunchWindLowSpeed><LaunchWindHighSpeed>${n(sim.wind, 0)}</LaunchWindHighSpeed>` +

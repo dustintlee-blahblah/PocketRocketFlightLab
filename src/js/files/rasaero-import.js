@@ -661,8 +661,8 @@ export function parseCdx(xml, name) {
     r.blMode = flow === "True" ? "turb" : "natural";
     r.notes.push(
       flow === "True"
-        ? "RASAero’s All Turbulent Flow is on in the file: Boundary layer is set to Turbulent from the nose."
-        : "RASAero’s All Turbulent Flow is off in the file, so it flies laminar flow that turns turbulent: Boundary layer was set to Natural transition, which does the same. Turbulent from the nose gives a lower, more cautious apogee.",
+        ? "RASAero’s All Turbulent Flow is on in the file: Boundary layer is set to Turbulent."
+        : "RASAero’s All Turbulent Flow is off in the file, so it flies laminar flow that turns turbulent: Boundary layer was set to Natural transition, which does the same. Turbulent gives a lower, more cautious apogee.",
     );
   }
   return r;

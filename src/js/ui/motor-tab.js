@@ -486,8 +486,9 @@ export function renderMotors() {
     const fit = motorFit(mainM, tgtD(), tgtB()),
       mn = document.getElementById("mountnote");
     if (mn) {
-      mn.hidden = !fit;
-      if (fit) {
+      const none = document.documentElement.classList.contains("nodesign"); // no rocket open, so no mount to fit
+      mn.hidden = !fit || none;
+      if (fit && !none) {
         const src = fit.src === "chosen" ? "you chose on the Rocket tab" : "from your design file";
         mn.textContent =
           fit.status === "ok"

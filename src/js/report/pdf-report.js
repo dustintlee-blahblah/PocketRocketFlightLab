@@ -16,12 +16,13 @@ import { isIos } from "../files/zip.js";
 import { SYS_LABEL } from "../motors/catalog.js";
 import { aero, finOutline, radiusAt, segR } from "../physics/aerodynamics.js";
 import { noseSpec } from "../physics/geometry.js";
-import { apoRange, apoRound, lastMC, MC_K68, MC_K95, mcBearing } from "../physics/monte-carlo.js";
+import { apoRange, apoRound, lastMC, MC_K95, mcBearing } from "../physics/monte-carlo.js";
 import { airInertia, nozzleEstimate } from "../physics/simulate.js";
 import { fullStack, isThree } from "../physics/staging.js";
 import { recPlanText } from "../recovery/recovery-plan.js";
 import { chartEvents, niceTicks } from "../ui/charts.js";
 import { supNote } from "../ui/donate.js";
+import { drawMCMap } from "../ui/landing-map.js";
 import { TGT_NAME } from "../ui/motor-tab.js";
 import { altimeterApogees, compass, driftDir, lastSim, resultGroups, stageGroups } from "../ui/results.js";
 import { CERT_NAME, resultFlags, windRows } from "../ui/rso-checklist.js";
@@ -143,6 +144,7 @@ function pdfSafe(s) {
     .replace(/−/g, "-")
     .replace(/→/g, "to")
     .replace(/µ/g, "u")
+    .replace(/(\d)σ/g, "$1 sigma")
     .replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u00B7]/g, "");
 }
 /**
@@ -165,7 +167,8 @@ function guidesText(RD) {
   if (RD.railPreset !== "custom")
     return RD.railPreset === "none" ? "None" : `2 rail buttons for a ${RD.railPreset} rail`;
   const n = (a, one) => (a && a.length ? `${a.length} ${one}${a.length > 1 ? "s" : ""}` : "");
-  return [n(RD.buttons, "rail button"), n(RD.lugs, "launch lug")].filter(Boolean).join(", ") || "None";
+  const lugs = (RD.lugs || []).flatMap((l) => Array(Math.max(1, l.n || 1)).fill(l)); // a file can have several in one part
+  return [n(RD.buttons, "rail button"), n(lugs, "launch lug")].filter(Boolean).join(", ") || "None";
 }
 /**
  * A motor's nozzle exit diameter as the run used it: the size entered in Motor Settings, or the app's estimate.
@@ -959,7 +962,7 @@ function buildReportPdf() {
   // ---- landing dispersion, when it has been run for this flight
   if (lastMC && lastMC.when === lastSim.when) {
     const MC = lastMC;
-    room(260);
+    room(275);
     font("bold", 11);
     col(C.ink);
     T("Landing dispersion (Monte Carlo)", MX, y);
@@ -969,7 +972,10 @@ function buildReportPdf() {
       half = (CW - 24) / 2;
     const rows = [
       ["Flights", String(MC.n)],
-      ["Apogee, average", `${fmt(MC.am, "alt")} ± ${fmt(MC.as, "alt")} ${uname("alt")}`],
+      [
+        MC.tumbles && !MC.apoAll ? "Apogee, average of normal flights" : "Apogee, average",
+        `${fmt(MC.am, "alt")} ± ${fmt(MC.as, "alt")} ${uname("alt")}`,
+      ],
       ["Apogee, 90% range", `${fmt(MC.p05, "alt")}–${fmt(MC.p95, "alt")} ${uname("alt")}`],
       ["Average landing spot", `${fmt(dist, "alt")} ${uname("alt")} toward ${compass(brg)}`],
       [
@@ -1002,57 +1008,33 @@ function buildReportPdf() {
       half,
     );
     doc.text(nt, MX, yy + 4);
-    // plot: north up, pad at center
+    // the landing map as on the Results tab, in the page's colors, with what its marks mean under it
     const S = 200,
-      cx = MX + half + 24 + half / 2,
-      cy = y + S / 2 - 6,
-      ext =
-        Math.max(...MC.pts.map((p) => Math.max(Math.abs(p.e), Math.abs(p.n))), 1.08 * MC_K95 * MC.a1 + dist, 50) * 1.12,
-      kk = S / 2 / ext;
+      px = MX + half + 24 + (half - S) / 2,
+      cv = document.createElement("canvas");
+    cv.width = cv.height = S * 4;
+    const mc = cv.getContext("2d");
+    mc.scale(2.4, 2.4);
+    drawMCMap(mc, (S * 4) / 2.4, (S * 4) / 2.4, MC, {
+      ink: "#15202a",
+      muted: "#5b6875",
+      panel: "#ffffff",
+      dot: "#2a78d6",
+      red: "#c8102e",
+    });
+    doc.addImage(cv.toDataURL("image/png"), "PNG", px, y - 6, S, S);
     col(C.line, "draw");
     doc.setLineWidth(0.5);
-    doc.rect(cx - S / 2, cy - S / 2, S, S);
-    doc.line(cx - S / 2, cy, cx + S / 2, cy);
-    doc.line(cx, cy - S / 2, cx, cy + S / 2);
-    font("bold", 8);
-    col(C.ink);
-    T("N", cx, cy - S / 2 - 3, { align: "center" });
-    col(C.accent, "fill");
-    for (const p of MC.pts) {
-      const px = cx + p.e * kk,
-        py = cy - p.n * kk;
-      if (Math.abs(px - cx) < S / 2 && Math.abs(py - cy) < S / 2) doc.circle(px, py, 1.1, "F");
-    }
-    for (const [sg, cc] of [
-      [MC_K68, C.ink],
-      [MC_K95, C.muted],
-    ]) {
-      col(cc, "draw");
-      doc.setLineWidth(0.9);
-      let prev = null;
-      for (let i = 0; i <= 72; i++) {
-        const th = (i / 72) * 2 * Math.PI,
-          ex = sg * MC.a1 * Math.cos(th),
-          ny = sg * MC.b1 * Math.sin(th),
-          e = MC.me + ex * Math.cos(MC.ang) - ny * Math.sin(MC.ang),
-          nn = MC.mn + ex * Math.sin(MC.ang) + ny * Math.cos(MC.ang),
-          pt = [cx + e * kk, cy - nn * kk];
-        if (prev) doc.line(prev[0], prev[1], pt[0], pt[1]);
-        prev = pt;
-      }
-    }
-    col(C.ink, "fill");
-    doc.circle(cx, cy, 2, "F");
+    doc.rect(px, y - 6, S, S);
     font("normal", 7);
     col(C.muted);
-    const ringV = niceTicks(0, toDisp(ext, "alt"), 2).filter((v) => v > 0)[0];
-    if (ringV) {
-      const r = fromDisp(ringV, "alt") * kk;
-      col(C.line, "draw");
-      doc.circle(cx, cy, r, "S");
-      T(`${ringV} ${uname("alt")}`, cx + r * 0.71 + 2, cy - r * 0.71 - 2);
-    }
-    y = Math.max(yy + 30, y + S + 10);
+    T(
+      `Dots: ${MC.tumbles ? "normal " : ""}landings${MC.tumbles ? `. Red crosses: the ${MC.tumbles} that tumbled` : ""}. Ring: the pad.`,
+      px,
+      y + S + 4,
+    );
+    T("Solid ellipse: 68% of landings; dashed: 95%. North is up.", px, y + S + 13);
+    y = Math.max(yy + 30, y + S + 24);
   }
   // ---- the safety and liability terms agreed to when the app is first opened
   const legal = [...document.querySelectorAll("#legal .body h3, #legal .body p:not(.legalver)")].map((e) => [
@@ -1299,20 +1281,8 @@ function pdfChart(doc, C, x, y, w, h, ts, ys, title, tmax, events, over) {
   xt.forEach((t) => doc.text(String(+t.toFixed(2)), X(t), gy + gh + 10, { align: "center" }));
   doc.setLineDashPattern([2, 2], 0);
   doc.setDrawColor(...C.muted);
-  let lastLab = -1e9,
-    row = 0;
-  events.forEach(([t, n]) => {
-    if (t == null || t > x1) return;
-    doc.line(X(t), gy, X(t), gy + gh);
-    const xx = X(t) + 2,
-      wTxt = doc.getTextWidth(n);
-    if (xx < lastLab + 4) {
-      row++;
-      if (row > 2) return;
-    } else row = 0;
-    doc.text(n, xx, gy + 7 + row * 8);
-    lastLab = xx + wTxt;
-  });
+  const marks = events.filter(([t]) => t != null && t <= x1);
+  marks.forEach(([t]) => doc.line(X(t), gy, X(t), gy + gh));
   doc.setLineDashPattern([], 0);
   if (over) {
     doc.setDrawColor(...C.gulfInk);
@@ -1326,7 +1296,7 @@ function pdfChart(doc, C, x, y, w, h, ts, ys, title, tmax, events, over) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
     doc.setTextColor(...C.gulfInk);
-    doc.text("Booster (dashed)", gx + gw - 2, gy + gh - 4, { align: "right" });
+    doc.text("Booster (dashed)", gx + gw - 2, gy + 7, { align: "right" });
   }
   doc.setDrawColor(...C.accent);
   doc.setLineWidth(1.2);
@@ -1337,6 +1307,30 @@ function pdfChart(doc, C, x, y, w, h, ts, ys, title, tmax, events, over) {
   });
   doc.setFillColor(...C.accent);
   doc.circle(X(xs[im]), Y(vs[im]), 2.2, "F");
+  // the events' names, up from the bottom of the chart (the peak's number is at the top), each in the first row that is
+  // clear, and on white so no line runs through them
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  doc.setTextColor(...C.muted);
+  const ends = [];
+  marks.forEach(([t, n]) => {
+    const wTxt = doc.getTextWidth(n),
+      xx = Math.min(X(t) + 2, gx + gw - wTxt - 1);
+    // a row is free if no name is there and the curve doesn't pass through it
+    const free = (r) => {
+      const yy = gy + gh - 4 - r * 8.5;
+      return (
+        !(xx < ends[r] + 4) &&
+        !xs.some((q, i) => X(q) > xx - 2 && X(q) < xx + wTxt + 2 && Y(vs[i]) > yy - 7 && Y(vs[i]) < yy + 2.5)
+      );
+    };
+    const r = [0, 1, 2, 3, 4, 5].find(free) ?? 0;
+    ends[r] = xx + wTxt;
+    const yy = gy + gh - 4 - r * 8.5;
+    doc.setFillColor(255, 255, 255); // each time: in a PDF, writing text sets the fill color too
+    doc.rect(xx - 0.8, yy - 6, wTxt + 1.6, 7.6, "F");
+    doc.text(n, xx, yy);
+  });
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
   doc.setTextColor(...C.ink);
