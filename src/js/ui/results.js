@@ -11,7 +11,7 @@ import { renderTitle } from "../files/unsaved-changes.js";
 import { renderFlightLog } from "../flightlog/flight-log.js";
 import { flightBoost, flightFirst, flightMotor } from "../motors/clusters.js";
 import { stability } from "../physics/aerodynamics.js";
-import { baroReading, narHeight } from "../physics/atmosphere.js";
+import { atmosphere, baroReading, narHeight } from "../physics/atmosphere.js";
 import { mcAuto, renderApoTol, renderMC } from "../physics/monte-carlo.js";
 import { noseWeightPlan } from "../physics/nose-weight.js";
 import { simulate } from "../physics/simulate.js";
@@ -771,3 +771,11 @@ export function resultGroups(st, S) {
 export function setLastSim(v) {
   return (lastSim = v);
 }
+
+/**
+ * A speed of the last flight as a Mach number: the speed over the speed of sound at that height on the day flown.
+ * @param {number} v speed, m/s (its sign doesn't matter)
+ * @param {number} h height above the pad, m
+ * @returns {string} "(Mach 0.52)"
+ */
+export const machNote = (v, h) => `(Mach ${(Math.abs(v) / atmosphere(lastSim.L, Math.max(h, 0)).a).toFixed(2)})`;

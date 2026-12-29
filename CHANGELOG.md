@@ -11,9 +11,16 @@ version.
   tumbling, and the apogee range was off. Now the whole rocket and each stage that flies on have their CG moved by the
   same share of their own length. Single-stage rockets and the predicted flight itself are unchanged.
 
-- **Dispersion runs, long flights:** the count moves after every flight, with the time left, and the app answers taps
-  between flights. It used to pause for three flights at a time, which on a very high flight looked stuck. The flights
-  themselves are also worked out about a quarter faster, with the same results.
+- **Dispersion runs on every core:** the flights are now shared among the phone's or computer's other processor cores, so
+  a run finishes several times sooner on most phones, the app keeps answering while it goes, and Cancel stops it at
+  once. The count shows the time left. The landings are the same, to the last digit, however many cores fly them; where
+  a browser can't do it, the flights are flown one at a time as before. The flight calculation itself is about a fifth
+  quicker.
+- **Mach number beside the speed:** on the Velocity chart (at the peak, and at the time you touch) and in the flight
+  animation, 2D, 3D and video. It is the Mach number of the speed shown, which is the vertical speed; Max Mach counts the
+  sideways speed too, so it can be a little higher.
+- **Flight chart:** the last number on the time axis no longer runs into its unit on long flights.
+- **Flight animation, 2D:** the 3D view's hint no longer stays on over the wind label.
 
 ## Build 357 (2026-12-28)
 

@@ -10,6 +10,15 @@ import { allMotors, curBoost, curFirst, curMotor, D } from "../design/defaults.j
  * Built cluster motors by their makeup key, so the same cluster keeps the same object (and cached stats).
  */
 const clusterCache = new Map();
+/* the motors a background worker was sent, which it uses in place of the list it doesn't have; null in the page */
+let lent = null;
+/**
+ * Give findMotor() a list of its own to look in (flight-worker.js).
+ * @param {object[]} list motors
+ */
+export function lendMotors(list) {
+  lent = list;
+}
 /**
  * A motor by id, from the catalog or the uploaded motors; older catalog ids are mapped to the current ones.
  * @param {string} id
@@ -17,7 +26,7 @@ const clusterCache = new Map();
  */
 export function findMotor(id) {
   id = OLD_MOTOR_IDS[id] || id;
-  return allMotors().find((m) => m.id === id) || null;
+  return (lent || allMotors()).find((m) => m.id === id) || null;
 }
 /**
  * Combines a main motor with extra motors into one cluster motor (or returns the main motor if there are none).

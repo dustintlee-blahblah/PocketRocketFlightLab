@@ -12,7 +12,7 @@ import { sitePhoto, sitePhotoAgain, sitePhotoState } from "./site-photo.js";
 import { mapCredit } from "./world-map.js";
 import { esc } from "../core/helpers.js";
 import { store } from "../core/storage.js";
-import { lastSim } from "../ui/results.js";
+import { lastSim, machNote } from "../ui/results.js";
 import { fmt, uname } from "../ui/units.js";
 /**
  * The 3D view's state: on (the animation is showing in 3D), gl and its programs, the models of the open flight, the
@@ -1148,7 +1148,7 @@ export function anim3dDraw() {
                 : "Falling";
   document.getElementById("animhud").innerHTML = ANIM.countEnd
     ? ""
-    : `${t > 0 ? `<b>${phase}</b>` : ""}<span>T+${t.toFixed(1)} s</span><span>Altitude ${fmt(z, "alt")} ${uname("alt")}</span><span>Vertical speed ${fmt(vz, "speed")} ${uname("speed")}</span><span>${Math.abs(dw) < 0.5 ? "Over the pad" : `${fmt(Math.abs(dw), "alt")} ${uname("alt")} ${dw > 0 ? "downwind" : "upwind"}`}</span>${big > 1.5 ? `<span>Rocket drawn ${big >= 10 ? Math.round(big) : big.toFixed(1)}× size</span>` : ""}`;
+    : `${t > 0 ? `<b>${phase}</b>` : ""}<span>T+${t.toFixed(1)} s</span><span>Altitude ${fmt(z, "alt")} ${uname("alt")}</span><span>Vertical speed ${fmt(vz, "speed")} ${uname("speed")} ${machNote(vz, z)}</span><span>${Math.abs(dw) < 0.5 ? "Over the pad" : `${fmt(Math.abs(dw), "alt")} ${uname("alt")} ${dw > 0 ? "downwind" : "upwind"}`}</span>${big > 1.5 ? `<span>Rocket drawn ${big >= 10 ? Math.round(big) : big.toFixed(1)}× size</span>` : ""}`;
   // event notices, under the camera bar (which wraps on a narrow screen), as the 2D view draws across its top (Burnout, Apogee, each charge firing, each chute opening)
   {
     const box = document.getElementById("anim3dev"),
@@ -1182,6 +1182,7 @@ export function anim3dSet(on) {
   document.getElementById("animcv").hidden = on;
   document.getElementById("anim3dbar").hidden = !on;
   document.getElementById("anim3dev").hidden = !on;
+  if (!on) document.getElementById("anim3dcredit").hidden = true; // (the 3D view shows it again when it draws)
   // the video is of the 2D view: from 3D the button says so, and switches to it
   document.getElementById("animvideo").textContent = on ? "Export 2D video" : "Export video";
   if (!V3.bad) document.getElementById("anim3dbtn").textContent = on ? "2D view" : "3D view";
@@ -1197,7 +1198,7 @@ function anim3dModes() {
     .forEach((b) => b.setAttribute("aria-pressed", b.dataset.cam === V3.mode));
   const hint = document.getElementById("anim3dhint");
   if (hint) {
-    hint.hidden = false;
+    hint.hidden = !V3.on;
     hint.textContent =
       V3.mode === "ground"
         ? "The camera follows the rocket from the flight line"

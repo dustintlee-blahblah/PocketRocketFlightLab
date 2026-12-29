@@ -4,6 +4,8 @@
  */
 import { APO_ACCURACY } from "../../data/apogee-accuracy.js";
 import { L, series, units } from "../design/defaults.js";
+import { findMotor, flightFirst } from "../motors/clusters.js";
+import { flyAll } from "./flight-pool.js";
 import { simulate } from "./simulate.js";
 import { isThree } from "./staging.js";
 import { css, drawChart, niceTicks } from "../ui/charts.js";
@@ -110,12 +112,14 @@ export async function runMC() {
   drawMC();
   document.getElementById("mccancel").hidden = false;
   msg.textContent = `Flying ${N} dispersion flights…`;
-  const pts = [];
-  const t0 = performance.now();
-  let shown = t0;
+  const t0 = performance.now(),
+    halted = () => mcStop || !lastSim || lastSim.when !== w;
+  let pts = [],
+    shown = t0;
   try {
+    // every flight's inputs, drawn first and in order, so a run repeats however many cores fly it
+    const jobs = [];
     for (let i = 0; i < N; i++) {
-      if (mcStop || !lastSim || lastSim.when !== w) break;
       const kw = Math.max(0, 1 + (L.mcWind || 0) * R.n()),
         dd = (L.mcDir || 0) * R.n();
       const Li = {
@@ -149,27 +153,44 @@ export async function runMC() {
         Di.drogueCd = (Di.drogueCd || 0) * kc();
         if (Di.extraChutes) Di.extraChutes = Di.extraChutes.map((c) => ({ ...c, cd: (c.cd || 0.8) * kc() }));
       }
-      const st = simulate(Di, Li, m, mb, { noRef: true, noDrop: true }).st;
-      const h = ((((Li.windDir ?? 270) + 180) % 360) * Math.PI) / 180,
+      jobs.push({ D: Di, L: Li });
+    }
+    let done = 0;
+    const land = (i, st) => {
+      const Li = jobs[i].L,
+        h = ((((Li.windDir ?? 270) + 180) % 360) * Math.PI) / 180,
         x = st.drift || 0,
         y = st.driftY || 0;
-      pts.push({
+      pts[i] = {
         e: x * Math.sin(h) - y * Math.cos(h),
         n: x * Math.cos(h) + y * Math.sin(h),
         apo: st.maxAlt,
         landed: st.landed,
         tumble: !!st.tumble,
         minMargin: st.tumble ? -Infinity : st.minMargin ? st.minMargin.cal : null,
-      });
-      // let the page draw and answer taps between flights: every flight when they are slow, a few at a time when quick
+      };
+      done++;
       const now = performance.now();
-      if (now - shown > 100 || i === N - 1) {
-        shown = now;
-        const left = Math.round((((now - t0) / (i + 1)) * (N - i - 1)) / 1000);
-        msg.textContent = `Flying ${i + 1} of ${N}…${i > 1 && left > 9 ? ` about ${left < 60 ? `${left} s` : `${Math.round(left / 60)} min`} left. Keep the app open.` : ""}`;
+      if (now - shown < 100 && done < N) return false;
+      shown = now;
+      const left = Math.round((((now - t0) / done) * (N - done)) / 1000);
+      msg.textContent = `Flying ${done} of ${N}…${done > 9 && left > 9 ? ` about ${left < 60 ? `${left} s` : `${Math.round(left / 60)} min`} left. Keep the app open.` : ""}`;
+      return true;
+    };
+    const mb1 = SD.twoStage && mb && isThree(SD) ? flightFirst(SD) : null,
+      ids = [SD, SD.s1 || {}].flatMap((d) =>
+        Object.keys(d).flatMap((k) => (/extraMotors$/i.test(k) ? d[k] || [] : [])),
+      ),
+      extra = [...new Set(ids.map((e) => e && findMotor(e.id)).filter(Boolean))];
+    await flyAll(jobs, { m, mb, mb1, extra }, land, halted);
+    // here, one at a time, what the other cores didn't fly (all of them where the browser has no workers)
+    for (let i = 0; i < N && !halted(); i++) {
+      if (pts[i]) continue;
+      // let the page draw and answer taps between flights: every flight when they are slow, a few at a time when quick
+      if (land(i, simulate(jobs[i].D, jobs[i].L, m, mb, { noRef: true, noDrop: true, mb1 }).st))
         await new Promise((r) => setTimeout(r, 0));
-      }
     }
+    pts = pts.filter(Boolean);
   } finally {
     mcBusy = false;
     document.getElementById("mccancel").hidden = true;

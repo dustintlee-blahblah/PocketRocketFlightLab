@@ -10,7 +10,7 @@ import { anim3dSet, V3 } from "./view3d.js";
 import { store } from "../core/storage.js";
 import { L } from "../design/defaults.js";
 import { css, niceTicks, setupCanvas } from "../ui/charts.js";
-import { chargeEvents, lastSim } from "../ui/results.js";
+import { chargeEvents, lastSim, machNote } from "../ui/results.js";
 import { fmt, fromDisp, toDisp, uname } from "../ui/units.js";
 /* ---------- animation scenery: sky, sun, clouds, mountains, tree line, field, windsock, smoke ---------- */
 /**
@@ -743,11 +743,12 @@ export function animDraw(target) {
               : "Falling";
   const mono = css("--f-mono").split(",")[0].replace(/"/g, ""),
     fam = css("--f-body").split(",")[0].replace(/"/g, "");
+  let hudEnd = 0; // where a video's readout ends, so the wind beside it can keep clear
   if (!video) {
     // nothing during the countdown; on the pad, no flight phase yet
     document.getElementById("animhud").innerHTML = ANIM.countEnd
       ? ""
-      : `${t > 0 ? `<b>${phase}</b>` : ""}<span>T+${t.toFixed(1)} s</span><span>Altitude ${fmt(z, "alt")} ${uname("alt")}</span><span>Vertical speed ${fmt(vz, "speed")} ${uname("speed")}</span><span>${Math.abs(x) < 0.5 ? "Over the pad" : `${fmt(Math.abs(x), "alt")} ${uname("alt")} ${x > 0 ? "downwind" : "upwind"}`}</span>`;
+      : `${t > 0 ? `<b>${phase}</b>` : ""}<span>T+${t.toFixed(1)} s</span><span>Altitude ${fmt(z, "alt")} ${uname("alt")}</span><span>Vertical speed ${fmt(vz, "speed")} ${uname("speed")} ${machNote(vz, z)}</span><span>${Math.abs(x) < 0.5 ? "Over the pad" : `${fmt(Math.abs(x), "alt")} ${uname("alt")} ${x > 0 ? "downwind" : "upwind"}`}</span>`;
     const sc = document.getElementById("animscrub");
     if (document.activeElement !== sc) sc.value = String(t);
   } else {
@@ -761,11 +762,9 @@ export function animDraw(target) {
     c.font = `700 12px ${fam}, sans-serif`;
     c.fillText(`${phase}  ·  T+${t.toFixed(1)} s`, 8, H - 24);
     c.font = `11px ${mono}, monospace`;
-    c.fillText(
-      `${fmt(z, "alt")} ${uname("alt")}  ${vz >= 0 ? "↑" : "↓"} ${fmt(Math.abs(vz), "speed")} ${uname("speed")}`,
-      8,
-      H - 8,
-    );
+    const line = `${fmt(z, "alt")} ${uname("alt")}  ${vz >= 0 ? "↑" : "↓"} ${fmt(Math.abs(vz), "speed")} ${uname("speed")} ${machNote(vz, z)}`;
+    c.fillText(line, 8, H - 8);
+    hudEnd = 8 + c.measureText(line).width;
     c.restore();
   }
   // wind, in the lower right corner
@@ -777,7 +776,8 @@ export function animDraw(target) {
     c.font = `11px ${mono}, monospace`;
     c.textAlign = "right";
     c.textBaseline = "bottom";
-    c.fillText(`wind ${fmt(RL.wind, "wind", 0)} ${uname("wind")} →`, W - 8, H - 8);
+    const line = `wind ${fmt(RL.wind, "wind", 0)} ${uname("wind")} →`;
+    c.fillText(line, W - 8, hudEnd + 10 > W - 8 - c.measureText(line).width ? H - 38 : H - 8);
     c.restore();
   }
   if (video) {

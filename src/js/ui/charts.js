@@ -10,7 +10,7 @@ import { series, setSeries, units } from "../design/defaults.js";
 import { flOverlay } from "../flightlog/xlsx.js";
 import { finGeom } from "../physics/aerodynamics.js";
 import { drawMCInto } from "../physics/monte-carlo.js";
-import { lastSim } from "./results.js";
+import { lastSim, machNote } from "./results.js";
 import { SERIES } from "./rso-checklist.js";
 import { fmt, fromDisp, toDisp, uname } from "./units.js";
 /**
@@ -125,7 +125,7 @@ function drawChartCursor(c, g) {
   const marks = g.lines
     .map((L) => {
       const v = chartValAt(L.ts, L.vs, t);
-      return v == null ? null : { y: g.Y(v), text: L.fmt(v), color: L.color };
+      return v == null ? null : { y: g.Y(v), text: L.fmt(v, t), color: L.color };
     })
     .filter(Boolean)
     .sort((a, b) => a.y - b.y);
@@ -268,9 +268,10 @@ export function drawChart() {
   });
   c.textAlign = "center";
   c.textBaseline = "top";
-  xt.forEach((t) => c.fillText(String(+t.toFixed(2)), X(t), H - padB + 6));
-  c.textAlign = "left";
-  c.fillText("s", W - padR - 8, H - padB + 6);
+  xt.slice(0, -1).forEach((t) => c.fillText(String(+t.toFixed(2)), X(t), H - padB + 6));
+  // the last one carries the unit, and stays inside the picture however long it is
+  c.textAlign = "right";
+  c.fillText(`${+x1.toFixed(2)} s`, W - 1, H - padB + 6);
   if (CHART_CUR.sim !== lastSim) {
     CHART_CUR.sim = lastSim;
     CHART_CUR.t = null;
@@ -281,7 +282,9 @@ export function drawChart() {
       series === "pitch" || series === "aoa"
         ? `${v.toFixed(1)}°`
         : `${(Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(Math.max(curDec, Math.abs(v) < 10 ? 1 : 0))).replace(/^-0(\.0+)?$/, "0")} ${uname(dim)}`,
-    curLines = [{ ts: xs, vs: ys, color: css("--accent"), fmt: curFmt }];
+    // the velocity's Mach number, at the height the rocket was at
+    machAt = (v, t) => (series === "vel" ? " " + machNote(fromDisp(v, dim), chartValAt(out.t, out.alt, t) ?? 0) : ""),
+    curLines = [{ ts: xs, vs: ys, color: css("--accent"), fmt: (v, t) => curFmt(v) + machAt(v, t) }];
   // events
   const ev = chartEvents(st);
   c.setLineDash([3, 3]);
@@ -346,7 +349,7 @@ export function drawChart() {
   c.fill();
   c.fillStyle = css("--ink");
   c.textBaseline = "bottom";
-  c.textAlign = X(xs[im]) > W - 90 ? "right" : "left";
+  c.textAlign = X(xs[im]) > W - (series === "vel" ? 165 : 90) ? "right" : "left";
   // (the peak's label gives way to the read-out line's)
   if (CHART_CUR.t == null || CHART_CUR.sim !== lastSim)
     c.fillText(
@@ -356,7 +359,7 @@ export function drawChart() {
           ? `${ys[im].toFixed(1)}° max`
           : series === "aoa"
             ? `${ys[im].toFixed(1)}° off the rail`
-            : `${ys[im].toFixed(dim === "acc" ? 1 : 0)} ${uname(dim)}`,
+            : `${ys[im].toFixed(dim === "acc" ? 1 : 0)} ${uname(dim)}${machAt(ys[im], xs[im])}`,
       X(xs[im]) + (c.textAlign === "left" ? 7 : -7),
       series === "drift" && ys[im] < 0 && Y(ys[im]) + 18 < H - padB
         ? Y(ys[im]) + 18

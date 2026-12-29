@@ -64,6 +64,9 @@ jobs:
       - name: Save and reopen test (every builder part and field survives the app's own save and open)
         run: node tests/roundtrip.js
 
+      - name: Dispersion runs on background workers (the same landings as one at a time)
+        run: node tests/dispersion.js
+
       - name: Drag from an altimeter's accelerometer, and the drag hints
         run: node tests/coast.js
 

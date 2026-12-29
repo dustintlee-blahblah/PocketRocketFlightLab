@@ -15,12 +15,14 @@ const traverse = require("@babel/traverse").default;
 
 const root = path.join(__dirname, "..");
 const SRC = path.join(root, "src");
+// the two scripts that start things: the page's and the background worker's
+const STARTS = ["main.js", "physics/flight-worker.js"].map((f) => path.join(SRC, "js", f));
 const files = [];
 const walk = (d) => {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
     if (e.isDirectory()) walk(p);
-    else if (e.name.endsWith(".js") && p !== path.join(SRC, "js", "main.js")) files.push(p);
+    else if (e.name.endsWith(".js") && !STARTS.includes(p)) files.push(p);
   }
 };
 walk(SRC);
