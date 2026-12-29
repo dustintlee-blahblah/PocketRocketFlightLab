@@ -21,6 +21,9 @@ version.
   animation, 2D, 3D and video. It is the Mach number of the speed shown, which is the vertical speed; Max Mach counts the
   sideways speed too, so it can be a little higher.
 - **Flight chart:** the last number on the time axis no longer runs into its unit on long flights.
+- **Landing dispersion map, easier to read:** flights that tumbled are red crosses on top of the others; they were dots of
+  nearly the same colour as the rest. Normal landings are solid blue dots, the pad is a ring, the 95% ellipse is dashed,
+  the view closes in on the landings, and the key shows each mark.
 - **Unsaved changes are kept when the app closes:** it opens again with that rocket as you left it, still marked unsaved,
   instead of with no rocket and no way back to the changes.
 - **Android, Back:** it closes whatever box is open. With some of them, such as naming a file or a warning, it left the
